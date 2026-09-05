@@ -36,7 +36,7 @@ export const CustomerDashboardPage: React.FC = () => {
               Customer Portal
             </span>
             <h1 className="fw-extrabold text-dark fs-2 mb-1">
-              Good morning, {currentUser.name.split(' ')[0]} 👋
+              Good morning, {currentUser ? currentUser.name.split(' ')[0] : 'Event Host'} 👋
             </h1>
             <p className="text-muted small mb-0">
               Here is what's happening with your event planning and vendor confirmations.

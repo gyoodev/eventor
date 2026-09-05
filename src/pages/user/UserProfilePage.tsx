@@ -16,9 +16,27 @@ const AVATAR_PRESETS = [
 
 export const UserProfilePage: React.FC = () => {
   const { t, language } = useTranslation();
-  const [currentUser, setCurrentUser] = useState<User>(storage.getCurrentUser());
-  const { showToast } = useToast();
   const navigate = useNavigate();
+  const [currentUser, setCurrentUser] = useState<User>(() => storage.getCurrentUser() || {
+    id: 'guest',
+    name: 'Guest User',
+    email: 'user@eventor.com',
+    role: 'CUSTOMER',
+    city: 'Sofia',
+  });
+  const { showToast } = useToast();
+
+  useEffect(() => {
+    if (!storage.isLoggedIn()) {
+      navigate('/login');
+    }
+  }, [navigate]);
+
+  const handleLogout = () => {
+    storage.logout();
+    showToast(language === 'bg' ? 'Успешно излязохте от профила си.' : 'Logged out successfully.', 'info');
+    navigate('/login');
+  };
 
   // Active Tab: 'personal' | 'activity' | 'security' | 'preferences'
   const [activeTab, setActiveTab] = useState<'personal' | 'activity' | 'security' | 'preferences'>('personal');
@@ -64,12 +82,14 @@ export const UserProfilePage: React.FC = () => {
   useEffect(() => {
     return storage.subscribe(() => {
       const u = storage.getCurrentUser();
-      setCurrentUser(u);
-      setName(u.name);
-      setEmail(u.email);
-      setPhone(u.phone || '');
-      setCity(u.city || '');
-      setAvatar(u.avatar);
+      if (u) {
+        setCurrentUser(u);
+        setName(u.name);
+        setEmail(u.email);
+        setPhone(u.phone || '');
+        setCity(u.city || '');
+        setAvatar(u.avatar);
+      }
       setEvents(storage.getEvents());
       setRequests(storage.getRequests());
       setBookings(storage.getBookings());
@@ -127,12 +147,6 @@ export const UserProfilePage: React.FC = () => {
     setAvatar(url);
     setShowAvatarPicker(false);
     showToast('Profile photo updated! Click "Save Changes" to apply.', 'info');
-  };
-
-  const handleLogout = () => {
-    storage.switchRole('CUSTOMER');
-    navigate('/');
-    showToast('Signed out of Eventor', 'info');
   };
 
   // Calculate totals
@@ -759,56 +773,23 @@ export const UserProfilePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Quick Persona Switcher in Profile */}
+            {/* Account Quick Actions */}
             <div className="bg-white rounded-4 p-4 border border-light shadow-sm mb-4">
-              <h6 className="fw-bold text-dark mb-2">Switch Active Persona</h6>
+              <h6 className="fw-bold text-dark mb-2">{language === 'bg' ? 'Действия с акаунта' : 'Account Actions'}</h6>
               <p className="text-muted small mb-3">
-                Experience Eventor from the perspective of different platform users.
+                {language === 'bg'
+                  ? 'Управлявайте вашия достъп или излезте от системата.'
+                  : 'Manage your active session or log out of your account.'}
               </p>
 
-              <div className="d-flex flex-column gap-2">
-                <button
-                  className={`btn btn-sm text-start d-flex align-items-center gap-2 p-2.5 rounded-3 ${
-                    currentUser.role === 'CUSTOMER' ? 'btn-primary' : 'btn-light'
-                  }`}
-                  onClick={() => storage.switchRole('CUSTOMER')}
-                >
-                  <i className="bi bi-person-circle fs-5"></i>
-                  <div className="flex-grow-1">
-                    <div className="fw-bold small">Maria Petrova</div>
-                    <div className="small opacity-75" style={{ fontSize: '0.72rem' }}>Customer / Event Host</div>
-                  </div>
-                  {currentUser.role === 'CUSTOMER' && <i className="bi bi-check2 fs-5"></i>}
-                </button>
-
-                <button
-                  className={`btn btn-sm text-start d-flex align-items-center gap-2 p-2.5 rounded-3 ${
-                    currentUser.role === 'BUSINESS_OWNER' ? 'btn-success text-white' : 'btn-light'
-                  }`}
-                  onClick={() => storage.switchRole('BUSINESS_OWNER')}
-                >
-                  <i className="bi bi-briefcase-fill fs-5"></i>
-                  <div className="flex-grow-1">
-                    <div className="fw-bold small">Elegant Moments Photography</div>
-                    <div className="small opacity-75" style={{ fontSize: '0.72rem' }}>Verified Pro Business</div>
-                  </div>
-                  {currentUser.role === 'BUSINESS_OWNER' && <i className="bi bi-check2 fs-5"></i>}
-                </button>
-
-                <button
-                  className={`btn btn-sm text-start d-flex align-items-center gap-2 p-2.5 rounded-3 ${
-                    currentUser.role === 'ADMIN' ? 'btn-danger text-white' : 'btn-light'
-                  }`}
-                  onClick={() => storage.switchRole('ADMIN')}
-                >
-                  <i className="bi bi-shield-lock-fill fs-5"></i>
-                  <div className="flex-grow-1">
-                    <div className="fw-bold small">Alexander Dimitrov</div>
-                    <div className="small opacity-75" style={{ fontSize: '0.72rem' }}>Platform Administrator</div>
-                  </div>
-                  {currentUser.role === 'ADMIN' && <i className="bi bi-check2 fs-5"></i>}
-                </button>
-              </div>
+              <button
+                type="button"
+                className="btn btn-outline-danger w-100 rounded-pill py-2.5 fw-semibold d-flex align-items-center justify-content-center gap-2"
+                onClick={handleLogout}
+              >
+                <i className="bi bi-box-arrow-right"></i>
+                <span>{language === 'bg' ? 'Изход от профила' : 'Log Out'}</span>
+              </button>
             </div>
 
             {/* Saved Favorites Shortcut */}

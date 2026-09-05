@@ -4,7 +4,6 @@ import { ToastProvider } from './components/common/ToastContext';
 import { LanguageProvider } from './i18n/LanguageContext';
 import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
-import { RoleSwitcher } from './components/common/RoleSwitcher';
 
 // Public Pages
 import { HomePage } from './pages/public/HomePage';
@@ -113,7 +112,6 @@ export const App: React.FC = () => {
               </Routes>
             </main>
             <Footer />
-            <RoleSwitcher />
           </div>
         </BrowserRouter>
       </ToastProvider>

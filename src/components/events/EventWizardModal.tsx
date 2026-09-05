@@ -48,7 +48,7 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
   const handleFinish = () => {
     const newEvent: CustomerEvent = {
       id: `event-${Date.now()}`,
-      customerId: currentUser.id,
+      customerId: currentUser ? currentUser.id : 'user-guest',
       title: title || `${eventType} in ${city}`,
       eventType,
       date,

@@ -78,7 +78,7 @@ export const Footer: React.FC = () => {
               <h3 className="fw-extrabold text-white mb-2" style={{ letterSpacing: '-0.02em' }}>
                 {t('footer.newsletterTitle')}
               </h3>
-              <p className="text-white-75 mb-0 small" style={{ maxWidth: 520, lineHeight: 1.6 }}>
+              <p className="text-white mb-0 small" style={{ maxWidth: 520, lineHeight: 1.65, opacity: 0.95 }}>
                 {t('footer.newsletterDesc')}
               </p>
             </div>
@@ -186,7 +186,7 @@ export const Footer: React.FC = () => {
 
           {/* Column 2: Event Categories */}
           <div className="col-lg-2 col-md-6 col-6">
-            <h6 className="fw-bold text-white text-uppercase tracking-wider small mb-3 pb-1 border-bottom border-white border-opacity-15">
+            <h6 className="footer-column-title">
               {t('footer.categoriesTitle')}
             </h6>
             <ul className="list-unstyled mb-0 d-flex flex-column gap-2 small">
@@ -214,7 +214,7 @@ export const Footer: React.FC = () => {
 
           {/* Column 3: Popular Cities / Locations */}
           <div className="col-lg-2 col-md-6 col-6">
-            <h6 className="fw-bold text-white text-uppercase tracking-wider small mb-3 pb-1 border-bottom border-white border-opacity-15">
+            <h6 className="footer-column-title">
               {t('footer.locationsTitle')}
             </h6>
             <ul className="list-unstyled mb-0 d-flex flex-column gap-2 small">
@@ -241,7 +241,7 @@ export const Footer: React.FC = () => {
 
           {/* Column 4: For Planners */}
           <div className="col-lg-2 col-md-6 col-6">
-            <h6 className="fw-bold text-white text-uppercase tracking-wider small mb-3 pb-1 border-bottom border-white border-opacity-15">
+            <h6 className="footer-column-title">
               {t('footer.forPlannersTitle')}
             </h6>
             <ul className="list-unstyled mb-0 d-flex flex-column gap-2 small">
@@ -275,7 +275,7 @@ export const Footer: React.FC = () => {
 
           {/* Column 5: For Providers */}
           <div className="col-lg-2 col-md-6 col-6">
-            <h6 className="fw-bold text-white text-uppercase tracking-wider small mb-3 pb-1 border-bottom border-white border-opacity-15">
+            <h6 className="footer-column-title">
               {t('footer.forProvidersTitle')}
             </h6>
             <ul className="list-unstyled mb-0 d-flex flex-column gap-2 small">
@@ -321,38 +321,38 @@ export const Footer: React.FC = () => {
               <i className="bi bi-shield-lock-fill text-secondary fs-4"></i>
               <div>
                 <div className="fw-bold text-white small">{t('footer.securityBadge')}</div>
-                <div className="text-white-50" style={{ fontSize: '0.72rem' }}>
+                <div style={{ fontSize: '0.74rem', color: '#CBD5E1' }}>
                   {language === 'bg' ? '256-битово SSL криптиране & Ескроу' : '256-bit SSL & Escrow Protection'}
                 </div>
               </div>
             </div>
 
             <div className="col-md-4 d-flex align-items-center justify-content-center justify-content-md-start gap-2.5">
-              <i className="bi bi-patch-check-fill text-primary fs-4"></i>
+              <i className="bi bi-patch-check-fill text-info fs-4"></i>
               <div>
                 <div className="fw-bold text-white small">{t('footer.verifiedBadge')}</div>
-                <div className="text-white-50" style={{ fontSize: '0.72rem' }}>
+                <div style={{ fontSize: '0.74rem', color: '#CBD5E1' }}>
                   {language === 'bg' ? 'Ръчно одобрени фирмени профили' : 'Manually approved local vendors'}
                 </div>
               </div>
             </div>
 
             <div className="col-md-4 d-flex align-items-center justify-content-center justify-content-md-end gap-3">
-              <span className="small text-white-50">{language === 'bg' ? 'Избор на език:' : 'Language:'}</span>
+              <span className="small fw-medium" style={{ color: '#E2E8F0' }}>{language === 'bg' ? 'Избор на език:' : 'Language:'}</span>
               <LanguageSwitcher variant="light" />
             </div>
           </div>
         </div>
 
         {/* 5. Bottom Copyright & GKDEV Credit Bar */}
-        <div className="pt-3 border-top border-white border-opacity-15 d-flex flex-column flex-md-row align-items-center justify-content-between gap-3 text-white-50 small">
+        <div className="pt-3 border-top border-white border-opacity-25 d-flex flex-column flex-md-row align-items-center justify-content-between gap-3 small" style={{ color: '#E2E8F0' }}>
           <div>
-            © {currentYear} <strong>Eventor Technologies</strong>. {t('footer.rightsReserved')}
+            © {currentYear} <strong className="text-white">Eventor Technologies</strong>. {t('footer.rightsReserved')}
           </div>
 
           {/* DEVELOPED BY GKDEV LINK WITH PROMINENT DESIGN */}
           <div className="d-flex align-items-center gap-2">
-            <span>{language === 'bg' ? 'Разработено от' : 'Developed by'}</span>
+            <span style={{ color: '#CBD5E1' }}>{language === 'bg' ? 'Разработено от' : 'Developed by'}</span>
             <a
               href="https://www.gkdev.org"
               target="_blank"
@@ -361,7 +361,7 @@ export const Footer: React.FC = () => {
               style={{
                 background: 'linear-gradient(135deg, #0D8DB8 0%, #5CEADB 100%)',
                 color: '#134576',
-                border: '1px solid rgba(255, 255, 255, 0.4)',
+                border: '1px solid rgba(255, 255, 255, 0.5)',
                 letterSpacing: '0.05em',
               }}
               title="Visit GKDEV - High-Performance Web Development"
@@ -371,15 +371,15 @@ export const Footer: React.FC = () => {
           </div>
 
           <div className="d-flex align-items-center gap-3">
-            <Link to="/about" className="text-white-50 text-decoration-none hover-white">
+            <Link to="/about" className="text-decoration-none hover-cyan" style={{ color: '#F1F5F9' }}>
               {language === 'bg' ? 'За нас' : 'About'}
             </Link>
-            <span>·</span>
-            <Link to="/faq" className="text-white-50 text-decoration-none hover-white">
+            <span style={{ color: '#94A3B8' }}>·</span>
+            <Link to="/faq" className="text-decoration-none hover-cyan" style={{ color: '#F1F5F9' }}>
               {t('footer.termsOfService')}
             </Link>
-            <span>·</span>
-            <Link to="/faq" className="text-white-50 text-decoration-none hover-white">
+            <span style={{ color: '#94A3B8' }}>·</span>
+            <Link to="/faq" className="text-decoration-none hover-cyan" style={{ color: '#F1F5F9' }}>
               {t('footer.privacyPolicy')}
             </Link>
           </div>

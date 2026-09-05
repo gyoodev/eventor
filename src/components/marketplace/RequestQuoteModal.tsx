@@ -43,9 +43,9 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
 
     setTimeout(() => {
       storage.addRequest({
-        customerId: currentUser.id,
-        customerName: currentUser.name,
-        customerEmail: currentUser.email,
+        customerId: currentUser?.id || 'guest-user',
+        customerName: currentUser?.name || 'Guest Planner',
+        customerEmail: currentUser?.email || 'planner@eventor.com',
         eventId: selectedEventId || undefined,
         eventTitle,
         eventType,

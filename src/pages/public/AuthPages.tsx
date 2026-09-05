@@ -2,47 +2,64 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { storage } from '../../services/storageService';
 import { useToast } from '../../components/common/ToastContext';
+import { useTranslation } from '../../i18n/LanguageContext';
+import { Role } from '../../types';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
-  const [email, setEmail] = useState('customer@eventor.demo');
-  const [password, setPassword] = useState('password123');
+  const { language } = useTranslation();
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (email.includes('admin')) {
-      storage.switchRole('ADMIN');
-      showToast('Logged in as Platform Administrator', 'success');
-      navigate('/admin');
-    } else if (email.includes('business')) {
-      storage.switchRole('BUSINESS_OWNER');
-      showToast('Logged in as Elegant Moments Photography', 'success');
-      navigate('/business/dashboard');
-    } else {
-      storage.switchRole('CUSTOMER');
-      showToast('Logged in as Maria Petrova', 'success');
-      navigate('/dashboard');
-    }
-  };
+    setErrorMessage(null);
 
-  const handleQuickDemo = (role: 'CUSTOMER' | 'BUSINESS_OWNER' | 'ADMIN') => {
-    if (role === 'CUSTOMER') {
-      setEmail('customer@eventor.demo');
-      storage.switchRole('CUSTOMER');
-      showToast('Logged in as Customer (Maria Petrova)', 'success');
-      navigate('/dashboard');
-    } else if (role === 'BUSINESS_OWNER') {
-      setEmail('business@eventor.demo');
-      storage.switchRole('BUSINESS_OWNER');
-      showToast('Logged in as Business Pro (Elegant Moments)', 'success');
-      navigate('/business/dashboard');
-    } else {
-      setEmail('admin@eventor.demo');
-      storage.switchRole('ADMIN');
-      showToast('Logged in as Platform Admin', 'success');
-      navigate('/admin');
+    if (!email || !email.includes('@')) {
+      const msg = language === 'bg' ? 'Моля въведете валиден имейл адрес.' : 'Please enter a valid email address.';
+      setErrorMessage(msg);
+      showToast(msg, 'warning');
+      return;
     }
+
+    if (!password) {
+      const msg = language === 'bg' ? 'Моля въведете вашата парола.' : 'Please enter your password.';
+      setErrorMessage(msg);
+      showToast(msg, 'warning');
+      return;
+    }
+
+    setLoading(true);
+
+    setTimeout(() => {
+      const result = storage.login(email, password);
+      setLoading(false);
+
+      if (result.success && result.user) {
+        showToast(
+          language === 'bg'
+            ? `Добре дошли отново, ${result.user.name}!`
+            : `Welcome back, ${result.user.name}!`,
+          'success'
+        );
+
+        if (result.user.role === 'ADMIN') {
+          navigate('/admin');
+        } else if (result.user.role === 'BUSINESS_OWNER') {
+          navigate('/business/dashboard');
+        } else {
+          navigate('/dashboard');
+        }
+      } else {
+        const err = result.error || (language === 'bg' ? 'Грешен имейл или парола.' : 'Invalid email or password.');
+        setErrorMessage(err);
+        showToast(err, 'danger');
+      }
+    }, 400);
   };
 
   return (
@@ -55,86 +72,95 @@ export const LoginPage: React.FC = () => {
                 <div
                   className="rounded-3 d-inline-flex align-items-center justify-content-center shadow-sm mb-3"
                   style={{
-                    width: 46,
-                    height: 46,
+                    width: 48,
+                    height: 48,
                     background: 'linear-gradient(135deg, #134576 0%, #0D8DB8 55%, #5CEADB 100%)',
                     color: 'white',
                   }}
                 >
                   <i className="bi bi-stars fs-4"></i>
                 </div>
-                <h3 className="fw-extrabold text-dark mb-1">Welcome back</h3>
-                <p className="text-muted small">Log in to manage your events or business requests.</p>
+                <h3 className="fw-extrabold text-dark mb-1">
+                  {language === 'bg' ? 'Вход в профила' : 'Welcome back'}
+                </h3>
+                <p className="text-muted small">
+                  {language === 'bg'
+                    ? 'Влезте за управление на събития или бизнес профил.'
+                    : 'Log in to manage your events, offers, and bookings.'}
+                </p>
               </div>
 
-              {/* Instant 1-Click Demo Logins */}
-              <div className="p-3 bg-light rounded-3 mb-4 border">
-                <span className="fw-bold small text-muted text-uppercase d-block mb-2" style={{ fontSize: '0.7rem' }}>
-                  1-Click Instant Demo Login:
-                </span>
-                <div className="d-flex flex-column gap-1.5">
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-primary rounded-pill text-start d-flex justify-content-between align-items-center px-3"
-                    onClick={() => handleQuickDemo('CUSTOMER')}
-                  >
-                    <span><i className="bi bi-person-heart me-1.5"></i> Customer (Maria Petrova)</span>
-                    <i className="bi bi-arrow-right"></i>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-dark rounded-pill text-start d-flex justify-content-between align-items-center px-3"
-                    onClick={() => handleQuickDemo('BUSINESS_OWNER')}
-                  >
-                    <span><i className="bi bi-camera-fill text-primary me-1.5"></i> Business (Elegant Moments)</span>
-                    <i className="bi bi-arrow-right"></i>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-danger rounded-pill text-start d-flex justify-content-between align-items-center px-3"
-                    onClick={() => handleQuickDemo('ADMIN')}
-                  >
-                    <span><i className="bi bi-shield-lock-fill me-1.5"></i> Platform Admin</span>
-                    <i className="bi bi-arrow-right"></i>
-                  </button>
+              {errorMessage && (
+                <div className="alert alert-danger py-2.5 px-3 rounded-3 small d-flex align-items-center gap-2 mb-4" role="alert">
+                  <i className="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+                  <div>{errorMessage}</div>
                 </div>
-              </div>
+              )}
 
               {/* Standard Form */}
               <form onSubmit={handleLogin}>
                 <div className="mb-3">
-                  <label className="form-label fw-semibold small text-muted">Email address</label>
-                  <input
-                    type="email"
-                    className="form-control rounded-3"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
+                  <label className="form-label fw-semibold small text-muted">
+                    {language === 'bg' ? 'Имейл адрес' : 'Email address'}
+                  </label>
+                  <div className="input-group">
+                    <span className="input-group-text bg-white text-muted border-end-0">
+                      <i className="bi bi-envelope"></i>
+                    </span>
+                    <input
+                      type="email"
+                      className="form-control rounded-end-3 border-start-0 ps-0"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder={language === 'bg' ? 'name@example.com' : 'you@example.com'}
+                      required
+                    />
+                  </div>
                 </div>
 
                 <div className="mb-4">
-                  <div className="d-flex justify-content-between align-items-center">
-                    <label className="form-label fw-semibold small text-muted mb-0">Password</label>
-                    <a href="#" className="small text-decoration-none text-primary">Forgot?</a>
+                  <div className="d-flex justify-content-between align-items-center mb-1">
+                    <label className="form-label fw-semibold small text-muted mb-0">
+                      {language === 'bg' ? 'Парола' : 'Password'}
+                    </label>
+                    <a href="#" className="small text-decoration-none text-primary" onClick={(e) => { e.preventDefault(); showToast('Password reset link sent to your email.', 'info'); }}>
+                      {language === 'bg' ? 'Забравена?' : 'Forgot?'}
+                    </a>
                   </div>
-                  <input
-                    type="password"
-                    className="form-control rounded-3 mt-1"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
+                  <div className="input-group">
+                    <span className="input-group-text bg-white text-muted border-end-0">
+                      <i className="bi bi-lock"></i>
+                    </span>
+                    <input
+                      type="password"
+                      className="form-control rounded-end-3 border-start-0 ps-0"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="••••••••"
+                      required
+                    />
+                  </div>
                 </div>
 
-                <button type="submit" className="btn btn-primary w-100 rounded-pill py-2.5 fw-bold shadow-sm mb-3">
-                  Sign In
+                <button
+                  type="submit"
+                  className="btn btn-primary w-100 rounded-pill py-2.5 fw-bold shadow-sm mb-3 d-flex align-items-center justify-content-center gap-2"
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm" role="status"></span>
+                      <span>{language === 'bg' ? 'Влизане...' : 'Signing In...'}</span>
+                    </>
+                  ) : (
+                    <span>{language === 'bg' ? 'Вход в профила' : 'Sign In'}</span>
+                  )}
                 </button>
 
                 <div className="text-center small text-muted">
-                  Don't have an account?{' '}
+                  {language === 'bg' ? 'Нямате акаунт?' : "Don't have an account?"}{' '}
                   <Link to="/register" className="text-primary fw-semibold text-decoration-none">
-                    Create account
+                    {language === 'bg' ? 'Създайте профил' : 'Create account'}
                   </Link>
                 </div>
               </form>
@@ -149,33 +175,79 @@ export const LoginPage: React.FC = () => {
 export const RegisterPage: React.FC = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
+  const { language } = useTranslation();
+
   const [step, setStep] = useState<'creds' | 'onboarding'>('creds');
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-
-  // Onboarding answers
-  const [planningType, setPlanningType] = useState('Wedding');
+  const [role, setRole] = useState<Role>('CUSTOMER');
   const [city, setCity] = useState('Sofia');
+  const [phone, setPhone] = useState('');
+
+  // Onboarding answers for customer
+  const [planningType, setPlanningType] = useState('Wedding');
   const [date, setDate] = useState('2027-06-18');
   const [guestCount, setGuestCount] = useState(100);
   const [budget, setBudget] = useState(8000);
 
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
   const handleCredsSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setStep('onboarding');
+    setErrorMessage(null);
+
+    if (!name.trim()) {
+      setErrorMessage(language === 'bg' ? 'Моля въведете вашите имена.' : 'Please enter your full name.');
+      return;
+    }
+
+    if (!email.trim() || !email.includes('@')) {
+      setErrorMessage(language === 'bg' ? 'Моля въведете валиден имейл адрес.' : 'Please enter a valid email address.');
+      return;
+    }
+
+    if (!password || password.length < 6) {
+      setErrorMessage(language === 'bg' ? 'Паролата трябва да бъде поне 6 символа.' : 'Password must be at least 6 characters.');
+      return;
+    }
+
+    const regResult = storage.register({
+      name: name.trim(),
+      email: email.trim(),
+      password,
+      role,
+      city,
+      phone,
+    });
+
+    if (!regResult.success) {
+      setErrorMessage(regResult.error || 'Registration failed.');
+      showToast(regResult.error || 'Registration failed.', 'danger');
+      return;
+    }
+
+    showToast(
+      language === 'bg'
+        ? `Добре дошли в Eventor, ${name}!`
+        : `Welcome to Eventor, ${name}!`,
+      'success'
+    );
+
+    if (role === 'BUSINESS_OWNER') {
+      navigate('/business/dashboard');
+    } else {
+      setStep('onboarding');
+    }
   };
 
   const handleCompleteRegistration = (skipOnboarding = false) => {
-    storage.switchRole('CUSTOMER');
-    showToast(`Welcome to Eventor, ${name || 'Friend'}!`, 'success');
-
     if (!skipOnboarding) {
       storage.saveEvent({
         id: `event-${Date.now()}`,
-        customerId: 'user-customer',
-        title: `${name || 'My'}'s ${planningType}`,
+        customerId: storage.getCurrentUser()?.id || 'user-customer',
+        title: `${name || 'Моето'}'s ${planningType}`,
         eventType: planningType as any,
         date,
         city,
@@ -190,9 +262,7 @@ export const RegisterPage: React.FC = () => {
           { id: 'b1', category: 'Venue', allocated: Math.round(budget * 0.4), spent: 0 },
           { id: 'b2', category: 'Photo & Video', allocated: Math.round(budget * 0.2), spent: 0 },
         ],
-        timeline: [
-          { id: 'tl1', time: '16:00', title: 'Ceremony Start' },
-        ],
+        timeline: [{ id: 'tl1', time: '16:00', title: 'Ceremony Start' }],
       });
     }
 
@@ -208,40 +278,104 @@ export const RegisterPage: React.FC = () => {
               {step === 'creds' ? (
                 <>
                   <div className="text-center mb-4">
-                    <h3 className="fw-extrabold text-dark mb-1">Create your Account</h3>
-                    <p className="text-muted small">Join thousands of hosts and event professionals.</p>
+                    <div
+                      className="rounded-3 d-inline-flex align-items-center justify-content-center shadow-sm mb-3"
+                      style={{
+                        width: 48,
+                        height: 48,
+                        background: 'linear-gradient(135deg, #134576 0%, #0D8DB8 55%, #5CEADB 100%)',
+                        color: 'white',
+                      }}
+                    >
+                      <i className="bi bi-person-plus-fill fs-4"></i>
+                    </div>
+                    <h3 className="fw-extrabold text-dark mb-1">
+                      {language === 'bg' ? 'Създайте нов профил' : 'Create your Account'}
+                    </h3>
+                    <p className="text-muted small">
+                      {language === 'bg'
+                        ? 'Присъединете се към хиляди организатори и проверени професионалисти.'
+                        : 'Join thousands of event hosts and top verified service providers.'}
+                    </p>
                   </div>
 
-                  <button
-                    type="button"
-                    className="btn btn-outline-dark w-100 rounded-pill py-2.5 fw-semibold d-flex align-items-center justify-content-center gap-2 mb-3"
-                    onClick={() => handleCompleteRegistration(true)}
-                  >
-                    <i className="bi bi-google text-danger"></i>
-                    <span>Continue with Google</span>
-                  </button>
-
-                  <div className="d-flex align-items-center my-3">
-                    <hr className="flex-grow-1 border-light-subtle" />
-                    <span className="px-3 small text-muted">or continue with email</span>
-                    <hr className="flex-grow-1 border-light-subtle" />
-                  </div>
+                  {errorMessage && (
+                    <div className="alert alert-danger py-2.5 px-3 rounded-3 small d-flex align-items-center gap-2 mb-4" role="alert">
+                      <i className="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+                      <div>{errorMessage}</div>
+                    </div>
+                  )}
 
                   <form onSubmit={handleCredsSubmit}>
+                    {/* Role Selection Tabs */}
                     <div className="mb-3">
-                      <label className="form-label fw-semibold small text-muted">Your Full Name</label>
+                      <label className="form-label fw-semibold small text-muted d-block">
+                        {language === 'bg' ? 'Тип профил' : 'I want to:'}
+                      </label>
+                      <div className="row g-2">
+                        <div className="col-6">
+                          <button
+                            type="button"
+                            className={`btn w-100 p-2.5 rounded-3 text-start border transition-all ${
+                              role === 'CUSTOMER' ? 'btn-primary text-white shadow-xs' : 'btn-light'
+                            }`}
+                            onClick={() => setRole('CUSTOMER')}
+                          >
+                            <div className="d-flex align-items-center gap-2">
+                              <i className="bi bi-calendar-heart fs-5"></i>
+                              <div>
+                                <span className="fw-bold small d-block">
+                                  {language === 'bg' ? 'Организатор' : 'Event Host'}
+                                </span>
+                                <span className="small opacity-75" style={{ fontSize: '0.7rem' }}>
+                                  {language === 'bg' ? 'Търся услуги' : 'Book vendors'}
+                                </span>
+                              </div>
+                            </div>
+                          </button>
+                        </div>
+                        <div className="col-6">
+                          <button
+                            type="button"
+                            className={`btn w-100 p-2.5 rounded-3 text-start border transition-all ${
+                              role === 'BUSINESS_OWNER' ? 'btn-primary text-white shadow-xs' : 'btn-light'
+                            }`}
+                            onClick={() => setRole('BUSINESS_OWNER')}
+                          >
+                            <div className="d-flex align-items-center gap-2">
+                              <i className="bi bi-briefcase-fill fs-5"></i>
+                              <div>
+                                <span className="fw-bold small d-block">
+                                  {language === 'bg' ? 'Изпълнител' : 'Service Pro'}
+                                </span>
+                                <span className="small opacity-75" style={{ fontSize: '0.7rem' }}>
+                                  {language === 'bg' ? 'Предлагам услуги' : 'Grow business'}
+                                </span>
+                              </div>
+                            </div>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="mb-3">
+                      <label className="form-label fw-semibold small text-muted">
+                        {language === 'bg' ? 'Име и фамилия / Име на фирма' : 'Full Name or Business Name'}
+                      </label>
                       <input
                         type="text"
                         className="form-control rounded-3"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        placeholder="e.g. Maria Petrova"
+                        placeholder={language === 'bg' ? 'напр. Георги Иванов' : 'e.g. Alex Johnson'}
                         required
                       />
                     </div>
 
                     <div className="mb-3">
-                      <label className="form-label fw-semibold small text-muted">Email address</label>
+                      <label className="form-label fw-semibold small text-muted">
+                        {language === 'bg' ? 'Имейл адрес' : 'Email address'}
+                      </label>
                       <input
                         type="email"
                         className="form-control rounded-3"
@@ -252,29 +386,77 @@ export const RegisterPage: React.FC = () => {
                       />
                     </div>
 
+                    <div className="row g-2 mb-3">
+                      <div className="col-6">
+                        <label className="form-label fw-semibold small text-muted">
+                          {language === 'bg' ? 'Град' : 'City'}
+                        </label>
+                        <select className="form-select rounded-3" value={city} onChange={(e) => setCity(e.target.value)}>
+                          <option value="Sofia">София / Sofia</option>
+                          <option value="Plovdiv">Пловдив / Plovdiv</option>
+                          <option value="Varna">Варна / Varna</option>
+                          <option value="Burgas">Бургас / Burgas</option>
+                          <option value="Ruse">Русе / Ruse</option>
+                          <option value="Veliko Tarnovo">Велико Търново</option>
+                        </select>
+                      </div>
+                      <div className="col-6">
+                        <label className="form-label fw-semibold small text-muted">
+                          {language === 'bg' ? 'Телефон' : 'Phone'}
+                        </label>
+                        <input
+                          type="tel"
+                          className="form-control rounded-3"
+                          value={phone}
+                          onChange={(e) => setPhone(e.target.value)}
+                          placeholder="+359 ..."
+                        />
+                      </div>
+                    </div>
+
                     <div className="mb-4">
-                      <label className="form-label fw-semibold small text-muted">Create Password</label>
+                      <label className="form-label fw-semibold small text-muted">
+                        {language === 'bg' ? 'Парола' : 'Password'}
+                      </label>
                       <input
                         type="password"
                         className="form-control rounded-3"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
-                        placeholder="At least 8 characters"
+                        placeholder={language === 'bg' ? 'Поне 6 символа' : 'At least 6 characters'}
                         required
                       />
                     </div>
 
                     <button type="submit" className="btn btn-primary w-100 rounded-pill py-2.5 fw-bold shadow-sm mb-3">
-                      Continue to Preferences
+                      {role === 'BUSINESS_OWNER'
+                        ? language === 'bg' ? 'Регистрирай се като Изпълнител' : 'Complete Business Registration'
+                        : language === 'bg' ? 'Продължи напред' : 'Continue'}
                     </button>
+
+                    <div className="text-center small text-muted">
+                      {language === 'bg' ? 'Вече имате профил?' : 'Already have an account?'}{' '}
+                      <Link to="/login" className="text-primary fw-semibold text-decoration-none">
+                        {language === 'bg' ? 'Вход' : 'Sign In'}
+                      </Link>
+                    </div>
                   </form>
                 </>
               ) : (
+                /* Customer Onboarding Step */
                 <>
                   <div className="text-center mb-4">
-                    <span className="badge bg-primary rounded-pill px-3 py-1 mb-2">Optional Onboarding</span>
-                    <h3 className="fw-extrabold text-dark mb-1">What are you planning?</h3>
-                    <p className="text-muted small">We'll set up your initial checklist and budget tracker.</p>
+                    <span className="badge bg-primary rounded-pill px-3 py-1 mb-2">
+                      {language === 'bg' ? 'Бърза настройка' : 'Quick Setup'}
+                    </span>
+                    <h3 className="fw-extrabold text-dark mb-1">
+                      {language === 'bg' ? 'Какво събитие планирате?' : 'What are you planning?'}
+                    </h3>
+                    <p className="text-muted small">
+                      {language === 'bg'
+                        ? 'Ще подготвим първоначален график и калкулатор за бюджета.'
+                        : "We'll set up your initial event workspace and checklist."}
+                    </p>
                   </div>
 
                   <div className="row g-2 mb-3">
@@ -295,17 +477,26 @@ export const RegisterPage: React.FC = () => {
 
                   <div className="row g-3 mb-4">
                     <div className="col-6">
-                      <label className="form-label small text-muted fw-bold">City</label>
-                      <select className="form-select rounded-3" value={city} onChange={(e) => setCity(e.target.value)}>
-                        <option value="Sofia">Sofia</option>
-                        <option value="Plovdiv">Plovdiv</option>
-                        <option value="Varna">Varna</option>
-                        <option value="Burgas">Burgas</option>
-                      </select>
+                      <label className="form-label small text-muted fw-bold">
+                        {language === 'bg' ? 'Целева дата' : 'Target Date'}
+                      </label>
+                      <input
+                        type="date"
+                        className="form-control rounded-3"
+                        value={date}
+                        onChange={(e) => setDate(e.target.value)}
+                      />
                     </div>
                     <div className="col-6">
-                      <label className="form-label small text-muted fw-bold">Target Date</label>
-                      <input type="date" className="form-control rounded-3" value={date} onChange={(e) => setDate(e.target.value)} />
+                      <label className="form-label small text-muted fw-bold">
+                        {language === 'bg' ? 'Брой гости' : 'Estimated Guests'}
+                      </label>
+                      <input
+                        type="number"
+                        className="form-control rounded-3"
+                        value={guestCount}
+                        onChange={(e) => setGuestCount(Number(e.target.value))}
+                      />
                     </div>
                   </div>
 
@@ -315,14 +506,14 @@ export const RegisterPage: React.FC = () => {
                       className="btn btn-outline-secondary rounded-pill w-50 py-2"
                       onClick={() => handleCompleteRegistration(true)}
                     >
-                      Skip for Now
+                      {language === 'bg' ? 'Пропусни' : 'Skip for Now'}
                     </button>
                     <button
                       type="button"
                       className="btn btn-primary rounded-pill w-50 py-2 fw-bold"
                       onClick={() => handleCompleteRegistration(false)}
                     >
-                      Finish & Go to Dashboard
+                      {language === 'bg' ? 'Към Таблото' : 'Go to Dashboard'}
                     </button>
                   </div>
                 </>

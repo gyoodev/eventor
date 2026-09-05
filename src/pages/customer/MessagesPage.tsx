@@ -1,11 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { storage } from '../../services/storageService';
-import { Conversation, ChatMessage } from '../../types';
+import { Conversation, ChatMessage, User } from '../../types';
 import { useToast } from '../../components/common/ToastContext';
 
 export const MessagesPage: React.FC = () => {
-  const [currentUser, setCurrentUser] = useState(storage.getCurrentUser());
+  const [currentUser, setCurrentUser] = useState<User | null>(storage.getCurrentUser());
+  const activeUser: User = currentUser || {
+    id: 'user-guest',
+    name: 'Event Host',
+    email: 'host@eventor.com',
+    role: 'CUSTOMER',
+    city: 'Sofia',
+  };
   const [conversations, setConversations] = useState<Conversation[]>(storage.getConversations());
   const [activeConvId, setActiveConvId] = useState<string>(conversations[0]?.id || '');
   const [textInput, setTextInput] = useState('');
@@ -32,7 +39,7 @@ export const MessagesPage: React.FC = () => {
 
     const sentText = textInput.trim();
     setTextInput('');
-    storage.sendMessage(activeConv.id, sentText, currentUser);
+    storage.sendMessage(activeConv.id, sentText, activeUser);
 
     // Simulated interlocutor typing response
     setTimeout(() => {
@@ -40,15 +47,15 @@ export const MessagesPage: React.FC = () => {
       setTimeout(() => {
         setIsTyping(false);
         const replyText =
-          currentUser.role === 'CUSTOMER'
-            ? 'Thank you Maria! We have updated the event schedule accordingly and sent the details to our lead photographer.'
+          activeUser.role === 'CUSTOMER'
+            ? 'Thank you! We have updated the event schedule accordingly and sent the details to our team.'
             : 'Thank you for the update! We are reviewing the notes now.';
 
         const otherSender = {
-          id: currentUser.role === 'CUSTOMER' ? 'user-business' : 'user-customer',
-          name: currentUser.role === 'CUSTOMER' ? activeConv.businessName : activeConv.customerName,
-          avatar: currentUser.role === 'CUSTOMER' ? activeConv.businessLogo : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
-          role: currentUser.role === 'CUSTOMER' ? ('BUSINESS_OWNER' as const) : ('CUSTOMER' as const),
+          id: activeUser.role === 'CUSTOMER' ? 'user-business' : 'user-customer',
+          name: activeUser.role === 'CUSTOMER' ? activeConv.businessName : activeConv.customerName,
+          avatar: activeUser.role === 'CUSTOMER' ? activeConv.businessLogo : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
+          role: activeUser.role === 'CUSTOMER' ? ('BUSINESS_OWNER' as const) : ('CUSTOMER' as const),
           email: 'auto@eventor.demo',
         };
 
@@ -62,7 +69,7 @@ export const MessagesPage: React.FC = () => {
     storage.sendMessage(
       activeConv.id,
       '📎 Attached document: Event_Timeline_Schedule_Vitosha.pdf',
-      currentUser
+      activeUser
     );
     showToast('Attachment uploaded and sent', 'success');
   };
@@ -90,8 +97,8 @@ export const MessagesPage: React.FC = () => {
               <div className="overflow-y-auto flex-grow-1">
                 {conversations.map((conv) => {
                   const isActive = conv.id === activeConvId;
-                  const displayName = currentUser.role === 'CUSTOMER' ? conv.businessName : conv.customerName;
-                  const displayAvatar = currentUser.role === 'CUSTOMER' ? conv.businessLogo : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80';
+                  const displayName = activeUser.role === 'CUSTOMER' ? conv.businessName : conv.customerName;
+                  const displayAvatar = activeUser.role === 'CUSTOMER' ? conv.businessLogo : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80';
 
                   return (
                     <div
@@ -139,7 +146,7 @@ export const MessagesPage: React.FC = () => {
                   <div className="p-3 border-bottom bg-light d-flex justify-content-between align-items-center">
                     <div className="d-flex align-items-center gap-3">
                       <img
-                        src={currentUser.role === 'CUSTOMER' ? activeConv.businessLogo : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80'}
+                        src={activeUser.role === 'CUSTOMER' ? activeConv.businessLogo : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80'}
                         alt=""
                         className="rounded-circle object-fit-cover"
                         style={{ width: 42, height: 42 }}
@@ -147,7 +154,7 @@ export const MessagesPage: React.FC = () => {
                       <div>
                         <div className="d-flex align-items-center gap-2">
                           <h6 className="fw-bold text-dark mb-0">
-                            {currentUser.role === 'CUSTOMER' ? activeConv.businessName : activeConv.customerName}
+                            {activeUser.role === 'CUSTOMER' ? activeConv.businessName : activeConv.customerName}
                           </h6>
                           <span className="badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-0.5" style={{ fontSize: '0.65rem' }}>
                             ● Online
@@ -169,7 +176,7 @@ export const MessagesPage: React.FC = () => {
                   {/* Messages Feed */}
                   <div className="chat-messages p-4 flex-grow-1 overflow-y-auto">
                     {activeConv.messages.map((msg) => {
-                      const isMe = msg.senderId === currentUser.id;
+                      const isMe = msg.senderId === activeUser.id;
                       return (
                         <div
                           key={msg.id}
@@ -190,7 +197,7 @@ export const MessagesPage: React.FC = () => {
                     {isTyping && (
                       <div className="d-flex align-items-center gap-2 text-muted small p-2 bg-light rounded-pill align-self-start">
                         <span className="spinner-grow spinner-grow-sm text-primary" role="status"></span>
-                        <span>{currentUser.role === 'CUSTOMER' ? activeConv.businessName : activeConv.customerName} is typing...</span>
+                        <span>{activeUser.role === 'CUSTOMER' ? activeConv.businessName : activeConv.customerName} is typing...</span>
                       </div>
                     )}
                     <div ref={messagesEndRef} />

@@ -10,7 +10,7 @@ type OpenGroup = 'explore' | 'planning' | 'business' | null;
 
 export const Navbar: React.FC = () => {
   const { t, language } = useTranslation();
-  const [currentUser, setCurrentUser] = useState<User>(storage.getCurrentUser());
+  const [currentUser, setCurrentUser] = useState<User | null>(storage.getCurrentUser());
   const [notifications, setNotifications] = useState<NotificationItem[]>(storage.getNotifications());
   const [openGroup, setOpenGroup] = useState<OpenGroup>(null);
   const [showNotifs, setShowNotifs] = useState(false);
@@ -91,17 +91,11 @@ export const Navbar: React.FC = () => {
   const unreadNotifs = notifications.filter((n) => !n.read);
 
   const handleLogout = () => {
-    storage.switchRole('CUSTOMER');
+    storage.logout();
+    setCurrentUser(null);
     setShowUserMenu(false);
-    navigate('/');
-  };
-
-  const handleRoleSwitch = (role: 'CUSTOMER' | 'BUSINESS_OWNER' | 'ADMIN') => {
-    storage.switchRole(role);
-    setShowUserMenu(false);
-    if (role === 'CUSTOMER') navigate('/dashboard');
-    else if (role === 'BUSINESS_OWNER') navigate('/business/dashboard');
-    else navigate('/admin');
+    setShowMobileNav(false);
+    navigate('/login');
   };
 
   const handleNotifClick = (item: NotificationItem) => {
@@ -141,55 +135,29 @@ export const Navbar: React.FC = () => {
             <div className="d-flex align-items-center gap-3">
               <span className="d-flex align-items-center gap-1.5 text-white">
                 <i className="bi bi-patch-check-fill text-warning"></i>
-                <span className="fw-semibold">{t('nav.topAnnouncement')}</span>
+                <span className="fw-semibold text-white">{t('nav.topAnnouncement')}</span>
               </span>
             </div>
 
             <div className="d-flex align-items-center gap-3">
-              <span className="d-flex align-items-center gap-1 text-white-50">
+              <span className="d-flex align-items-center gap-1.5 text-white" style={{ color: '#CBD5E1' }}>
                 <i className="bi bi-shield-lock-fill text-success"></i>
-                <span>PayPal Escrow 100% Protection</span>
+                <span className="fw-medium text-white">PayPal Escrow 100% Protection</span>
               </span>
 
-              {/* Active Role Indicator */}
-              <div className="dropdown">
-                <button
-                  className="btn btn-link p-0 text-white text-decoration-none dropdown-toggle stat-badge"
-                  style={{ fontSize: '0.72rem' }}
-                  data-bs-toggle="dropdown"
-                >
-                  <i className="bi bi-person-badge me-1"></i>
-                  {currentUser.role === 'CUSTOMER'
-                    ? t('nav.roleCustomer')
-                    : currentUser.role === 'BUSINESS_OWNER'
-                    ? t('nav.roleBusiness')
-                    : t('nav.roleAdmin')}
-                </button>
-                <ul className="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-3 p-1 small mt-1">
-                  <li>
-                    <button className="dropdown-item py-1.5 rounded-2" onClick={() => handleRoleSwitch('CUSTOMER')}>
-                      <i className="bi bi-person me-2 text-primary"></i> {language === 'bg' ? 'Клиент (Мария)' : 'Customer (Maria)'}
-                    </button>
-                  </li>
-                  <li>
-                    <button className="dropdown-item py-1.5 rounded-2" onClick={() => handleRoleSwitch('BUSINESS_OWNER')}>
-                      <i className="bi bi-briefcase me-2 text-success"></i> {language === 'bg' ? 'Бизнес (Elegant Moments)' : 'Business (Elegant Moments)'}
-                    </button>
-                  </li>
-                  <li>
-                    <button className="dropdown-item py-1.5 rounded-2" onClick={() => handleRoleSwitch('ADMIN')}>
-                      <i className="bi bi-shield-check me-2 text-danger"></i> {language === 'bg' ? 'Платформен Администратор' : 'Platform Admin'}
-                    </button>
-                  </li>
-                </ul>
-              </div>
+              {currentUser && (
+                <span className="stat-badge text-white fw-semibold">
+                  <i className="bi bi-person-check-fill me-1 text-info"></i>
+                  {currentUser.name.split(' ')[0]} ({currentUser.role === 'CUSTOMER' ? t('nav.roleCustomer') : currentUser.role === 'BUSINESS_OWNER' ? t('nav.roleBusiness') : t('nav.roleAdmin')})
+                </span>
+              )}
 
               <button
-                className="btn btn-link p-0 text-white-50 hover-white text-decoration-none"
+                className="btn btn-link p-0 text-white hover-white text-decoration-none"
                 onClick={() => setShowTopBar(false)}
                 title="Dismiss"
               >
-                <i className="bi bi-x"></i>
+                <i className="bi bi-x fs-6 text-white"></i>
               </button>
             </div>
           </div>
@@ -664,190 +632,181 @@ export const Navbar: React.FC = () => {
                 )}
               </div>
 
-              {/* Primary Role Context Action CTA */}
-              {currentUser.role === 'CUSTOMER' && (
-                <Link
-                  to="/events/new"
-                  className="btn btn-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-xs"
-                >
-                  <i className="bi bi-plus-circle-fill"></i>
-                  <span>{t('nav.createEvent')}</span>
-                </Link>
-              )}
-
-              {currentUser.role === 'BUSINESS_OWNER' && (
-                <Link
-                  to="/business/leads"
-                  className="btn btn-success btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-white shadow-xs"
-                >
-                  <i className="bi bi-lightning-charge-fill"></i>
-                  <span>{t('nav.newLeads')}</span>
-                  <span className="badge bg-white text-success rounded-pill px-1.5" style={{ fontSize: '0.68rem' }}>
-                    3
-                  </span>
-                </Link>
-              )}
-
-              {currentUser.role === 'ADMIN' && (
-                <Link
-                  to="/admin"
-                  className="btn btn-danger btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-white shadow-xs"
-                >
-                  <i className="bi bi-shield-lock-fill"></i>
-                  <span>{t('nav.adminPanel')}</span>
-                </Link>
-              )}
-
-              {/* Modern User Profile Pill Dropdown */}
-              <div className="position-relative ms-1">
-                <div
-                  className="nav-user-pill d-flex align-items-center gap-2"
-                  onClick={() => {
-                    setShowUserMenu(!showUserMenu);
-                    setShowNotifs(false);
-                  }}
-                  role="button"
-                  tabIndex={0}
-                >
-                  <img
-                    src={currentUser.avatar || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80'}
-                    alt={currentUser.name}
-                    className="rounded-circle object-fit-cover shadow-2xs"
-                    style={{ width: 30, height: 30 }}
-                  />
-                  <span className="fw-bold text-dark small d-none d-xl-inline text-truncate" style={{ maxWidth: 85, fontSize: '0.82rem' }}>
-                    {currentUser.name.split(' ')[0]}
-                  </span>
-                  <span
-                    className={`badge rounded-pill ${
-                      currentUser.role === 'ADMIN'
-                        ? 'bg-danger bg-opacity-10 text-danger'
-                        : currentUser.role === 'BUSINESS_OWNER'
-                        ? 'bg-success bg-opacity-10 text-success'
-                        : 'bg-primary bg-opacity-10 text-primary'
-                    }`}
-                    style={{ fontSize: '0.65rem' }}
-                  >
-                    {currentUser.role === 'ADMIN' ? 'Admin' : currentUser.role === 'BUSINESS_OWNER' ? 'Pro' : 'Client'}
-                  </span>
-                  <i className="bi bi-chevron-down text-muted" style={{ fontSize: '0.65rem' }}></i>
-                </div>
-
-                {/* User Dropdown Menu */}
-                {showUserMenu && (
-                  <div
-                    className="position-absolute end-0 mt-2 p-2 bg-white border border-light rounded-4 shadow-xl"
-                    style={{ width: 260, zIndex: 1070 }}
-                  >
-                    {/* User Identity Header */}
-                    <div className="px-3 py-2.5 border-bottom mb-2 bg-light rounded-3">
-                      <div className="fw-bold text-dark small text-truncate">{currentUser.name}</div>
-                      <div className="text-muted small text-truncate" style={{ fontSize: '0.75rem' }}>
-                        {currentUser.email}
-                      </div>
-                      <div className="d-flex align-items-center gap-1.5 mt-1">
-                        <span className="badge bg-dark text-white rounded-pill" style={{ fontSize: '0.65rem' }}>
-                          Role: {currentUser.role}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Direct Profile Link */}
+              {currentUser ? (
+                <>
+                  {/* Primary Role Context Action CTA */}
+                  {currentUser.role === 'CUSTOMER' && (
                     <Link
-                      to="/profile"
-                      className="dropdown-item py-2 px-3 rounded-3 small fw-semibold text-primary bg-primary bg-opacity-10 mb-2 d-flex align-items-center justify-content-between"
-                      onClick={() => setShowUserMenu(false)}
+                      to="/events/new"
+                      className="btn btn-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-xs"
                     >
-                      <span><i className="bi bi-person-gear me-2"></i> {t('nav.profile')}</span>
-                      <i className="bi bi-arrow-right-short fs-5"></i>
+                      <i className="bi bi-plus-circle-fill"></i>
+                      <span>{t('nav.createEvent')}</span>
                     </Link>
+                  )}
 
-                    {/* Navigation Items by Role */}
-                    {currentUser.role === 'CUSTOMER' && (
-                      <>
-                        <Link to="/dashboard" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                          <i className="bi bi-speedometer2 text-primary me-2"></i> {t('nav.dashboard')}
-                        </Link>
-                        <Link to="/requests" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                          <i className="bi bi-send text-primary me-2"></i> {t('nav.requests')}
-                        </Link>
-                        <Link to="/offers" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                          <i className="bi bi-tag text-primary me-2"></i> {t('nav.offers')}
-                        </Link>
-                        <Link to="/bookings" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                          <i className="bi bi-calendar2-check text-primary me-2"></i> {t('nav.bookings')}
-                        </Link>
-                        <Link to="/favorites" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                          <i className="bi bi-heart text-primary me-2"></i> {t('nav.favorites')}
-                        </Link>
-                      </>
-                    )}
-
-                    {currentUser.role === 'BUSINESS_OWNER' && (
-                      <>
-                        <Link to="/business/dashboard" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                          <i className="bi bi-speedometer2 text-success me-2"></i> {t('nav.dashboard')}
-                        </Link>
-                        <Link to="/business/leads" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                          <i className="bi bi-lightning-charge text-success me-2"></i> {t('nav.newLeads')}
-                        </Link>
-                        <Link to="/business/bookings" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                          <i className="bi bi-calendar2-check text-success me-2"></i> {t('nav.bookings')}
-                        </Link>
-                      </>
-                    )}
-
-                    {currentUser.role === 'ADMIN' && (
-                      <>
-                        <Link to="/admin" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                          <i className="bi bi-shield-check text-danger me-2"></i> {t('nav.adminPanel')}
-                        </Link>
-                        <Link to="/admin/users" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                          <i className="bi bi-people text-danger me-2"></i> User Directory
-                        </Link>
-                      </>
-                    )}
-
-                    {/* Quick Switch Persona Pill inside Dropdown */}
-                    <div className="border-top my-1.5 pt-1.5">
-                      <span className="text-uppercase text-muted fw-bold px-3 py-1 d-block" style={{ fontSize: '0.65rem' }}>
-                        {language === 'bg' ? 'Смяна на роля' : 'Switch Persona'}
+                  {currentUser.role === 'BUSINESS_OWNER' && (
+                    <Link
+                      to="/business/leads"
+                      className="btn btn-success btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-white shadow-xs"
+                    >
+                      <i className="bi bi-lightning-charge-fill"></i>
+                      <span>{t('nav.newLeads')}</span>
+                      <span className="badge bg-white text-success rounded-pill px-1.5" style={{ fontSize: '0.68rem' }}>
+                        3
                       </span>
-                      <div className="d-flex gap-1 px-2">
-                        <button
-                          className={`btn btn-xs w-100 rounded-2 py-1 ${currentUser.role === 'CUSTOMER' ? 'btn-primary' : 'btn-light'}`}
-                          style={{ fontSize: '0.7rem' }}
-                          onClick={() => handleRoleSwitch('CUSTOMER')}
-                        >
-                          Client
-                        </button>
-                        <button
-                          className={`btn btn-xs w-100 rounded-2 py-1 ${currentUser.role === 'BUSINESS_OWNER' ? 'btn-success text-white' : 'btn-light'}`}
-                          style={{ fontSize: '0.7rem' }}
-                          onClick={() => handleRoleSwitch('BUSINESS_OWNER')}
-                        >
-                          Business
-                        </button>
-                        <button
-                          className={`btn btn-xs w-100 rounded-2 py-1 ${currentUser.role === 'ADMIN' ? 'btn-danger text-white' : 'btn-light'}`}
-                          style={{ fontSize: '0.7rem' }}
-                          onClick={() => handleRoleSwitch('ADMIN')}
-                        >
-                          Admin
-                        </button>
-                      </div>
+                    </Link>
+                  )}
+
+                  {currentUser.role === 'ADMIN' && (
+                    <Link
+                      to="/admin"
+                      className="btn btn-danger btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-white shadow-xs"
+                    >
+                      <i className="bi bi-shield-lock-fill"></i>
+                      <span>{t('nav.adminPanel')}</span>
+                    </Link>
+                  )}
+
+                  {/* Modern User Profile Pill Dropdown */}
+                  <div className="position-relative ms-1">
+                    <div
+                      className="nav-user-pill d-flex align-items-center gap-2"
+                      onClick={() => {
+                        setShowUserMenu(!showUserMenu);
+                        setShowNotifs(false);
+                      }}
+                      role="button"
+                      tabIndex={0}
+                    >
+                      <img
+                        src={currentUser.avatar || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80'}
+                        alt={currentUser.name}
+                        className="rounded-circle object-fit-cover shadow-2xs"
+                        style={{ width: 30, height: 30 }}
+                      />
+                      <span className="fw-bold text-dark small d-none d-xl-inline text-truncate" style={{ maxWidth: 85, fontSize: '0.82rem' }}>
+                        {currentUser.name.split(' ')[0]}
+                      </span>
+                      <span
+                        className={`badge rounded-pill ${
+                          currentUser.role === 'ADMIN'
+                            ? 'bg-danger bg-opacity-10 text-danger'
+                            : currentUser.role === 'BUSINESS_OWNER'
+                            ? 'bg-success bg-opacity-10 text-success'
+                            : 'bg-primary bg-opacity-10 text-primary'
+                        }`}
+                        style={{ fontSize: '0.65rem' }}
+                      >
+                        {currentUser.role === 'ADMIN' ? 'Admin' : currentUser.role === 'BUSINESS_OWNER' ? 'Pro' : 'Client'}
+                      </span>
+                      <i className="bi bi-chevron-down text-muted" style={{ fontSize: '0.65rem' }}></i>
                     </div>
 
-                    <hr className="dropdown-divider my-1.5" />
-                    <button
-                      className="dropdown-item py-2 px-3 rounded-3 text-danger small"
-                      onClick={handleLogout}
-                    >
-                      <i className="bi bi-box-arrow-right me-2"></i> {t('nav.logout')}
-                    </button>
+                    {/* User Dropdown Menu */}
+                    {showUserMenu && (
+                      <div
+                        className="position-absolute end-0 mt-2 p-2 bg-white border border-light rounded-4 shadow-xl"
+                        style={{ width: 260, zIndex: 1070 }}
+                      >
+                        {/* User Identity Header */}
+                        <div className="px-3 py-2.5 border-bottom mb-2 bg-light rounded-3">
+                          <div className="fw-bold text-dark small text-truncate">{currentUser.name}</div>
+                          <div className="text-muted small text-truncate" style={{ fontSize: '0.75rem' }}>
+                            {currentUser.email}
+                          </div>
+                          <div className="d-flex align-items-center gap-1.5 mt-1">
+                            <span className="badge bg-dark text-white rounded-pill" style={{ fontSize: '0.65rem' }}>
+                              Role: {currentUser.role}
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Direct Profile Link */}
+                        <Link
+                          to="/profile"
+                          className="dropdown-item py-2 px-3 rounded-3 small fw-semibold text-primary bg-primary bg-opacity-10 mb-2 d-flex align-items-center justify-content-between"
+                          onClick={() => setShowUserMenu(false)}
+                        >
+                          <span><i className="bi bi-person-gear me-2"></i> {t('nav.profile')}</span>
+                          <i className="bi bi-arrow-right-short fs-5"></i>
+                        </Link>
+
+                        {/* Navigation Items by Role */}
+                        {currentUser.role === 'CUSTOMER' && (
+                          <>
+                            <Link to="/dashboard" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-speedometer2 text-primary me-2"></i> {t('nav.dashboard')}
+                            </Link>
+                            <Link to="/requests" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-send text-primary me-2"></i> {t('nav.requests')}
+                            </Link>
+                            <Link to="/offers" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-tag text-primary me-2"></i> {t('nav.offers')}
+                            </Link>
+                            <Link to="/bookings" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-calendar2-check text-primary me-2"></i> {t('nav.bookings')}
+                            </Link>
+                            <Link to="/favorites" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-heart text-primary me-2"></i> {t('nav.favorites')}
+                            </Link>
+                          </>
+                        )}
+
+                        {currentUser.role === 'BUSINESS_OWNER' && (
+                          <>
+                            <Link to="/business/dashboard" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-speedometer2 text-success me-2"></i> {t('nav.dashboard')}
+                            </Link>
+                            <Link to="/business/leads" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-lightning-charge text-success me-2"></i> {t('nav.newLeads')}
+                            </Link>
+                            <Link to="/business/bookings" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-calendar2-check text-success me-2"></i> {t('nav.bookings')}
+                            </Link>
+                          </>
+                        )}
+
+                        {currentUser.role === 'ADMIN' && (
+                          <>
+                            <Link to="/admin" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-shield-check text-danger me-2"></i> {t('nav.adminPanel')}
+                            </Link>
+                            <Link to="/admin/users" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-people text-danger me-2"></i> User Directory
+                            </Link>
+                          </>
+                        )}
+
+                        <hr className="dropdown-divider my-1.5" />
+                        <button
+                          className="dropdown-item py-2 px-3 rounded-3 text-danger small"
+                          onClick={handleLogout}
+                        >
+                          <i className="bi bi-box-arrow-right me-2"></i> {t('nav.logout')}
+                        </button>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                </>
+              ) : (
+                <div className="d-flex align-items-center gap-2 ms-1">
+                  <Link
+                    to="/login"
+                    className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold"
+                  >
+                    <i className="bi bi-box-arrow-in-right me-1"></i>
+                    {language === 'bg' ? 'Вход' : 'Log In'}
+                  </Link>
+                  <Link
+                    to="/register"
+                    className="btn btn-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold text-white shadow-xs"
+                  >
+                    <i className="bi bi-person-plus-fill me-1"></i>
+                    {language === 'bg' ? 'Регистрация' : 'Sign Up'}
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
 
@@ -881,27 +840,54 @@ export const Navbar: React.FC = () => {
             </div>
 
             {/* Quick Profile / Auth Bar */}
-            <Link
-              to="/profile"
-              className="d-flex align-items-center justify-content-between p-2.5 mb-3 bg-light rounded-3 text-decoration-none"
-              onClick={() => setShowMobileNav(false)}
-            >
-              <div className="d-flex align-items-center gap-2">
-                <img
-                  src={currentUser.avatar || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80'}
-                  alt={currentUser.name}
-                  className="rounded-circle object-fit-cover"
-                  style={{ width: 36, height: 36 }}
-                />
-                <div>
-                  <div className="fw-bold text-dark small">{currentUser.name}</div>
-                  <span className="badge bg-primary bg-opacity-10 text-primary" style={{ fontSize: '0.65rem' }}>
-                    {currentUser.role}
-                  </span>
-                </div>
+            {currentUser ? (
+              <div className="d-flex align-items-center justify-content-between p-2.5 mb-3 bg-light rounded-3">
+                <Link
+                  to="/profile"
+                  className="d-flex align-items-center gap-2 text-decoration-none"
+                  onClick={() => setShowMobileNav(false)}
+                >
+                  <img
+                    src={currentUser.avatar || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80'}
+                    alt={currentUser.name}
+                    className="rounded-circle object-fit-cover"
+                    style={{ width: 36, height: 36 }}
+                  />
+                  <div>
+                    <div className="fw-bold text-dark small">{currentUser.name}</div>
+                    <span className="badge bg-primary bg-opacity-10 text-primary" style={{ fontSize: '0.65rem' }}>
+                      {currentUser.role}
+                    </span>
+                  </div>
+                </Link>
+                <button
+                  className="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1"
+                  onClick={handleLogout}
+                  title="Logout"
+                >
+                  <i className="bi bi-box-arrow-right"></i>
+                </button>
               </div>
-              <i className="bi bi-chevron-right text-muted"></i>
-            </Link>
+            ) : (
+              <div className="d-flex gap-2 mb-3">
+                <Link
+                  to="/login"
+                  className="btn btn-outline-primary w-50 py-2 small fw-bold text-center rounded-pill"
+                  onClick={() => setShowMobileNav(false)}
+                >
+                  <i className="bi bi-box-arrow-in-right me-1"></i>
+                  {language === 'bg' ? 'Вход' : 'Log In'}
+                </Link>
+                <Link
+                  to="/register"
+                  className="btn btn-primary w-50 py-2 small fw-bold text-center text-white rounded-pill shadow-xs"
+                  onClick={() => setShowMobileNav(false)}
+                >
+                  <i className="bi bi-person-plus-fill me-1"></i>
+                  {language === 'bg' ? 'Регистрация' : 'Sign Up'}
+                </Link>
+              </div>
+            )}
 
             {/* GROUP 1: EXPLORE */}
             <div className="mb-3">

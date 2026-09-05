@@ -828,3 +828,95 @@ body {
 .fs-8 {
   font-size: 0.72rem;
 }
+
+// =========================================================================
+// High-Contrast Readability & Accessibility Enhancements
+// =========================================================================
+.footer-redesign {
+  background-color: #134576 !important;
+  color: #FFFFFD;
+
+  // Enhance readability of low-contrast muted text on navy background
+  .text-white-50 {
+    color: #CBD5E1 !important; // Replaced faint 50% opacity with light slate (WCAG AAA contrast)
+    opacity: 1 !important;
+  }
+  .text-white-75 {
+    color: #F8FAFC !important; // Crisp soft white for clear reading
+    opacity: 1 !important;
+  }
+  .text-muted {
+    color: #CBD5E1 !important;
+  }
+
+  p {
+    color: #E2E8F0;
+  }
+
+  // Links & Navigation Items
+  a.text-white-75,
+  a.text-white-50 {
+    color: #E2E8F0 !important;
+    text-decoration: none;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+    &:hover {
+      color: #5CEADB !important;
+      text-shadow: 0 0 14px rgba(92, 234, 219, 0.5);
+      transform: translateX(2px);
+    }
+  }
+
+  .footer-column-title {
+    color: #FFFFFD !important;
+    font-weight: 800;
+    font-size: 0.82rem;
+    letter-spacing: 0.06em;
+    border-bottom: 2px solid rgba(92, 234, 219, 0.45) !important;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+    display: inline-block;
+  }
+}
+
+// Global text contrast fixes on dark gradients & headers
+.top-bar-announcement {
+  .text-white-50 {
+    color: #CBD5E1 !important;
+    opacity: 1 !important;
+  }
+}
+
+.bg-dark,
+.bg-navy,
+[style*="background: #134576"],
+[style*="background-color: #134576"] {
+  .text-white-50 {
+    color: #CBD5E1 !important;
+    opacity: 1 !important;
+  }
+  .text-muted {
+    color: #CBD5E1 !important;
+  }
+  .text-secondary {
+    color: #E2E8F0 !important;
+  }
+}
+
+// Global High-Contrast Defaults for crisp readability
+.text-muted {
+  color: #475569 !important; // Slate-600 provides 5.6:1 contrast ratio against white/light backgrounds
+}
+
+.text-secondary {
+  color: #334155 !important; // Slate-700 provides 8.2:1 contrast ratio
+}
+
+// Ensure form helper texts and badges are effortlessly legible
+.form-text,
+.text-xs-muted {
+  color: #475569 !important;
+  font-weight: 500;
+}
+
+

@@ -38,8 +38,8 @@ export const CustomerReviewsPage: React.FC = () => {
       storage.addReview({
         bookingId: targetBooking.id,
         businessId: targetBooking.businessId,
-        customerName: currentUser.name,
-        customerAvatar: currentUser.avatar,
+        customerName: currentUser?.name || 'Verified Client',
+        customerAvatar: currentUser?.avatar || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
         rating: {
           overall,
           communication,

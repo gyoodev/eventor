@@ -130,14 +130,92 @@ class StorageService {
     this.listeners.forEach((fn) => fn());
   }
 
-  // --- Current User & Role ---
-  public getCurrentUser(): User {
+  // --- Current User & Authentication ---
+  public getCurrentUser(): User | null {
     const raw = localStorage.getItem('ep_current_user');
-    return raw ? JSON.parse(raw) : INITIAL_USERS[1];
+    if (!raw || raw === 'null') return null;
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
   }
 
-  public setCurrentUser(user: User) {
-    localStorage.setItem('ep_current_user', JSON.stringify(user));
+  public setCurrentUser(user: User | null) {
+    if (user) {
+      localStorage.setItem('ep_current_user', JSON.stringify(user));
+    } else {
+      localStorage.removeItem('ep_current_user');
+    }
+    this.notify();
+  }
+
+  public isLoggedIn(): boolean {
+    return this.getCurrentUser() !== null;
+  }
+
+  public login(email: string, password?: string): { success: boolean; user?: User; error?: string } {
+    const normalizedEmail = email.trim().toLowerCase();
+    const users = this.getUsers();
+    const target = users.find((u) => u.email.toLowerCase() === normalizedEmail);
+
+    if (!target) {
+      return {
+        success: false,
+        error: 'Потребител с този имейл не е намерен. Моля проверете имейла или създайте нов профил.',
+      };
+    }
+
+    if ((target as any).password && password && (target as any).password !== password) {
+      return {
+        success: false,
+        error: 'Невалидна парола. Моля опитайте отново.',
+      };
+    }
+
+    this.setCurrentUser(target);
+    return { success: true, user: target };
+  }
+
+  public register(userData: {
+    name: string;
+    email: string;
+    password?: string;
+    role?: 'CUSTOMER' | 'BUSINESS_OWNER' | 'ADMIN';
+    city?: string;
+    phone?: string;
+  }): { success: boolean; user?: User; error?: string } {
+    const normalizedEmail = userData.email.trim().toLowerCase();
+    const users = this.getUsers();
+
+    if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+      return {
+        success: false,
+        error: 'Вече съществува регистриран профил с този имейл адрес. Моля, влезте в профила си.',
+      };
+    }
+
+    const newUser: User = {
+      id: `user-${Date.now()}`,
+      name: userData.name.trim(),
+      email: normalizedEmail,
+      role: userData.role || 'CUSTOMER',
+      avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name)}&background=0D8DB8&color=fff&bold=true`,
+      city: userData.city || 'Sofia',
+      phone: userData.phone || '',
+    };
+    (newUser as any).password = userData.password;
+
+    users.push(newUser);
+    localStorage.setItem('ep_users', JSON.stringify(users));
+    syncDocToFirestore('users', newUser.id, newUser);
+
+    this.setCurrentUser(newUser);
+    return { success: true, user: newUser };
+  }
+
+  public logout(): void {
+    localStorage.removeItem('ep_current_user');
     this.notify();
   }
 
