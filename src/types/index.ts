@@ -220,9 +220,10 @@ export interface Booking {
   createdAt: string;
   paidAt?: string;
   hasReview?: boolean;
-  paymentMethod?: 'PAYPAL' | 'STRIPE';
+  paymentMethod?: 'PAYPAL';
   paypalTransactionId?: string;
   paypalOrderId?: string;
+  paypalCaptureId?: string;
   purchaseDescription?: string;
 }
 

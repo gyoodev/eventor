@@ -59,12 +59,13 @@ export const BusinessDetailPage: React.FC = () => {
         eventDate: '2027-06-18',
         serviceSummary: selectedPackageForPayPal.name,
         paymentMethod: 'PAYPAL',
-        paypalTransactionId: result.transactionId,
+        paypalTransactionId: result.captureId || result.transactionId,
+        paypalOrderId: result.orderId,
+        paypalCaptureId: result.captureId,
         purchaseDescription: result.purchaseDescription,
       });
 
       showToast(`Package booked with PayPal! Deposit of €${result.depositAmount} secured in escrow.`, 'success');
-      setSelectedPackageForPayPal(null);
     }
   };
 

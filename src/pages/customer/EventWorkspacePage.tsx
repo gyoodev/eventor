@@ -52,14 +52,15 @@ export const EventWorkspacePage: React.FC = () => {
   const handlePaymentSuccess = (result?: PayPalSuccessResult) => {
     if (checkoutOffer) {
       storage.acceptOffer(checkoutOffer.id, result ? {
-        paypalTransactionId: result.transactionId,
+        paypalTransactionId: result.captureId || result.transactionId,
+        paypalOrderId: result.orderId,
+        paypalCaptureId: result.captureId,
         purchaseDescription: result.purchaseDescription,
         depositAmount: result.depositAmount,
         platformFee: result.platformFee,
         paymentMethod: 'PAYPAL',
       } : undefined);
       showToast(`PayPal Deposit paid! Booking with ${checkoutOffer.businessName} is confirmed.`, 'success');
-      setCheckoutOffer(null);
     }
   };
 

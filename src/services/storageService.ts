@@ -9,6 +9,7 @@ import {
   VerificationApplication,
   PromotionItem,
   User,
+  Role,
   Review,
   Category,
 } from '../types';
@@ -181,7 +182,7 @@ class StorageService {
     name: string;
     email: string;
     password?: string;
-    role?: 'CUSTOMER' | 'BUSINESS_OWNER' | 'ADMIN';
+    role?: Role;
     city?: string;
     phone?: string;
   }): { success: boolean; user?: User; error?: string } {
@@ -363,10 +364,12 @@ class StorageService {
     offerId: string,
     paymentDetails?: {
       paypalTransactionId?: string;
+      paypalOrderId?: string;
+      paypalCaptureId?: string;
       purchaseDescription?: string;
       depositAmount?: number;
       platformFee?: number;
-      paymentMethod?: 'PAYPAL' | 'STRIPE';
+      paymentMethod?: 'PAYPAL';
     }
   ) {
     const offers = this.getOffers();
@@ -405,8 +408,10 @@ class StorageService {
       serviceSummary: target.description.slice(0, 80) + '...',
       createdAt: new Date().toISOString().split('T')[0],
       paidAt: new Date().toISOString().split('T')[0],
-      paymentMethod: paymentDetails?.paymentMethod || 'PAYPAL',
+      paymentMethod: 'PAYPAL',
       paypalTransactionId: generatedTxId,
+      paypalOrderId: paymentDetails?.paypalOrderId,
+      paypalCaptureId: paymentDetails?.paypalCaptureId,
       purchaseDescription: defaultDescription,
     };
 
@@ -430,8 +435,10 @@ class StorageService {
 
   public createDirectBooking(
     bookingData: Omit<Booking, 'id' | 'createdAt' | 'paidAt' | 'status'> & {
-      paymentMethod?: 'PAYPAL' | 'STRIPE';
+      paymentMethod?: 'PAYPAL';
       paypalTransactionId?: string;
+      paypalOrderId?: string;
+      paypalCaptureId?: string;
       purchaseDescription?: string;
     }
   ) {
@@ -441,7 +448,7 @@ class StorageService {
       status: 'CONFIRMED',
       createdAt: new Date().toISOString().split('T')[0],
       paidAt: new Date().toISOString().split('T')[0],
-      paymentMethod: bookingData.paymentMethod || 'PAYPAL',
+      paymentMethod: 'PAYPAL',
       paypalTransactionId:
         bookingData.paypalTransactionId || `PAYID-EVT-${Date.now().toString().slice(-8)}`,
       purchaseDescription: bookingData.purchaseDescription || 'Event Service Reservation',

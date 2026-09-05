@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BusinessOffer, PayPalCheckoutItem } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { paypalService } from '../../services/paypalService';
+import { storage } from '../../services/storageService';
 
 export interface PayPalSuccessResult {
   transactionId: string;
   orderId: string;
+  captureId: string;
   paymentMethod: 'PAYPAL';
   fundingSource: 'PAYPAL_BALANCE' | 'PAY_LATER' | 'CARD';
   totalCharged: number;
@@ -15,6 +18,7 @@ export interface PayPalSuccessResult {
   paidAt: string;
   payerEmail: string;
   payerName: string;
+  status: 'COMPLETED';
 }
 
 interface PayPalCheckoutModalProps {
@@ -33,8 +37,14 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
   onSuccess,
 }) => {
   const { language } = useTranslation();
+  const paypalConfig = paypalService.getConfig();
+  const currentUser = storage.getCurrentUser();
+
   const [selectedFunding, setSelectedFunding] = useState<'paypal' | 'paylater' | 'card'>('paypal');
   const [processing, setProcessing] = useState(false);
+  const [stepStatus, setStepStatus] = useState<'idle' | 'creating_order' | 'capturing_payment' | 'completed' | 'failed'>('idle');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [activeFunding, setActiveFunding] = useState<'PAYPAL_BALANCE' | 'PAY_LATER' | 'CARD' | null>(null);
   const [paymentResult, setPaymentResult] = useState<PayPalSuccessResult | null>(null);
 
   // Card form state
@@ -89,30 +99,84 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
     itemDescription = customItem.purchaseDescription;
   }
 
-  const handleExecutePayment = (fundingSource: 'PAYPAL_BALANCE' | 'PAY_LATER' | 'CARD') => {
+  const payerName = currentUser?.name || 'Maria Petrova';
+  const payerEmail = currentUser?.email || 'customer@eventor.demo';
+  const initials = payerName
+    .split(' ')
+    .map((n: string) => n[0])
+    .join('')
+    .substring(0, 2)
+    .toUpperCase();
+
+  const handleExecutePayment = async (fundingSource: 'PAYPAL_BALANCE' | 'PAY_LATER' | 'CARD') => {
     setProcessing(true);
+    setErrorMessage(null);
+    setActiveFunding(fundingSource);
 
-    const generatedTxId = `PAYID-${Math.random().toString(36).substring(2, 9).toUpperCase()}${Date.now().toString().slice(-4)}`;
-    const generatedOrderId = `EC-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
-    const result: PayPalSuccessResult = {
-      transactionId: generatedTxId,
-      orderId: generatedOrderId,
-      paymentMethod: 'PAYPAL',
-      fundingSource,
-      totalCharged,
-      depositAmount: deposit,
-      platformFee: fee,
-      purchaseDescription: itemDescription,
-      paidAt: new Date().toISOString(),
-      payerEmail: 'customer@eventor.demo',
-      payerName: 'Maria Petrova',
-    };
+    try {
+      // Step 1: PayPal Checkout Phase — Create Order with intent CAPTURE
+      setStepStatus('creating_order');
+      const order = await paypalService.createOrder({
+        intent: 'CAPTURE',
+        purchaseUnits: [
+          {
+            description: itemDescription,
+            amount: {
+              currencyCode: paypalConfig.currency,
+              value: totalCharged,
+              breakdown: {
+                itemTotal: deposit,
+                platformFee: fee,
+              },
+            },
+          },
+        ],
+        payer: {
+          emailAddress: payerEmail,
+          name: {
+            givenName: payerName.split(' ')[0] || payerName,
+            surname: payerName.split(' ').slice(1).join(' ') || '',
+          },
+        },
+      });
 
-    setTimeout(() => {
-      setProcessing(false);
+      // Step 2: PayPal Capture Phase — Capture authorized escrow funds
+      setStepStatus('capturing_payment');
+      const capture = await paypalService.captureOrder(order.id, {
+        fundingSource,
+        payerEmail,
+        payerName,
+        totalAmount: totalCharged,
+        purchaseDescription: itemDescription,
+      });
+
+      const result: PayPalSuccessResult = {
+        transactionId: capture.id,
+        orderId: order.id,
+        captureId: capture.id,
+        paymentMethod: 'PAYPAL',
+        fundingSource,
+        totalCharged,
+        depositAmount: deposit,
+        platformFee: fee,
+        purchaseDescription: itemDescription,
+        paidAt: capture.createTime,
+        payerEmail: capture.payer.emailAddress,
+        payerName: capture.payer.name,
+        status: 'COMPLETED',
+      };
+
+      setStepStatus('completed');
       setPaymentResult(result);
       onSuccess(result);
-    }, 1200);
+    } catch (err: any) {
+      console.error('PayPal Checkout/Capture Error:', err);
+      setErrorMessage(err?.message || 'PayPal transaction could not be completed.');
+      setStepStatus('failed');
+    } finally {
+      setProcessing(false);
+      setActiveFunding(null);
+    }
   };
 
   const handlePrintReceipt = () => {
@@ -121,6 +185,8 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
 
   const handleClose = () => {
     setPaymentResult(null);
+    setStepStatus('idle');
+    setErrorMessage(null);
     onClose();
   };
 
@@ -168,10 +234,13 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                   </svg>
                 </div>
                 <div>
-                  <div className="d-flex align-items-center gap-2">
+                  <div className="d-flex align-items-center gap-2 flex-wrap">
                     <h5 className="fw-extrabold mb-0 text-white tracking-tight">PayPal Checkout</h5>
                     <span className="badge bg-info bg-opacity-25 text-white border border-info border-opacity-50 rounded-pill px-2.5 py-0.5 small">
                       Buyer Protection Eligible
+                    </span>
+                    <span className="badge bg-warning bg-opacity-25 text-white border border-warning border-opacity-50 rounded-pill px-2.5 py-0.5 small text-uppercase font-monospace">
+                      {paypalConfig.environment} · {paypalConfig.currency}
                     </span>
                   </div>
                   <span className="small text-white-50">Eventor Secure Escrow Deposit Protection</span>
@@ -297,17 +366,49 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                             className="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold small"
                             style={{ width: 28, height: 28 }}
                           >
-                            MP
+                            {initials}
                           </div>
                           <div>
-                            <span className="fw-semibold text-dark small d-block">Maria Petrova</span>
-                            <span className="text-muted small" style={{ fontSize: '0.72rem' }}>customer@eventor.demo</span>
+                            <span className="fw-semibold text-dark small d-block">{payerName}</span>
+                            <span className="text-muted small" style={{ fontSize: '0.72rem' }}>{payerEmail}</span>
                           </div>
                         </div>
                         <span className="badge bg-success bg-opacity-10 text-success small">
                           <i className="bi bi-check-circle me-1"></i>Verified Payer
                         </span>
                       </div>
+
+                      {/* Dynamic Two-Phase Step Status Feedback */}
+                      {processing && (
+                        <div className="alert alert-info py-2.5 px-3 mb-3 d-flex align-items-center gap-2 rounded-3 border-0 shadow-xs" style={{ fontSize: '0.82rem' }}>
+                          <span className="spinner-border spinner-border-sm text-primary flex-shrink-0" role="status"></span>
+                          <div className="flex-grow-1">
+                            {stepStatus === 'creating_order' && (
+                              <div>
+                                <span className="fw-bold">Step 1/2: Initializing PayPal Checkout</span>
+                                <span className="d-block text-muted" style={{ fontSize: '0.72rem' }}>
+                                  Creating order with intent: CAPTURE...
+                                </span>
+                              </div>
+                            )}
+                            {stepStatus === 'capturing_payment' && (
+                              <div>
+                                <span className="fw-bold">Step 2/2: Capturing Escrow Deposit</span>
+                                <span className="d-block text-muted" style={{ fontSize: '0.72rem' }}>
+                                  Executing funds capture via PayPal v2 API...
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {errorMessage && (
+                        <div className="alert alert-danger py-2 px-3 mb-3 rounded-3 small">
+                          <i className="bi bi-exclamation-triangle-fill me-1"></i>
+                          {errorMessage}
+                        </div>
+                      )}
 
                       {/* Funding Selector Tabs */}
                       <div className="d-flex flex-column gap-2.5 mb-3">
@@ -347,7 +448,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                               handleExecutePayment('PAYPAL_BALANCE');
                             }}
                           >
-                            {processing ? (
+                            {processing && activeFunding === 'PAYPAL_BALANCE' ? (
                               <>
                                 <span className="spinner-border spinner-border-sm" role="status"></span>
                                 <span>Authorizing with PayPal...</span>
@@ -402,8 +503,17 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                               handleExecutePayment('PAY_LATER');
                             }}
                           >
-                            <span>Pay in 4 with</span>
-                            <span className="font-monospace fw-bold" style={{ fontStyle: 'italic' }}>PayPal</span>
+                            {processing && activeFunding === 'PAY_LATER' ? (
+                              <>
+                                <span className="spinner-border spinner-border-sm" role="status"></span>
+                                <span>Setting up Pay Later...</span>
+                              </>
+                            ) : (
+                              <>
+                                <span>Pay in 4 with</span>
+                                <span className="font-monospace fw-bold" style={{ fontStyle: 'italic' }}>PayPal</span>
+                              </>
+                            )}
                           </button>
                         </div>
 
@@ -477,7 +587,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                                 disabled={processing}
                                 onClick={() => handleExecutePayment('CARD')}
                               >
-                                {processing ? (
+                                {processing && activeFunding === 'CARD' ? (
                                   <>
                                     <span className="spinner-border spinner-border-sm me-1"></span>
                                     <span>Processing Card via PayPal...</span>
@@ -514,7 +624,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                       <i className="bi bi-check-circle-fill fs-1"></i>
                     </div>
                     <span className="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1 mb-1">
-                      PayPal Transaction Approved
+                      PayPal Transaction Approved & Captured
                     </span>
                     <h4 className="fw-extrabold text-dark mb-1">
                       {language === 'bg' ? 'Плащането е извършено успешно!' : 'Payment Completed Successfully!'}
@@ -530,10 +640,15 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                   <div className="p-4 rounded-3 border bg-light mb-4 font-monospace" style={{ fontSize: '0.85rem' }}>
                     <div className="d-flex justify-content-between align-items-center pb-2 mb-3 border-bottom">
                       <div>
-                        <span className="text-muted small d-block">PAYPAL TRANSACTION RECEIPT</span>
+                        <span className="text-muted small d-block">PAYPAL ESCROW TRANSACTION RECEIPT</span>
                         <strong className="text-dark fs-6">{paymentResult.transactionId}</strong>
                       </div>
-                      <span className="badge bg-success text-white px-2.5 py-1">COMPLETED</span>
+                      <div className="d-flex gap-2">
+                        <span className="badge bg-warning bg-opacity-25 text-dark border border-warning small">
+                          {paypalConfig.environment.toUpperCase()}
+                        </span>
+                        <span className="badge bg-success text-white px-2.5 py-1">CAPTURED</span>
+                      </div>
                     </div>
 
                     <div className="row g-2 mb-3">
@@ -542,8 +657,12 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                         <span className="fw-bold text-dark">{paymentResult.payerEmail}</span>
                       </div>
                       <div className="col-sm-6 col-12">
-                        <span className="text-muted small d-block">Order Reference:</span>
+                        <span className="text-muted small d-block">PayPal Order ID (Checkout):</span>
                         <span className="fw-bold text-dark">{paymentResult.orderId}</span>
+                      </div>
+                      <div className="col-sm-6 col-12">
+                        <span className="text-muted small d-block">PayPal Capture ID (Payment):</span>
+                        <span className="fw-bold text-primary">{paymentResult.captureId}</span>
                       </div>
                       <div className="col-sm-6 col-12">
                         <span className="text-muted small d-block">Payment Date:</span>
@@ -552,6 +671,10 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                       <div className="col-sm-6 col-12">
                         <span className="text-muted small d-block">Funding Source:</span>
                         <span className="text-dark">PayPal Wallet ({paymentResult.fundingSource})</span>
+                      </div>
+                      <div className="col-sm-6 col-12">
+                        <span className="text-muted small d-block">Escrow Status:</span>
+                        <span className="badge bg-success bg-opacity-10 text-success fw-bold">HELD_IN_ESCROW</span>
                       </div>
                     </div>
 

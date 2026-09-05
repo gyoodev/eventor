@@ -13,7 +13,7 @@ Eventor is a modern, full-featured web application that connects customers plann
 - **Auto-Generated Checklist**: Curated tasks based on event type with custom task addition and check-off functionality.
 - **Event Timeline Schedule**: Chronological milestone schedule (e.g. 15:00 Guest arrival, 16:00 Ceremony, 18:30 Dinner, 20:30 First dance).
 - **Broadcast Requests & Side-by-Side Offer Comparison**: Compare received offers on price, deliverables, hours of coverage, ratings, and response times.
-- **Stripe Escrow Deposit Checkout**: Secure 20% deposit payment simulation with escrow guarantee and receipt generation.
+- **PayPal Escrow Deposit Checkout & Capture**: Two-phase checkout and payment capture (PayPal wallet, Pay in 4, and card) with escrow protection and official receipt generation.
 - **Direct Real-Time Messaging**: Chat directly with vendors with online status indicators, timestamps, and attachment simulation.
 - **Multi-Criteria Reviews**: 5-category criteria ratings (Overall, Communication, Quality, Value, Professionalism) with verified booking badges and vendor replies.
 

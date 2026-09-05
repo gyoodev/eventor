@@ -8,13 +8,13 @@ import { getStorage } from "firebase/storage";
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 export const firebaseConfig = {
-  apiKey: "AIzaSyBS_VoNkxqNuxMMeJgMsVlroLIUjjQgBzw",
-  authDomain: "eventor-gkdev.firebaseapp.com",
-  projectId: "eventor-gkdev",
-  storageBucket: "eventor-gkdev.firebasestorage.app",
-  messagingSenderId: "717296698206",
-  appId: "1:717296698206:web:7556f0e121323f426b05cf",
-  measurementId: "G-0QQ67BVQ5P"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyBS_VoNkxqNuxMMeJgMsVlroLIUjjQgBzw",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "eventor-gkdev.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "eventor-gkdev",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "eventor-gkdev.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "717296698206",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:717296698206:web:7556f0e121323f426b05cf",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-0QQ67BVQ5P"
 };
 
 // Initialize Firebase App (prevent multiple initializations)

@@ -380,7 +380,8 @@ model Payment {
   id                String        @id @default(uuid())
   bookingId         String        @unique
   booking           Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  stripePaymentId   String?
+  paypalOrderId     String?
+  paypalCaptureId   String?
   amount            Float
   depositAmount     Float
   platformFee       Float

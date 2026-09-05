@@ -26,14 +26,15 @@ export const CustomerOffersPage: React.FC = () => {
   const handlePaymentSuccess = (result: PayPalSuccessResult) => {
     if (selectedOfferForCheckout) {
       storage.acceptOffer(selectedOfferForCheckout.id, {
-        paypalTransactionId: result.transactionId,
+        paypalTransactionId: result.captureId || result.transactionId,
+        paypalOrderId: result.orderId,
+        paypalCaptureId: result.captureId,
         purchaseDescription: result.purchaseDescription,
         depositAmount: result.depositAmount,
         platformFee: result.platformFee,
         paymentMethod: 'PAYPAL',
       });
       showToast(`PayPal Deposit confirmed with ${selectedOfferForCheckout.businessName}!`, 'success');
-      setSelectedOfferForCheckout(null);
     }
   };
 

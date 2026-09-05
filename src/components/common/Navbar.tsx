@@ -168,42 +168,14 @@ export const Navbar: React.FC = () => {
       <nav className={`navbar navbar-expand-lg navbar-glass ${isScrolled ? 'is-scrolled' : ''}`}>
         <div className="container">
           {/* Brand Logo with Multi-Stop Gradient Icon */}
-          <Link to="/" className="navbar-brand d-flex align-items-center gap-2.5 text-decoration-none me-3">
+          <Link to="/" className="navbar-brand d-flex align-items-center gap-2.5 text-decoration-none me-4">
             <div className="brand-logo-badge">
               <i className="bi bi-stars fs-5"></i>
             </div>
-            <div className="d-flex flex-column">
-              <div className="d-flex align-items-center gap-1.5">
-                <span className="fw-extrabold fs-4 tracking-tight text-dark" style={{ letterSpacing: '-0.03em' }}>
-                  Event<span className="text-gradient">or</span>
-                </span>
-                <span
-                  className="badge rounded-pill fw-bold"
-                  style={{
-                    fontSize: '0.62rem',
-                    background: 'linear-gradient(135deg, rgba(13, 141, 184, 0.15), rgba(92, 234, 219, 0.25))',
-                    color: '#0D8DB8',
-                    border: '1px solid rgba(13, 141, 184, 0.3)',
-                  }}
-                >
-                  PRO
-                </span>
-              </div>
-            </div>
+            <span className="fw-extrabold fs-4 tracking-tight text-dark" style={{ letterSpacing: '-0.03em' }}>
+              Event<span className="text-gradient">or</span>
+            </span>
           </Link>
-
-          {/* Desktop Search Trigger (Spotlight) */}
-          <div
-            className="nav-search-trigger d-none d-xl-flex me-3"
-            onClick={() => setShowSpotlight(true)}
-            role="button"
-            tabIndex={0}
-            title={t('nav.searchPlaceholder')}
-          >
-            <i className="bi bi-search text-muted"></i>
-            <span className="flex-grow-1 text-truncate">{t('nav.searchPlaceholder')}</span>
-            <span className="kbd-badge">Ctrl K</span>
-          </div>
 
           {/* Centered Logical Navigation Groups */}
           <div className="collapse navbar-collapse d-none d-lg-flex" id="navbarNav" ref={navCenterRef}>
@@ -827,18 +799,6 @@ export const Navbar: React.FC = () => {
         {/* 3. Perfectly Grouped Mobile Drawer */}
         {showMobileNav && (
           <div className="d-lg-none bg-white border-top border-light px-3 py-3 shadow-lg">
-            {/* Search Trigger */}
-            <div
-              className="nav-search-trigger w-100 mb-3"
-              onClick={() => {
-                setShowMobileNav(false);
-                setShowSpotlight(true);
-              }}
-            >
-              <i className="bi bi-search text-muted"></i>
-              <span className="flex-grow-1">{t('nav.searchPlaceholder')}</span>
-            </div>
-
             {/* Quick Profile / Auth Bar */}
             {currentUser ? (
               <div className="d-flex align-items-center justify-content-between p-2.5 mb-3 bg-light rounded-3">

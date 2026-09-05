@@ -94,7 +94,6 @@ export const PricingPage: React.FC = () => {
 
   const handlePaymentSuccess = (result: PayPalSuccessResult) => {
     showToast(`PayPal Subscription confirmed! ${result.purchaseDescription}`, 'success');
-    setSelectedPlanItem(null);
   };
 
   return (

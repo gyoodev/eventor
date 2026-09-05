@@ -11,6 +11,7 @@ export const MessagesPage: React.FC = () => {
     name: 'Event Host',
     email: 'host@eventor.com',
     role: 'CUSTOMER',
+    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
     city: 'Sofia',
   };
   const [conversations, setConversations] = useState<Conversation[]>(storage.getConversations());

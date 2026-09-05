@@ -22,6 +22,7 @@ export const UserProfilePage: React.FC = () => {
     name: 'Guest User',
     email: 'user@eventor.com',
     role: 'CUSTOMER',
+    avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
     city: 'Sofia',
   });
   const { showToast } = useToast();
