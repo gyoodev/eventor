@@ -1,0 +1,543 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Role {
+  ADMIN
+  CUSTOMER
+  BUSINESS_OWNER
+  BUSINESS_MANAGER
+  BUSINESS_STAFF
+}
+
+enum EventType {
+  WEDDING
+  BIRTHDAY
+  CORPORATE
+  PARTY
+  BAPTISM
+  ANNIVERSARY
+  CONFERENCE
+  OTHER
+}
+
+enum RequestStatus {
+  DRAFT
+  PUBLISHED
+  OFFERS_RECEIVED
+  ACCEPTED
+  COMPLETED
+  CANCELLED
+}
+
+enum OfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  AUTHORIZED
+  PAID
+  REFUNDED
+  FAILED
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum SubscriptionTier {
+  FREE
+  PRO
+  PREMIUM
+}
+
+model User {
+  id              String            @id @default(uuid())
+  email           String            @unique
+  passwordHash    String
+  name            String
+  avatar          String?
+  phone           String?
+  role            Role              @default(CUSTOMER)
+  emailVerified   Boolean           @default(false)
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  
+  customerProfile CustomerProfile?
+  businessMembers BusinessMember[]
+  sentMessages    Message[]         @relation("SentMessages")
+  notifications   Notification[]
+  auditLogs       AuditLog[]
+
+  @@index([email])
+  @@index([role])
+}
+
+model CustomerProfile {
+  id          String     @id @default(uuid())
+  userId      String     @unique
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  city        String?
+  country     String?    @default("Bulgaria")
+  events      Event[]
+  requests    Request[]
+  bookings    Booking[]
+  reviews     Review[]
+  favorites   Favorite[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+}
+
+model Organization {
+  id          String            @id @default(uuid())
+  name        String
+  legalName   String?
+  taxId       String?
+  members     BusinessMember[]
+  profile     BusinessProfile?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+}
+
+model BusinessMember {
+  id             String        @id @default(uuid())
+  userId         String
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role           Role          @default(BUSINESS_STAFF)
+  createdAt      DateTime      @default(now())
+
+  @@unique([userId, organizationId])
+}
+
+model BusinessProfile {
+  id                 String               @id @default(uuid())
+  organizationId     String               @unique
+  organization       Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name               String
+  slug               String               @unique
+  tagline            String?
+  description        String
+  coverImage         String
+  logoImage          String
+  categoryId         String
+  category           Category             @relation(fields: [categoryId], references: [id])
+  city               String
+  address            String?
+  serviceRadiusKm    Int                  @default(50)
+  startingPrice      Float
+  verified           Boolean              @default(false)
+  rating             Float                @default(5.0)
+  reviewCount        Int                  @default(0)
+  instantBooking     Boolean              @default(false)
+  responseTimeMin    Int                  @default(60)
+  languages          String[]             @default(["Bulgarian", "English"])
+  
+  packages           Package[]
+  services           Service[]
+  portfolio          BusinessPortfolio[]
+  availabilities     Availability[]
+  offers             Offer[]
+  bookings           Booking[]
+  reviews            Review[]
+  promotions         Promotion[]
+  subscription       Subscription?
+  verificationReqs   VerificationRequest[]
+  favorites          Favorite[]
+  
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([slug])
+  @@index([categoryId])
+  @@index([city])
+  @@index([verified])
+}
+
+model Category {
+  id          String            @id @default(uuid())
+  name        String            @unique
+  slug        String            @unique
+  icon        String
+  image       String
+  description String
+  businesses  BusinessProfile[]
+  services    Service[]
+  createdAt   DateTime          @default(now())
+
+  @@index([slug])
+}
+
+model Service {
+  id          String            @id @default(uuid())
+  name        String
+  categoryId  String
+  category    Category          @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  businesses  BusinessProfile[]
+  createdAt   DateTime          @default(now())
+
+  @@index([categoryId])
+}
+
+model Package {
+  id                String          @id @default(uuid())
+  businessProfileId String
+  business          BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  name              String
+  description       String
+  price             Float
+  durationHours     Int
+  features          String[]
+  isPopular         Boolean         @default(false)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([businessProfileId])
+}
+
+model BusinessPortfolio {
+  id                String           @id @default(uuid())
+  businessProfileId String
+  business          BusinessProfile  @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  title             String
+  eventType         EventType        @default(WEDDING)
+  media             PortfolioMedia[]
+  createdAt         DateTime         @default(now())
+}
+
+model PortfolioMedia {
+  id                  String            @id @default(uuid())
+  businessPortfolioId String
+  portfolio           BusinessPortfolio @relation(fields: [businessPortfolioId], references: [id], onDelete: Cascade)
+  url                 String
+  type                String            @default("image")
+  caption             String?
+  createdAt           DateTime          @default(now())
+}
+
+model Availability {
+  id                String          @id @default(uuid())
+  businessProfileId String
+  business          BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  date              DateTime
+  isAvailable       Boolean         @default(true)
+  reason            String?
+  createdAt         DateTime        @default(now())
+
+  @@unique([businessProfileId, date])
+}
+
+model Event {
+  id                String           @id @default(uuid())
+  customerId        String
+  customer          CustomerProfile  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  title             String
+  eventType         EventType
+  date              DateTime
+  city              String
+  venueName         String?
+  guestCount        Int
+  budget            Float
+  notes             String?
+  progressPercent   Int              @default(0)
+  
+  tasks             EventTask[]
+  budgets           EventBudget[]
+  requests          Request[]
+  bookings          Booking[]
+  conversations     Conversation[]
+  
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@index([customerId])
+  @@index([date])
+}
+
+model EventTask {
+  id          String   @id @default(uuid())
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  title       String
+  category    String?
+  dueDate     DateTime?
+  completed   Boolean  @default(false)
+  order       Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([eventId])
+}
+
+model EventBudget {
+  id          String   @id @default(uuid())
+  eventId     String
+  event       Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  category    String
+  allocated   Float
+  spent       Float    @default(0)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([eventId])
+}
+
+model Request {
+  id              String            @id @default(uuid())
+  customerId      String
+  customer        CustomerProfile   @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  eventId         String?
+  event           Event?            @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  categoryName    String
+  city            String
+  date            DateTime
+  guestCount      Int
+  budgetMin       Float
+  budgetMax       Float
+  requirements    String
+  status          RequestStatus     @default(PUBLISHED)
+  
+  offers          Offer[]
+  conversations   Conversation[]
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  @@index([customerId])
+  @@index([categoryName])
+  @@index([city])
+}
+
+model Offer {
+  id                String          @id @default(uuid())
+  requestId         String
+  request           Request         @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  businessProfileId String
+  business          BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  price             Float
+  description       String
+  includedServices  String[]
+  durationHours     Int?
+  extras            String?
+  validUntil        DateTime
+  status            OfferStatus     @default(PENDING)
+  paymentTerms      String?
+  
+  booking           Booking?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([requestId])
+  @@index([businessProfileId])
+}
+
+model Booking {
+  id                String          @id @default(uuid())
+  eventId           String
+  event             Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  customerId        String
+  customer          CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  businessProfileId String
+  business          BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  offerId           String?         @unique
+  offer             Offer?          @relation(fields: [offerId], references: [id])
+  totalAmount       Float
+  depositAmount     Float
+  status            BookingStatus   @default(CONFIRMED)
+  eventDate         DateTime
+  
+  payment           Payment?
+  review            Review?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@index([customerId])
+  @@index([businessProfileId])
+  @@index([status])
+}
+
+model Payment {
+  id                String        @id @default(uuid())
+  bookingId         String        @unique
+  booking           Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  stripePaymentId   String?
+  amount            Float
+  depositAmount     Float
+  platformFee       Float
+  payoutAmount      Float
+  status            PaymentStatus @default(PAID)
+  paymentMethod     String        @default("card")
+  createdAt         DateTime      @default(now())
+}
+
+model Conversation {
+  id          String    @id @default(uuid())
+  eventId     String?
+  event       Event?    @relation(fields: [eventId], references: [id])
+  requestId   String?
+  request     Request?  @relation(fields: [requestId], references: [id])
+  messages    Message[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Message {
+  id              String        @id @default(uuid())
+  conversationId  String
+  conversation    Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  senderId        String
+  sender          User          @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  content         String
+  attachmentUrl   String?
+  read            Boolean       @default(false)
+  createdAt       DateTime      @default(now())
+
+  @@index([conversationId])
+}
+
+model Review {
+  id                String          @id @default(uuid())
+  bookingId         String          @unique
+  booking           Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  customerId        String
+  customer          CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  businessProfileId String
+  business          BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  
+  overallRating     Float
+  communication     Float
+  quality           Float
+  value             Float
+  professionalism   Float
+  comment           String
+  photos            String[]
+  businessReply     String?
+  replyDate         DateTime?
+  isVerified        Boolean         @default(true)
+  createdAt         DateTime        @default(now())
+
+  @@index([businessProfileId])
+}
+
+model Favorite {
+  id                String          @id @default(uuid())
+  customerId        String
+  customer          CustomerProfile @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  businessProfileId String
+  business          BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  createdAt         DateTime        @default(now())
+
+  @@unique([customerId, businessProfileId])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  type      String
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model SubscriptionPlan {
+  id            String            @id @default(uuid())
+  tier          SubscriptionTier  @unique
+  name          String
+  priceMonthly  Float
+  features      String[]
+  maxRequests   Int
+  hasAnalytics  Boolean           @default(false)
+  isFeatured    Boolean           @default(false)
+}
+
+model Subscription {
+  id                String          @id @default(uuid())
+  businessProfileId String          @unique
+  business          BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  tier              SubscriptionTier@default(FREE)
+  active            Boolean         @default(true)
+  renewsAt          DateTime?
+  createdAt         DateTime        @default(now())
+}
+
+model Promotion {
+  id                String          @id @default(uuid())
+  businessProfileId String
+  business          BusinessProfile @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  placement         String          // "HOMEPAGE", "CATEGORY_TOP", "SPONSORED"
+  startDate         DateTime
+  endDate           DateTime
+  active            Boolean         @default(true)
+  createdAt         DateTime        @default(now())
+
+  @@index([placement])
+}
+
+model VerificationRequest {
+  id                String             @id @default(uuid())
+  businessProfileId String
+  business          BusinessProfile    @relation(fields: [businessProfileId], references: [id], onDelete: Cascade)
+  companyName       String
+  registrationNumber String
+  phone             String
+  email             String
+  website           String?
+  documents         String[]
+  status            VerificationStatus @default(PENDING)
+  notes             String?
+  reviewedAt        DateTime?
+  createdAt         DateTime           @default(now())
+
+  @@index([status])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([entity])
+  @@index([action])
+}
+
+model SystemLog {
+  id        String   @id @default(uuid())
+  level     String   @default("INFO") // "INFO", "WARN", "ERROR"
+  source    String
+  message   String
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([level])
+}

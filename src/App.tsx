@@ -1,0 +1,122 @@
+import React, { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { ToastProvider } from './components/common/ToastContext';
+import { LanguageProvider } from './i18n/LanguageContext';
+import { Navbar } from './components/common/Navbar';
+import { Footer } from './components/common/Footer';
+import { RoleSwitcher } from './components/common/RoleSwitcher';
+
+// Public Pages
+import { HomePage } from './pages/public/HomePage';
+import { BrowseBusinessesPage } from './pages/public/BrowseBusinessesPage';
+import { CategoryDetailPage } from './pages/public/CategoryDetailPage';
+import { BusinessDetailPage } from './pages/public/BusinessDetailPage';
+import { HowItWorksPage, PricingPage, FAQPage, AboutPage } from './pages/public/StaticPages';
+import { LoginPage, RegisterPage } from './pages/public/AuthPages';
+import { NotFoundPage } from './pages/NotFoundPage';
+import { UserProfilePage } from './pages/user/UserProfilePage';
+
+// Customer Pages
+import { CustomerDashboardPage } from './pages/customer/CustomerDashboardPage';
+import { EventWorkspacePage } from './pages/customer/EventWorkspacePage';
+import { CustomerRequestsPage } from './pages/customer/CustomerRequestsPage';
+import { CustomerOffersPage } from './pages/customer/CustomerOffersPage';
+import { CustomerBookingsPage } from './pages/customer/CustomerBookingsPage';
+import { MessagesPage } from './pages/customer/MessagesPage';
+import { FavoritesPage } from './pages/customer/FavoritesPage';
+import { CustomerReviewsPage } from './pages/customer/CustomerReviewsPage';
+
+// Business Pages
+import { BusinessDashboardPage } from './pages/business/BusinessDashboardPage';
+import { BusinessLeadsPage } from './pages/business/BusinessLeadsPage';
+import { BusinessOffersPage } from './pages/business/BusinessOffersPage';
+import { BusinessBookingsPage } from './pages/business/BusinessBookingsPage';
+import { BusinessCalendarPage } from './pages/business/BusinessCalendarPage';
+import { BusinessPackagesPage } from './pages/business/BusinessPackagesPage';
+import { BusinessPortfolioPage } from './pages/business/BusinessPortfolioPage';
+import { BusinessSettingsPage } from './pages/business/BusinessSettingsPage';
+
+// Admin Pages
+import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminUsersPage } from './pages/admin/AdminUsersPage';
+import { AdminVerificationsPage } from './pages/admin/AdminVerificationsPage';
+import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
+import { AdminPromotionsPage } from './pages/admin/AdminPromotionsPage';
+import { AdminSubscriptionsPage } from './pages/admin/AdminSubscriptionsPage';
+import { AdminLogsPage } from './pages/admin/AdminLogsPage';
+
+// Scroll to top on navigation helper
+const ScrollToTop: React.FC = () => {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+};
+
+export const App: React.FC = () => {
+  return (
+    <LanguageProvider>
+      <ToastProvider>
+        <BrowserRouter>
+          <ScrollToTop />
+          <div className="d-flex flex-column min-vh-100">
+            <Navbar />
+            <main className="flex-grow-1">
+              <Routes>
+                {/* Public Routes */}
+                <Route path="/" element={<HomePage />} />
+                <Route path="/businesses" element={<BrowseBusinessesPage />} />
+                <Route path="/businesses/:category" element={<BrowseBusinessesPage />} />
+                <Route path="/business/:slug" element={<BusinessDetailPage />} />
+                <Route path="/category/:slug" element={<CategoryDetailPage />} />
+                <Route path="/how-it-works" element={<HowItWorksPage />} />
+                <Route path="/pricing" element={<PricingPage />} />
+                <Route path="/faq" element={<FAQPage />} />
+                <Route path="/about" element={<AboutPage />} />
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route path="/profile" element={<UserProfilePage />} />
+
+                {/* Customer Routes */}
+                <Route path="/dashboard" element={<CustomerDashboardPage />} />
+                <Route path="/events/new" element={<EventWorkspacePage />} />
+                <Route path="/event/:id" element={<EventWorkspacePage />} />
+                <Route path="/requests" element={<CustomerRequestsPage />} />
+                <Route path="/offers" element={<CustomerOffersPage />} />
+                <Route path="/bookings" element={<CustomerBookingsPage />} />
+                <Route path="/messages" element={<MessagesPage />} />
+                <Route path="/favorites" element={<FavoritesPage />} />
+                <Route path="/reviews" element={<CustomerReviewsPage />} />
+
+                {/* Business Routes */}
+                <Route path="/business/dashboard" element={<BusinessDashboardPage />} />
+                <Route path="/business/leads" element={<BusinessLeadsPage />} />
+                <Route path="/business/offers" element={<BusinessOffersPage />} />
+                <Route path="/business/bookings" element={<BusinessBookingsPage />} />
+                <Route path="/business/calendar" element={<BusinessCalendarPage />} />
+                <Route path="/business/packages" element={<BusinessPackagesPage />} />
+                <Route path="/business/portfolio" element={<BusinessPortfolioPage />} />
+                <Route path="/business/settings" element={<BusinessSettingsPage />} />
+
+                {/* Admin Routes */}
+                <Route path="/admin" element={<AdminDashboardPage />} />
+                <Route path="/admin/users" element={<AdminUsersPage />} />
+                <Route path="/admin/verifications" element={<AdminVerificationsPage />} />
+                <Route path="/admin/categories" element={<AdminCategoriesPage />} />
+                <Route path="/admin/promotions" element={<AdminPromotionsPage />} />
+                <Route path="/admin/subscriptions" element={<AdminSubscriptionsPage />} />
+                <Route path="/admin/logs" element={<AdminLogsPage />} />
+
+                {/* Fallback 404 */}
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </main>
+            <Footer />
+            <RoleSwitcher />
+          </div>
+        </BrowserRouter>
+      </ToastProvider>
+    </LanguageProvider>
+  );
+};

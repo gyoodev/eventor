@@ -1,0 +1,98 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ==========================================
+    // Eventor Cloud Firestore Rules
+    // Configured for Initial Deployment Demo Data Seeding & Real-Time Sync
+    // ==========================================
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function getUserRole() {
+      return isAuthenticated() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        : null;
+    }
+
+    function isAdmin() {
+      return !isAuthenticated() || getUserRole() == 'ADMIN';
+    }
+
+    // 1. Categories
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow write: if true; // Open for initial deployment demo seeding
+    }
+
+    // 2. Businesses
+    match /businesses/{businessId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // 3. Users
+    match /users/{userId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // 4. Events
+    match /events/{eventId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // 5. Requests (RFQ Leads)
+    match /requests/{requestId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // 6. Offers (Proposals)
+    match /offers/{offerId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // 7. Bookings & Escrow
+    match /bookings/{bookingId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // 8. Reviews
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // 9. Conversations & Messages
+    match /conversations/{conversationId} {
+      allow read, write: if true;
+
+      match /messages/{messageId} {
+        allow read, write: if true;
+      }
+    }
+
+    // 10. Verification Applications
+    match /verificationApplications/{appId} {
+      allow read, write: if true;
+    }
+
+    // 11. Promotions
+    match /promotions/{promoId} {
+      allow read, write: if true;
+    }
+
+    // 12. Audit Logs
+    match /auditLogs/{logId} {
+      allow read, write: if true;
+    }
+  }
+}
