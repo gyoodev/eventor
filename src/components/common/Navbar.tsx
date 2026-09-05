@@ -19,7 +19,6 @@ export const Navbar: React.FC = () => {
   const [isScrolled, setIsScrolled] = useState(false);
   const [showSpotlight, setShowSpotlight] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [showTopBar, setShowTopBar] = useState(true);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -128,43 +127,7 @@ export const Navbar: React.FC = () => {
 
   return (
     <header className="header-wrapper">
-      {/* 1. Sleek Top Announcement & Security Bar */}
-      {showTopBar && (
-        <div className="top-bar-announcement d-none d-md-block">
-          <div className="container d-flex align-items-center justify-content-between">
-            <div className="d-flex align-items-center gap-3">
-              <span className="d-flex align-items-center gap-1.5 text-white">
-                <i className="bi bi-patch-check-fill text-warning"></i>
-                <span className="fw-semibold text-white">{t('nav.topAnnouncement')}</span>
-              </span>
-            </div>
-
-            <div className="d-flex align-items-center gap-3">
-              <span className="d-flex align-items-center gap-1.5 text-white" style={{ color: '#CBD5E1' }}>
-                <i className="bi bi-shield-lock-fill text-success"></i>
-                <span className="fw-medium text-white">PayPal Escrow 100% Protection</span>
-              </span>
-
-              {currentUser && (
-                <span className="stat-badge text-white fw-semibold">
-                  <i className="bi bi-person-check-fill me-1 text-info"></i>
-                  {currentUser.name.split(' ')[0]} ({currentUser.role === 'CUSTOMER' ? t('nav.roleCustomer') : currentUser.role === 'BUSINESS_OWNER' ? t('nav.roleBusiness') : t('nav.roleAdmin')})
-                </span>
-              )}
-
-              <button
-                className="btn btn-link p-0 text-white hover-white text-decoration-none"
-                onClick={() => setShowTopBar(false)}
-                title="Dismiss"
-              >
-                <i className="bi bi-x fs-6 text-white"></i>
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 2. Totally Redesigned Glassmorphic Main Navbar */}
+      {/* Redesigned Glassmorphic Main Navbar */}
       <nav className={`navbar navbar-expand-lg navbar-glass ${isScrolled ? 'is-scrolled' : ''}`}>
         <div className="container">
           {/* Brand Logo with Multi-Stop Gradient Icon */}
@@ -184,12 +147,11 @@ export const Navbar: React.FC = () => {
               <li className="nav-item position-relative">
                 <button
                   type="button"
-                  className={`nav-link-pill border-0 bg-transparent ${openGroup === 'explore' ? 'active' : ''}`}
+                  className={`nav-link-clean ${openGroup === 'explore' ? 'active' : ''}`}
                   onClick={() => toggleGroup('explore')}
                 >
-                  <i className="bi bi-compass me-1.5 text-primary"></i>
                   <span>{t('nav.exploreGroup')}</span>
-                  <i className={`bi bi-chevron-${openGroup === 'explore' ? 'up' : 'down'} ms-1 text-muted`} style={{ fontSize: '0.7rem' }}></i>
+                  <i className={`bi bi-chevron-${openGroup === 'explore' ? 'up' : 'down'} ms-1.5 small-chevron`}></i>
                 </button>
 
                 {openGroup === 'explore' && (
@@ -320,12 +282,11 @@ export const Navbar: React.FC = () => {
               <li className="nav-item position-relative">
                 <button
                   type="button"
-                  className={`nav-link-pill border-0 bg-transparent ${openGroup === 'planning' ? 'active' : ''}`}
+                  className={`nav-link-clean ${openGroup === 'planning' ? 'active' : ''}`}
                   onClick={() => toggleGroup('planning')}
                 >
-                  <i className="bi bi-calendar-heart me-1.5 text-secondary"></i>
                   <span>{t('nav.planningGroup')}</span>
-                  <i className={`bi bi-chevron-${openGroup === 'planning' ? 'up' : 'down'} ms-1 text-muted`} style={{ fontSize: '0.7rem' }}></i>
+                  <i className={`bi bi-chevron-${openGroup === 'planning' ? 'up' : 'down'} ms-1.5 small-chevron`}></i>
                 </button>
 
                 {openGroup === 'planning' && (
@@ -403,15 +364,11 @@ export const Navbar: React.FC = () => {
               <li className="nav-item position-relative">
                 <button
                   type="button"
-                  className={`nav-link-pill border-0 bg-transparent ${openGroup === 'business' ? 'active' : ''}`}
+                  className={`nav-link-clean ${openGroup === 'business' ? 'active' : ''}`}
                   onClick={() => toggleGroup('business')}
                 >
-                  <i className="bi bi-briefcase me-1.5 text-success"></i>
                   <span>{t('nav.businessGroup')}</span>
-                  <span className="badge bg-success bg-opacity-10 text-success rounded-pill ms-1 px-1.5" style={{ fontSize: '0.65rem' }}>
-                    PRO
-                  </span>
-                  <i className={`bi bi-chevron-${openGroup === 'business' ? 'up' : 'down'} ms-1 text-muted`} style={{ fontSize: '0.7rem' }}></i>
+                  <i className={`bi bi-chevron-${openGroup === 'business' ? 'up' : 'down'} ms-1.5 small-chevron`}></i>
                 </button>
 
                 {openGroup === 'business' && (
@@ -494,43 +451,24 @@ export const Navbar: React.FC = () => {
             </ul>
 
             {/* Right Action Suite & Controls */}
-            <div className="d-flex align-items-center gap-2">
+            <div className="d-flex align-items-center gap-2.5 ms-auto flex-shrink-0">
               {/* LANGUAGE SELECTOR: ICON + BG OR EN TEXT */}
               <LanguageSwitcher variant="nav" />
-
-              {/* Saved Favorites */}
-              <Link
-                to="/favorites"
-                className="btn btn-light rounded-circle p-2 text-secondary position-relative hover-scale"
-                title={t('nav.favorites')}
-                style={{ width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-              >
-                <i className="bi bi-heart fs-6"></i>
-              </Link>
-
-              {/* Real-Time Messages Shortcut */}
-              <Link
-                to="/messages"
-                className="btn btn-light rounded-circle p-2 text-secondary position-relative hover-scale"
-                title={t('nav.messages')}
-                style={{ width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-              >
-                <i className="bi bi-chat-dots fs-6"></i>
-              </Link>
 
               {/* Notifications Bell */}
               <div className="position-relative">
                 <button
-                  className="btn btn-light rounded-circle p-2 text-secondary position-relative hover-scale"
-                  style={{ width: 38, height: 38, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                  type="button"
+                  className="btn-icon-nav"
                   onClick={() => {
                     setShowNotifs(!showNotifs);
                     setShowUserMenu(false);
                   }}
-                  title="Notifications"
+                  title={language === 'bg' ? 'Известия' : 'Notifications'}
+                  aria-label="Notifications"
                 >
-                  <i className="bi bi-bell fs-6"></i>
-                  {unreadNotifs.length > 0 && <span className="pulse-ping"></span>}
+                  <i className="bi bi-bell"></i>
+                  {unreadNotifs.length > 0 && <span className="notification-dot"></span>}
                 </button>
 
                 {/* Notifications Flyout Drawer */}
@@ -610,9 +548,10 @@ export const Navbar: React.FC = () => {
                   {currentUser.role === 'CUSTOMER' && (
                     <Link
                       to="/events/new"
-                      className="btn btn-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 shadow-xs"
+                      className="btn btn-primary btn-sm rounded-pill px-3.5 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5 shadow-xs text-nowrap"
+                      style={{ fontSize: '0.84rem' }}
                     >
-                      <i className="bi bi-plus-circle-fill"></i>
+                      <i className="bi bi-plus-lg"></i>
                       <span>{t('nav.createEvent')}</span>
                     </Link>
                   )}
@@ -620,11 +559,12 @@ export const Navbar: React.FC = () => {
                   {currentUser.role === 'BUSINESS_OWNER' && (
                     <Link
                       to="/business/leads"
-                      className="btn btn-success btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-white shadow-xs"
+                      className="btn btn-success btn-sm rounded-pill px-3.5 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5 text-white shadow-xs text-nowrap"
+                      style={{ fontSize: '0.84rem' }}
                     >
                       <i className="bi bi-lightning-charge-fill"></i>
                       <span>{t('nav.newLeads')}</span>
-                      <span className="badge bg-white text-success rounded-pill px-1.5" style={{ fontSize: '0.68rem' }}>
+                      <span className="badge bg-white text-success rounded-pill px-1.5 ms-0.5" style={{ fontSize: '0.68rem' }}>
                         3
                       </span>
                     </Link>
@@ -633,7 +573,8 @@ export const Navbar: React.FC = () => {
                   {currentUser.role === 'ADMIN' && (
                     <Link
                       to="/admin"
-                      className="btn btn-danger btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5 text-white shadow-xs"
+                      className="btn btn-danger btn-sm rounded-pill px-3.5 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5 text-white shadow-xs text-nowrap"
+                      style={{ fontSize: '0.84rem' }}
                     >
                       <i className="bi bi-shield-lock-fill"></i>
                       <span>{t('nav.adminPanel')}</span>
@@ -643,7 +584,7 @@ export const Navbar: React.FC = () => {
                   {/* Modern User Profile Pill Dropdown */}
                   <div className="position-relative ms-1">
                     <div
-                      className="nav-user-pill d-flex align-items-center gap-2"
+                      className="nav-user-pill d-inline-flex align-items-center gap-2"
                       onClick={() => {
                         setShowUserMenu(!showUserMenu);
                         setShowNotifs(false);
@@ -655,9 +596,9 @@ export const Navbar: React.FC = () => {
                         src={currentUser.avatar || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80'}
                         alt={currentUser.name}
                         className="rounded-circle object-fit-cover shadow-2xs"
-                        style={{ width: 30, height: 30 }}
+                        style={{ width: 28, height: 28 }}
                       />
-                      <span className="fw-bold text-dark small d-none d-xl-inline text-truncate" style={{ maxWidth: 85, fontSize: '0.82rem' }}>
+                      <span className="fw-bold text-dark small text-truncate" style={{ maxWidth: 85, fontSize: '0.82rem' }}>
                         {currentUser.name.split(' ')[0]}
                       </span>
                       <span
@@ -707,45 +648,54 @@ export const Navbar: React.FC = () => {
                         {/* Navigation Items by Role */}
                         {currentUser.role === 'CUSTOMER' && (
                           <>
-                            <Link to="/dashboard" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-speedometer2 text-primary me-2"></i> {t('nav.dashboard')}
+                            <Link to="/messages" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-chat-dots text-primary"></i> <span>{t('nav.messages')}</span>
                             </Link>
-                            <Link to="/requests" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-send text-primary me-2"></i> {t('nav.requests')}
+                            <Link to="/favorites" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-heart text-danger"></i> <span>{t('nav.favorites')}</span>
                             </Link>
-                            <Link to="/offers" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-tag text-primary me-2"></i> {t('nav.offers')}
+                            <Link to="/dashboard" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-speedometer2 text-primary"></i> <span>{t('nav.dashboard')}</span>
                             </Link>
-                            <Link to="/bookings" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-calendar2-check text-primary me-2"></i> {t('nav.bookings')}
+                            <Link to="/requests" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-send text-primary"></i> <span>{t('nav.requests')}</span>
                             </Link>
-                            <Link to="/favorites" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-heart text-primary me-2"></i> {t('nav.favorites')}
+                            <Link to="/offers" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-tag text-primary"></i> <span>{t('nav.offers')}</span>
+                            </Link>
+                            <Link to="/bookings" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-calendar2-check text-primary"></i> <span>{t('nav.bookings')}</span>
                             </Link>
                           </>
                         )}
 
                         {currentUser.role === 'BUSINESS_OWNER' && (
                           <>
-                            <Link to="/business/dashboard" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-speedometer2 text-success me-2"></i> {t('nav.dashboard')}
+                            <Link to="/messages" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-chat-dots text-success"></i> <span>{t('nav.messages')}</span>
                             </Link>
-                            <Link to="/business/leads" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-lightning-charge text-success me-2"></i> {t('nav.newLeads')}
+                            <Link to="/business/dashboard" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-speedometer2 text-success"></i> <span>{t('nav.dashboard')}</span>
                             </Link>
-                            <Link to="/business/bookings" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-calendar2-check text-success me-2"></i> {t('nav.bookings')}
+                            <Link to="/business/leads" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-lightning-charge text-success"></i> <span>{t('nav.newLeads')}</span>
+                            </Link>
+                            <Link to="/business/bookings" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-calendar2-check text-success"></i> <span>{t('nav.bookings')}</span>
+                            </Link>
+                            <Link to="/pricing" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-star-fill text-warning"></i> <span>{t('nav.pricingPlans')}</span>
                             </Link>
                           </>
                         )}
 
                         {currentUser.role === 'ADMIN' && (
                           <>
-                            <Link to="/admin" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-shield-check text-danger me-2"></i> {t('nav.adminPanel')}
+                            <Link to="/admin" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-shield-check text-danger"></i> <span>{t('nav.adminPanel')}</span>
                             </Link>
-                            <Link to="/admin/users" className="dropdown-item py-2 px-3 rounded-3 small" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-people text-danger me-2"></i> User Directory
+                            <Link to="/admin/users" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-people text-danger"></i> <span>User Directory</span>
                             </Link>
                           </>
                         )}
@@ -762,19 +712,19 @@ export const Navbar: React.FC = () => {
                   </div>
                 </>
               ) : (
-                <div className="d-flex align-items-center gap-2 ms-1">
+                <div className="d-flex align-items-center gap-2 ms-2">
                   <Link
                     to="/login"
-                    className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold"
+                    className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-bold text-nowrap"
+                    style={{ fontSize: '0.84rem' }}
                   >
-                    <i className="bi bi-box-arrow-in-right me-1"></i>
                     {language === 'bg' ? 'Вход' : 'Log In'}
                   </Link>
                   <Link
                     to="/register"
-                    className="btn btn-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold text-white shadow-xs"
+                    className="btn btn-primary btn-sm rounded-pill px-3.5 py-1.5 fw-bold text-white shadow-xs text-nowrap"
+                    style={{ fontSize: '0.84rem' }}
                   >
-                    <i className="bi bi-person-plus-fill me-1"></i>
                     {language === 'bg' ? 'Регистрация' : 'Sign Up'}
                   </Link>
                 </div>

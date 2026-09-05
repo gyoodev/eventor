@@ -5,6 +5,27 @@ import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { Role } from '../../types';
 
+const GoogleIcon: React.FC<{ size?: number }> = ({ size = 20 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" style={{ display: 'block', flexShrink: 0 }}>
+    <path
+      fill="#4285F4"
+      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"
+    />
+    <path
+      fill="#34A853"
+      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.24v3.15C3.26 21.36 7.33 24 12 24z"
+    />
+    <path
+      fill="#FBBC05"
+      d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.24C.45 8.16 0 9.94 0 12s.45 3.84 1.24 5.42l4.04-3.15z"
+    />
+    <path
+      fill="#EA4335"
+      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.24 6.58l4.04 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
+    />
+  </svg>
+);
+
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const { showToast } = useToast();
@@ -13,7 +34,43 @@ export const LoginPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const handleGoogleSignIn = async () => {
+    setGoogleLoading(true);
+    setErrorMessage(null);
+    try {
+      const result = await storage.authenticateWithGoogle('CUSTOMER');
+      setGoogleLoading(false);
+
+      if (result.success && result.user) {
+        showToast(
+          language === 'bg'
+            ? `Добре дошли, ${result.user.name}!`
+            : `Welcome, ${result.user.name}!`,
+          'success'
+        );
+
+        if (result.user.role === 'ADMIN') {
+          navigate('/admin');
+        } else if (result.user.role === 'BUSINESS_OWNER') {
+          navigate('/business/dashboard');
+        } else {
+          navigate('/dashboard');
+        }
+      } else {
+        const err = result.error || (language === 'bg' ? 'Неуспешен вход с Google.' : 'Google sign-in failed.');
+        setErrorMessage(err);
+        showToast(err, 'danger');
+      }
+    } catch (err: any) {
+      setGoogleLoading(false);
+      const errText = err?.message || (language === 'bg' ? 'Възникна грешка при вход с Google.' : 'Error during Google sign-in.');
+      setErrorMessage(errText);
+      showToast(errText, 'danger');
+    }
+  };
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,6 +153,30 @@ export const LoginPage: React.FC = () => {
                   <div>{errorMessage}</div>
                 </div>
               )}
+
+              {/* Google Sign In Button */}
+              <button
+                type="button"
+                onClick={handleGoogleSignIn}
+                disabled={googleLoading || loading}
+                className="btn btn-google w-100 mb-3"
+              >
+                {googleLoading ? (
+                  <>
+                    <span className="spinner-border spinner-border-sm text-primary" role="status"></span>
+                    <span className="small">{language === 'bg' ? 'Свързване с Google...' : 'Connecting to Google...'}</span>
+                  </>
+                ) : (
+                  <>
+                    <GoogleIcon />
+                    <span>{language === 'bg' ? 'Продължи с Google' : 'Continue with Google'}</span>
+                  </>
+                )}
+              </button>
+
+              <div className="auth-divider">
+                <span>{language === 'bg' ? 'или с имейл' : 'or with email'}</span>
+              </div>
 
               {/* Standard Form */}
               <form onSubmit={handleLogin}>
@@ -185,6 +266,7 @@ export const RegisterPage: React.FC = () => {
   const [role, setRole] = useState<Role>('CUSTOMER');
   const [city, setCity] = useState('Sofia');
   const [phone, setPhone] = useState('');
+  const [googleLoading, setGoogleLoading] = useState(false);
 
   // Onboarding answers for customer
   const [planningType, setPlanningType] = useState('Wedding');
@@ -193,6 +275,42 @@ export const RegisterPage: React.FC = () => {
   const [budget, setBudget] = useState(8000);
 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const handleGoogleSignUp = async () => {
+    setGoogleLoading(true);
+    setErrorMessage(null);
+    try {
+      const result = await storage.authenticateWithGoogle(role);
+      setGoogleLoading(false);
+
+      if (result.success && result.user) {
+        showToast(
+          language === 'bg'
+            ? `Добре дошли в Eventor, ${result.user.name}!`
+            : `Welcome to Eventor, ${result.user.name}!`,
+          'success'
+        );
+
+        if (role === 'BUSINESS_OWNER') {
+          navigate('/business/dashboard');
+        } else if (result.isNewUser) {
+          setName(result.user.name);
+          setStep('onboarding');
+        } else {
+          navigate('/dashboard');
+        }
+      } else {
+        const err = result.error || (language === 'bg' ? 'Неуспешна регистрация с Google.' : 'Google sign-up failed.');
+        setErrorMessage(err);
+        showToast(err, 'danger');
+      }
+    } catch (err: any) {
+      setGoogleLoading(false);
+      const errText = err?.message || (language === 'bg' ? 'Възникна грешка при регистрация с Google.' : 'Error during Google sign-up.');
+      setErrorMessage(errText);
+      showToast(errText, 'danger');
+    }
+  };
 
   const handleCredsSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -356,6 +474,38 @@ export const RegisterPage: React.FC = () => {
                           </button>
                         </div>
                       </div>
+                    </div>
+
+                    {/* Google Registration Button */}
+                    <button
+                      type="button"
+                      onClick={handleGoogleSignUp}
+                      disabled={googleLoading}
+                      className="btn btn-google w-100 mb-3"
+                    >
+                      {googleLoading ? (
+                        <>
+                          <span className="spinner-border spinner-border-sm text-primary" role="status"></span>
+                          <span className="small">{language === 'bg' ? 'Свързване с Google...' : 'Connecting to Google...'}</span>
+                        </>
+                      ) : (
+                        <>
+                          <GoogleIcon />
+                          <span>
+                            {language === 'bg'
+                              ? (role === 'BUSINESS_OWNER'
+                                  ? 'Регистрация с Google като Изпълнител'
+                                  : 'Регистрация с Google като Организатор')
+                              : (role === 'BUSINESS_OWNER'
+                                  ? 'Sign up with Google as Pro'
+                                  : 'Sign up with Google as Host')}
+                          </span>
+                        </>
+                      )}
+                    </button>
+
+                    <div className="auth-divider">
+                      <span>{language === 'bg' ? 'или попълнете данните' : 'or enter details manually'}</span>
                     </div>
 
                     <div className="mb-3">

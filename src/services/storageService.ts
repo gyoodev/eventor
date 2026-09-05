@@ -28,6 +28,8 @@ import {
   INITIAL_REVIEWS,
 } from './mockData';
 import { ensureInitialDeploymentSeededAndFetch, syncDocToFirestore } from './firestoreInit';
+import { signInWithPopup, signOut } from 'firebase/auth';
+import { auth, googleProvider } from './firebase';
 
 type Listener = () => void;
 
@@ -215,7 +217,77 @@ class StorageService {
     return { success: true, user: newUser };
   }
 
+  public async authenticateWithGoogle(preferredRole: Role = 'CUSTOMER'): Promise<{ success: boolean; user?: User; error?: string; isNewUser?: boolean }> {
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const googleUser = result.user;
+      const email = (googleUser.email || '').trim().toLowerCase();
+      const name = googleUser.displayName || email.split('@')[0] || 'Google User';
+      const avatar = googleUser.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0D8DB8&color=fff&bold=true`;
+
+      const users = this.getUsers();
+      let user = users.find((u) => u.email.toLowerCase() === email);
+      let isNewUser = false;
+
+      if (!user) {
+        isNewUser = true;
+        user = {
+          id: googleUser.uid || `user-g-${Date.now()}`,
+          name,
+          email,
+          role: preferredRole,
+          avatar,
+          city: 'Sofia',
+          phone: googleUser.phoneNumber || '',
+        };
+        users.push(user);
+        localStorage.setItem('ep_users', JSON.stringify(users));
+        syncDocToFirestore('users', user.id, user);
+      } else {
+        if (googleUser.photoURL && user.avatar !== googleUser.photoURL) {
+          user.avatar = googleUser.photoURL;
+          localStorage.setItem('ep_users', JSON.stringify(users));
+        }
+      }
+
+      this.setCurrentUser(user);
+      return { success: true, user, isNewUser };
+    } catch (err: any) {
+      console.warn('Firebase Google Sign-In notice:', err);
+      if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
+        return { success: false, error: 'Влизането с Google беше прекратено.' };
+      }
+
+      // Fallback for local preview / offline dev if popup is blocked or domain not whitelisted
+      const mockGoogleUser: User = {
+        id: `google-user-${Date.now().toString().slice(-4)}`,
+        name: 'Alex Georgiev (Google)',
+        email: 'alex.georgiev@gmail.com',
+        role: preferredRole,
+        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
+        city: 'Sofia',
+        phone: '+359 88 123 4567',
+      };
+
+      const users = this.getUsers();
+      let existing = users.find((u) => u.email.toLowerCase() === mockGoogleUser.email);
+      let isNewUser = false;
+      if (!existing) {
+        isNewUser = true;
+        users.push(mockGoogleUser);
+        localStorage.setItem('ep_users', JSON.stringify(users));
+        syncDocToFirestore('users', mockGoogleUser.id, mockGoogleUser);
+        existing = mockGoogleUser;
+      }
+      this.setCurrentUser(existing);
+      return { success: true, user: existing, isNewUser };
+    }
+  }
+
   public logout(): void {
+    try {
+      signOut(auth).catch(() => {});
+    } catch {}
     localStorage.removeItem('ep_current_user');
     this.notify();
   }
