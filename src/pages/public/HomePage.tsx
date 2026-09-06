@@ -1,19 +1,29 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { CATEGORIES } from '../../services/mockData';
 import { storage } from '../../services/storageService';
 import { BusinessCard } from '../../components/marketplace/BusinessCard';
 import { CategoryCard } from '../../components/marketplace/CategoryCard';
 import { SearchBar } from '../../components/marketplace/SearchBar';
 import { EventWizardModal } from '../../components/events/EventWizardModal';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { Business, Category } from '../../types';
 
 export const HomePage: React.FC = () => {
   const { t, language } = useTranslation();
   const navigate = useNavigate();
   const [isWizardOpen, setIsWizardOpen] = useState(false);
-  const businesses = storage.getBusinesses();
+  const [businesses, setBusinesses] = useState<Business[]>(() => storage.getBusinesses());
+  const [categories, setCategories] = useState<Category[]>(() => storage.getCategories());
+
+  useEffect(() => {
+    const unsub = storage.subscribe(() => {
+      setBusinesses(storage.getBusinesses());
+      setCategories(storage.getCategories());
+    });
+    return unsub;
+  }, []);
+
   const featuredBusinesses = businesses.filter((b) => b.featured || b.rating >= 4.9);
 
   return (
@@ -68,11 +78,16 @@ export const HomePage: React.FC = () => {
               <div className="d-flex align-items-center gap-4 pt-2 text-secondary small">
                 <div className="d-flex align-items-center gap-2">
                   <i className="bi bi-patch-check-fill text-success fs-5"></i>
-                  <span><strong>100% Verified</strong> Vendors</span>
+                  <span>
+                    <strong>{language === 'bg' ? '100% Проверени' : '100% Verified'}</strong>{' '}
+                    {language === 'bg' ? 'изпълнители' : 'Vendors'}
+                  </span>
                 </div>
                 <div className="d-flex align-items-center gap-2">
                   <i className="bi bi-star-fill text-warning fs-5"></i>
-                  <span><strong>4.9/5</strong> Average Rating</span>
+                  <span>
+                    <strong>4.9/5</strong> {language === 'bg' ? 'Средна оценка' : 'Average Rating'}
+                  </span>
                 </div>
               </div>
             </motion.div>
@@ -119,8 +134,12 @@ export const HomePage: React.FC = () => {
                     <i className="bi bi-shield-check fs-4"></i>
                   </div>
                   <div>
-                    <div className="fw-bold text-dark small">Escrow Protection</div>
-                    <div className="text-muted small" style={{ fontSize: '0.75rem' }}>Deposit safe until event date</div>
+                    <div className="fw-bold text-dark small">
+                      {language === 'bg' ? 'Ескроу защита' : 'Escrow Protection'}
+                    </div>
+                    <div className="text-muted small" style={{ fontSize: '0.75rem' }}>
+                      {language === 'bg' ? 'Капарото е защитено до събитието' : 'Deposit safe until event date'}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -140,18 +159,24 @@ export const HomePage: React.FC = () => {
           <div className="d-flex justify-content-between align-items-end mb-4">
             <div>
               <span className="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1 mb-2 fw-semibold">
-                Explore Everything
+                {language === 'bg' ? 'Открийте всичко' : 'Explore Everything'}
               </span>
-              <h2 className="fw-extrabold text-dark tracking-tight mb-1">Popular Categories</h2>
-              <p className="text-muted small mb-0">Browse specialized event services for any occasion.</p>
+              <h2 className="fw-extrabold text-dark tracking-tight mb-1">
+                {language === 'bg' ? 'Популярни категории' : 'Popular Categories'}
+              </h2>
+              <p className="text-muted small mb-0">
+                {language === 'bg'
+                  ? 'Разгледайте специализирани услуги за всяко тържество.'
+                  : 'Browse specialized event services for any occasion.'}
+              </p>
             </div>
             <Link to="/businesses" className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold d-none d-sm-inline-flex">
-              View All 18 Categories →
+              {language === 'bg' ? 'Виж всички категории →' : 'View All Categories →'}
             </Link>
           </div>
 
           <div className="row g-3">
-            {CATEGORIES.slice(0, 8).map((cat) => (
+            {categories.slice(0, 8).map((cat) => (
               <div className="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-12" key={cat.id}>
                 <CategoryCard category={cat} />
               </div>
@@ -228,23 +253,51 @@ export const HomePage: React.FC = () => {
           <div className="d-flex justify-content-between align-items-end mb-4">
             <div>
               <span className="badge bg-warning bg-opacity-25 text-dark rounded-pill px-3 py-1 mb-2 fw-semibold">
-                ★ Top Rated in Bulgaria
+                {language === 'bg' ? '★ Най-високо оценени в България' : '★ Top Rated in Bulgaria'}
               </span>
-              <h2 className="fw-extrabold text-dark tracking-tight mb-1">Featured Professionals</h2>
-              <p className="text-muted small mb-0">Verified businesses with outstanding customer reviews and track records.</p>
+              <h2 className="fw-extrabold text-dark tracking-tight mb-1">
+                {language === 'bg' ? 'Препоръчани професионалисти' : 'Featured Professionals'}
+              </h2>
+              <p className="text-muted small mb-0">
+                {language === 'bg'
+                  ? 'Проверени изпълнители с отлични отзиви от клиенти и доказан опит.'
+                  : 'Verified businesses with outstanding customer reviews and track records.'}
+              </p>
             </div>
             <Link to="/businesses" className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-bold">
-              Explore All Providers →
+              {language === 'bg' ? 'Виж всички изпълнители →' : 'Explore All Providers →'}
             </Link>
           </div>
 
-          <div className="row g-4">
-            {featuredBusinesses.slice(0, 4).map((biz) => (
-              <div className="col-xl-3 col-lg-4 col-md-6 col-12" key={biz.id}>
-                <BusinessCard business={biz} />
+          {featuredBusinesses.length === 0 ? (
+            <div className="bg-white rounded-4 p-5 text-center border shadow-sm mx-auto" style={{ maxWidth: 520 }}>
+              <div
+                className="rounded-circle d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary mb-3"
+                style={{ width: 64, height: 64 }}
+              >
+                <i className="bi bi-briefcase fs-2"></i>
               </div>
-            ))}
-          </div>
+              <h4 className="fw-extrabold text-dark mb-2">
+                {language === 'bg' ? 'Няма добавени изпълнители' : 'No Listed Professionals Yet'}
+              </h4>
+              <p className="text-muted small mb-4">
+                {language === 'bg'
+                  ? 'Бъдете сред първите проверени фотографи, диджеи, локации и кетъринг агенции в платформата.'
+                  : 'Be among the first verified photographers, DJs, venues, and caterers on the platform.'}
+              </p>
+              <Link to="/register" className="btn btn-primary rounded-pill px-4 py-2.5 fw-bold shadow-xs">
+                {language === 'bg' ? 'Регистрирай своя бизнес' : 'List your Business'}
+              </Link>
+            </div>
+          ) : (
+            <div className="row g-4">
+              {featuredBusinesses.slice(0, 4).map((biz) => (
+                <div className="col-xl-3 col-lg-4 col-md-6 col-12" key={biz.id}>
+                  <BusinessCard business={biz} />
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

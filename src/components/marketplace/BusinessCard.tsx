@@ -5,12 +5,34 @@ import { RatingStars } from '../common/RatingStars';
 import { VerifiedBadge } from '../common/VerifiedBadge';
 import { storage } from '../../services/storageService';
 import { useToast } from '../common/ToastContext';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 interface BusinessCardProps {
   business: Business;
 }
 
+const getCategoryDisplayName = (name: string, lang: string) => {
+  if (lang !== 'bg') return name;
+  const map: Record<string, string> = {
+    Venues: 'Локации и зали',
+    Photography: 'Фотография',
+    Videography: 'Видеозаснемане',
+    'DJs & Music': 'DJ и Музика',
+    Catering: 'Кетъринг',
+    'Decor & Flowers': 'Декорация и Цветя',
+    'Event Planning': 'Организация и Агенции',
+    'Hair & Makeup': 'Прическа и Грим',
+    'Cakes & Desserts': 'Торти и Сладкарство',
+    'Hosts & Animators': 'Водещи и Аниматори',
+    'Lighting & Effects': 'Осветление и Ефекти',
+    'Transport & Cars': 'Транспорт и Автомобили',
+    Decoration: 'Декорация и Цветя',
+  };
+  return map[name] || name;
+};
+
 export const BusinessCard: React.FC<BusinessCardProps> = ({ business }) => {
+  const { language } = useTranslation();
   const [isFavorite, setIsFavorite] = useState(() => storage.getFavorites().includes(business.id));
   const { showToast } = useToast();
 
@@ -20,7 +42,13 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business }) => {
     const state = storage.toggleFavorite(business.id);
     setIsFavorite(state);
     showToast(
-      state ? `Added ${business.name} to your favorites` : `Removed from favorites`,
+      state
+        ? language === 'bg'
+          ? `Добавен ${business.name} в любими`
+          : `Added ${business.name} to your favorites`
+        : language === 'bg'
+        ? `Премахнат от любими`
+        : `Removed from favorites`,
       state ? 'success' : 'info'
     );
   };
@@ -40,7 +68,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business }) => {
           {business.verified && <VerifiedBadge />}
           {business.featured && (
             <span className="badge bg-warning text-dark fw-bold rounded-pill px-2.5 py-1" style={{ fontSize: '0.75rem' }}>
-              <i className="bi bi-star-fill me-1"></i> Featured
+              <i className="bi bi-star-fill me-1"></i> {language === 'bg' ? 'Препоръчан' : 'Featured'}
             </span>
           )}
         </div>
@@ -49,7 +77,11 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business }) => {
         <button
           className={`btn-heart position-absolute top-0 end-0 m-3 ${isFavorite ? 'active' : ''}`}
           onClick={handleToggleFav}
-          title={isFavorite ? 'Remove from favorites' : 'Save to favorites'}
+          title={
+            isFavorite
+              ? language === 'bg' ? 'Премахни от любими' : 'Remove from favorites'
+              : language === 'bg' ? 'Запази в любими' : 'Save to favorites'
+          }
         >
           <i className={`bi ${isFavorite ? 'bi-heart-fill text-danger' : 'bi-heart'}`}></i>
         </button>
@@ -69,7 +101,7 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business }) => {
       <div className="card-body p-3 pt-4 d-flex flex-column flex-grow-1">
         <div className="d-flex justify-content-between align-items-center mb-1">
           <span className="badge-category small">
-            {business.categoryName}
+            {getCategoryDisplayName(business.categoryName, language)}
           </span>
           <RatingStars rating={business.rating} reviewCount={business.reviewCount} size="sm" />
         </div>
@@ -82,8 +114,8 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business }) => {
 
         <p className="text-muted small mb-2 d-flex align-items-center gap-1">
           <i className="bi bi-geo-alt-fill text-danger"></i>
-          <span>{business.city}, Bulgaria</span>
-          <span className="text-black-50">· up to {business.serviceRadiusKm} km</span>
+          <span>{business.city}, {language === 'bg' ? 'България' : 'Bulgaria'}</span>
+          <span className="text-black-50">· {language === 'bg' ? `до ${business.serviceRadiusKm} км` : `up to ${business.serviceRadiusKm} km`}</span>
         </p>
 
         <p className="text-secondary small mb-3 flex-grow-1 line-clamp-2" style={{ fontSize: '0.85rem' }}>
@@ -93,14 +125,16 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business }) => {
         {/* Starting Price & Action */}
         <div className="pt-2 border-top d-flex align-items-center justify-content-between mt-auto">
           <div>
-            <span className="text-muted small d-block" style={{ fontSize: '0.75rem' }}>Starting from</span>
+            <span className="text-muted small d-block" style={{ fontSize: '0.75rem' }}>
+              {language === 'bg' ? 'Цени от' : 'Starting from'}
+            </span>
             <span className="fw-bold fs-6 text-dark">€{business.startingPrice}</span>
           </div>
           <Link
             to={`/business/${business.slug}`}
             className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold"
           >
-            View Profile
+            {language === 'bg' ? 'Виж профил' : 'View Profile'}
           </Link>
         </div>
       </div>

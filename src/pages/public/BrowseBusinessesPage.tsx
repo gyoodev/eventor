@@ -5,14 +5,56 @@ import { BusinessCard } from '../../components/marketplace/BusinessCard';
 import { FilterPanel, FilterState } from '../../components/marketplace/FilterPanel';
 import { EmptyState } from '../../components/common/EmptyState';
 import { RequestQuoteModal } from '../../components/marketplace/RequestQuoteModal';
+import { useTranslation } from '../../i18n/LanguageContext';
+
+const getCategoryDisplayName = (name: string, lang: string) => {
+  if (lang !== 'bg') return name;
+  const map: Record<string, string> = {
+    Venues: 'Локации и зали',
+    Photography: 'Фотография',
+    Videography: 'Видеозаснемане',
+    'DJs & Music': 'DJ и Музика',
+    Catering: 'Кетъринг',
+    'Decor & Flowers': 'Декорация и Цветя',
+    'Event Planning': 'Организация и Агенции',
+    'Hair & Makeup': 'Прическа и Грим',
+    'Cakes & Desserts': 'Торти и Сладкарство',
+    'Hosts & Animators': 'Водещи и Аниматори',
+    'Lighting & Effects': 'Осветление и Ефекти',
+    'Transport & Cars': 'Транспорт и Автомобили',
+    Decoration: 'Декорация и Цветя',
+  };
+  return map[name] || name;
+};
+
+const getCityDisplayName = (cityName: string, lang: string) => {
+  if (lang !== 'bg') return cityName;
+  const map: Record<string, string> = {
+    Sofia: 'София',
+    Plovdiv: 'Пловдив',
+    Varna: 'Варна',
+    Burgas: 'Бургас',
+    Ruse: 'Русе',
+    'Veliko Tarnovo': 'Велико Търново',
+  };
+  return map[cityName] || cityName;
+};
 
 export const BrowseBusinessesPage: React.FC = () => {
+  const { language } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [isQuoteModalOpen, setIsQuoteModalOpen] = useState(false);
   const [sortBy, setSortBy] = useState<'recommended' | 'rating' | 'priceAsc' | 'priceDesc'>('recommended');
 
-  const businesses = storage.getBusinesses();
+  const [businesses, setBusinesses] = useState(storage.getBusinesses());
+
+  useEffect(() => {
+    storage.fetchBusinesses();
+    return storage.subscribe(() => {
+      setBusinesses(storage.getBusinesses());
+    });
+  }, []);
 
   const [filters, setFilters] = useState<FilterState>({
     category: searchParams.get('category') || '',
@@ -104,12 +146,14 @@ export const BrowseBusinessesPage: React.FC = () => {
         <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
           <div>
             <h1 className="fw-extrabold text-dark fs-2 mb-1">
-              Find Event Professionals
-              {filters.city && ` in ${filters.city}`}
-              {filters.category && ` · ${filters.category}`}
+              {language === 'bg' ? 'Намери изпълнители за събития' : 'Find Event Professionals'}
+              {filters.city && ` ${language === 'bg' ? 'в' : 'in'} ${getCityDisplayName(filters.city, language)}`}
+              {filters.category && ` · ${getCategoryDisplayName(filters.category, language)}`}
             </h1>
             <p className="text-muted small mb-0">
-              Showing {filteredBusinesses.length} verified vendors ready to make your celebration unforgettable.
+              {language === 'bg'
+                ? `Показване на ${filteredBusinesses.length} проверени изпълнители, готови да направят празника ви незабравим.`
+                : `Showing ${filteredBusinesses.length} verified vendors ready to make your celebration unforgettable.`}
             </p>
           </div>
 
@@ -120,7 +164,7 @@ export const BrowseBusinessesPage: React.FC = () => {
               onClick={() => setShowMobileFilters(true)}
             >
               <i className="bi bi-sliders"></i>
-              <span>Filters ({Object.values(filters).filter(Boolean).length})</span>
+              <span>{language === 'bg' ? 'Филтри' : 'Filters'} ({Object.values(filters).filter(Boolean).length})</span>
             </button>
 
             <button
@@ -128,7 +172,7 @@ export const BrowseBusinessesPage: React.FC = () => {
               onClick={() => setIsQuoteModalOpen(true)}
             >
               <i className="bi bi-send-fill"></i>
-              <span>Broadcast Request</span>
+              <span>{language === 'bg' ? 'Публикувай запитване' : 'Broadcast Request'}</span>
             </button>
           </div>
         </div>
@@ -144,7 +188,11 @@ export const BrowseBusinessesPage: React.FC = () => {
                 <input
                   type="text"
                   className="form-control bg-light border-start-0 shadow-none rounded-end-pill"
-                  placeholder="Search by name, specialty, keywords (e.g. drone, live cooking)..."
+                  placeholder={
+                    language === 'bg'
+                      ? 'Търси по име, специалност, ключови думи (напр. дрон, шоу програма)...'
+                      : 'Search by name, specialty, keywords (e.g. drone, live cooking)...'
+                  }
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
@@ -152,17 +200,17 @@ export const BrowseBusinessesPage: React.FC = () => {
             </div>
 
             <div className="col-md-5 col-12 d-flex justify-content-md-end align-items-center gap-2">
-              <span className="text-muted small text-nowrap">Sort by:</span>
+              <span className="text-muted small text-nowrap">{language === 'bg' ? 'Сортиране:' : 'Sort by:'}</span>
               <select
                 className="form-select form-select-sm rounded-pill border-light-subtle shadow-none"
                 style={{ maxWidth: 200 }}
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as any)}
               >
-                <option value="recommended">Recommended</option>
-                <option value="rating">Highest Rated</option>
-                <option value="priceAsc">Price: Low to High</option>
-                <option value="priceDesc">Price: High to Low</option>
+                <option value="recommended">{language === 'bg' ? 'Препоръчани' : 'Recommended'}</option>
+                <option value="rating">{language === 'bg' ? 'Най-висока оценка' : 'Highest Rated'}</option>
+                <option value="priceAsc">{language === 'bg' ? 'Цена: Възходяща' : 'Price: Low to High'}</option>
+                <option value="priceDesc">{language === 'bg' ? 'Цена: Низходяща' : 'Price: High to Low'}</option>
               </select>
             </div>
           </div>
@@ -187,9 +235,13 @@ export const BrowseBusinessesPage: React.FC = () => {
             {filteredBusinesses.length === 0 ? (
               <EmptyState
                 icon="bi-search"
-                title="No matching professionals found"
-                description="Try broadening your filters, choosing a different city or price range, or post an open request to let businesses contact you."
-                actionText="Reset All Filters"
+                title={language === 'bg' ? 'Не са открити изпълнители' : 'No matching professionals found'}
+                description={
+                  language === 'bg'
+                    ? 'Опитайте да разширите филтрите, да изберете друг град или ценови диапазон, или публикувайте отворено запитване.'
+                    : 'Try broadening your filters, choosing a different city or price range, or post an open request to let businesses contact you.'
+                }
+                actionText={language === 'bg' ? 'Изчисти всички филтри' : 'Reset All Filters'}
                 onAction={handleResetFilters}
               />
             ) : (
@@ -218,7 +270,7 @@ export const BrowseBusinessesPage: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="fw-bold mb-0">Filters</h5>
+              <h5 className="fw-bold mb-0">{language === 'bg' ? 'Филтри' : 'Filters'}</h5>
               <button
                 type="button"
                 className="btn-close"
@@ -236,7 +288,9 @@ export const BrowseBusinessesPage: React.FC = () => {
                 className="btn btn-primary w-100 rounded-pill py-2.5 fw-bold"
                 onClick={() => setShowMobileFilters(false)}
               >
-                Apply Filters ({filteredBusinesses.length})
+                {language === 'bg'
+                  ? `Приложи филтри (${filteredBusinesses.length})`
+                  : `Apply Filters (${filteredBusinesses.length})`}
               </button>
             </div>
           </div>

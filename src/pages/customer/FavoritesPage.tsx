@@ -4,8 +4,10 @@ import { storage } from '../../services/storageService';
 import { BusinessCard } from '../../components/marketplace/BusinessCard';
 import { EmptyState } from '../../components/common/EmptyState';
 import { useToast } from '../../components/common/ToastContext';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 export const FavoritesPage: React.FC = () => {
+  const { language } = useTranslation();
   const [favoriteIds, setFavoriteIds] = useState<string[]>(storage.getFavorites());
   const businesses = storage.getBusinesses();
   const { showToast } = useToast();
@@ -20,7 +22,12 @@ export const FavoritesPage: React.FC = () => {
 
   const handleShareList = () => {
     navigator.clipboard.writeText(window.location.href);
-    showToast('Saved favorites link copied to clipboard!', 'success');
+    showToast(
+      language === 'bg'
+        ? 'Връзката към списъка с любими е копирана!'
+        : 'Saved favorites link copied to clipboard!',
+      'success'
+    );
   };
 
   return (
@@ -28,9 +35,13 @@ export const FavoritesPage: React.FC = () => {
       <div className="container">
         <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
           <div>
-            <h1 className="fw-extrabold text-dark fs-2 mb-1">Saved Favorites</h1>
+            <h1 className="fw-extrabold text-dark fs-2 mb-1">
+              {language === 'bg' ? 'Запазени Любими' : 'Saved Favorites'}
+            </h1>
             <p className="text-muted small mb-0">
-              Shortlisted businesses and service providers for your upcoming events.
+              {language === 'bg'
+                ? 'Запазени изпълнители и доставчици за предстоящите ви събития.'
+                : 'Shortlisted businesses and service providers for your upcoming events.'}
             </p>
           </div>
 
@@ -40,7 +51,7 @@ export const FavoritesPage: React.FC = () => {
               onClick={handleShareList}
             >
               <i className="bi bi-share"></i>
-              <span>Share Shortlist</span>
+              <span>{language === 'bg' ? 'Сподели списъка' : 'Share Shortlist'}</span>
             </button>
           )}
         </div>
@@ -48,9 +59,13 @@ export const FavoritesPage: React.FC = () => {
         {savedBusinesses.length === 0 ? (
           <EmptyState
             icon="bi-heart"
-            title="No saved businesses yet"
-            description="Explore our directory of verified photographers, DJs, venues, and caterers, and click the heart icon to save your favorites."
-            actionText="Discover Professionals"
+            title={language === 'bg' ? 'Все още нямате запазени изпълнители' : 'No saved businesses yet'}
+            description={
+              language === 'bg'
+                ? 'Разгледайте нашия каталог от проверени фотографи, DJ, локации и кетъринг компании и натиснете иконката със сърце, за да ги запазите.'
+                : 'Explore our directory of verified photographers, DJs, venues, and caterers, and click the heart icon to save your favorites.'
+            }
+            actionText={language === 'bg' ? 'Разгледай Професионалисти' : 'Discover Professionals'}
             actionLink="/businesses"
           />
         ) : (

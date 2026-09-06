@@ -72,7 +72,7 @@ export const LoginPage: React.FC = () => {
     }
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
@@ -92,8 +92,8 @@ export const LoginPage: React.FC = () => {
 
     setLoading(true);
 
-    setTimeout(() => {
-      const result = storage.login(email, password);
+    try {
+      const result = await storage.login(email, password);
       setLoading(false);
 
       if (result.success && result.user) {
@@ -116,7 +116,12 @@ export const LoginPage: React.FC = () => {
         setErrorMessage(err);
         showToast(err, 'danger');
       }
-    }, 400);
+    } catch (err: any) {
+      setLoading(false);
+      const errText = err?.message || (language === 'bg' ? 'Възникна грешка при вход.' : 'Login error occurred.');
+      setErrorMessage(errText);
+      showToast(errText, 'danger');
+    }
   };
 
   return (
@@ -204,7 +209,7 @@ export const LoginPage: React.FC = () => {
                     <label className="form-label fw-semibold small text-muted mb-0">
                       {language === 'bg' ? 'Парола' : 'Password'}
                     </label>
-                    <a href="#" className="small text-decoration-none text-primary" onClick={(e) => { e.preventDefault(); showToast('Password reset link sent to your email.', 'info'); }}>
+                    <a href="#" className="small text-decoration-none text-primary" onClick={(e) => { e.preventDefault(); showToast(language === 'bg' ? 'Изпратен е линк за възстановяване на паролата на вашия имейл.' : 'Password reset link sent to your email.', 'info'); }}>
                       {language === 'bg' ? 'Забравена?' : 'Forgot?'}
                     </a>
                   </div>
@@ -312,7 +317,7 @@ export const RegisterPage: React.FC = () => {
     }
   };
 
-  const handleCredsSubmit = (e: React.FormEvent) => {
+  const handleCredsSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
@@ -331,56 +336,73 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    const regResult = storage.register({
-      name: name.trim(),
-      email: email.trim(),
-      password,
-      role,
-      city,
-      phone,
-    });
+    try {
+      const regResult = await storage.register({
+        name: name.trim(),
+        email: email.trim(),
+        password,
+        role,
+        city,
+        phone,
+      });
 
-    if (!regResult.success) {
-      setErrorMessage(regResult.error || 'Registration failed.');
-      showToast(regResult.error || 'Registration failed.', 'danger');
-      return;
-    }
+      if (!regResult.success) {
+        setErrorMessage(regResult.error || 'Registration failed.');
+        showToast(regResult.error || 'Registration failed.', 'danger');
+        return;
+      }
 
-    showToast(
-      language === 'bg'
-        ? `Добре дошли в Eventor, ${name}!`
-        : `Welcome to Eventor, ${name}!`,
-      'success'
-    );
+      showToast(
+        language === 'bg'
+          ? `Добре дошли в Eventor, ${name}!`
+          : `Welcome to Eventor, ${name}!`,
+        'success'
+      );
 
-    if (role === 'BUSINESS_OWNER') {
-      navigate('/business/dashboard');
-    } else {
-      setStep('onboarding');
+      if (role === 'BUSINESS_OWNER') {
+        navigate('/business/dashboard');
+      } else {
+        setStep('onboarding');
+      }
+    } catch (err: any) {
+      const errText = err?.message || 'Registration failed.';
+      setErrorMessage(errText);
+      showToast(errText, 'danger');
     }
   };
 
   const handleCompleteRegistration = (skipOnboarding = false) => {
     if (!skipOnboarding) {
+      const isBg = language === 'bg';
       storage.saveEvent({
         id: `event-${Date.now()}`,
         customerId: storage.getCurrentUser()?.id || 'user-customer',
-        title: `${name || 'Моето'}'s ${planningType}`,
+        title: isBg ? `${planningType} на ${name || 'Мен'}` : `${name || 'My'}'s ${planningType}`,
         eventType: planningType as any,
         date,
         city,
         guestCount,
         budget,
         progressPercent: 20,
-        tasks: [
+        tasks: isBg ? [
+          { id: 't1', title: 'Намери и капарирай подходяща локация / зала', category: 'Локация', completed: false },
+          { id: 't2', title: 'Резервирай професионален фотограф и видеограф', category: 'Фото и Видео', completed: false },
+        ] : [
           { id: 't1', title: 'Find & confirm venue', category: 'Venue', completed: false },
           { id: 't2', title: 'Book professional photographer', category: 'Photo', completed: false },
         ],
-        budgets: [
+        budgets: isBg ? [
+          { id: 'b1', category: 'Локация и зала', allocated: Math.round(budget * 0.4), spent: 0 },
+          { id: 'b2', category: 'Фотография и Видеозаснемане', allocated: Math.round(budget * 0.2), spent: 0 },
+        ] : [
           { id: 'b1', category: 'Venue', allocated: Math.round(budget * 0.4), spent: 0 },
           { id: 'b2', category: 'Photo & Video', allocated: Math.round(budget * 0.2), spent: 0 },
         ],
-        timeline: [{ id: 'tl1', time: '16:00', title: 'Ceremony Start' }],
+        timeline: isBg ? [
+          { id: 'tl1', time: '16:00', title: 'Начало на церемонията / посрещане' }
+        ] : [
+          { id: 'tl1', time: '16:00', title: 'Ceremony Start' }
+        ],
       });
     }
 
@@ -610,16 +632,23 @@ export const RegisterPage: React.FC = () => {
                   </div>
 
                   <div className="row g-2 mb-3">
-                    {['Wedding', 'Birthday', 'Corporate Event', 'Party', 'Baptism', 'Anniversary'].map((type) => (
-                      <div className="col-4" key={type}>
+                    {[
+                      { key: 'Wedding', label: language === 'bg' ? 'Сватба' : 'Wedding' },
+                      { key: 'Birthday', label: language === 'bg' ? 'Рожден ден' : 'Birthday' },
+                      { key: 'Corporate Event', label: language === 'bg' ? 'Корпоративно' : 'Corporate Event' },
+                      { key: 'Party', label: language === 'bg' ? 'Парти' : 'Party' },
+                      { key: 'Baptism', label: language === 'bg' ? 'Кръщене' : 'Baptism' },
+                      { key: 'Anniversary', label: language === 'bg' ? 'Юбилей' : 'Anniversary' },
+                    ].map((item) => (
+                      <div className="col-4" key={item.key}>
                         <button
                           type="button"
                           className={`btn btn-sm w-100 py-2 rounded-3 text-truncate ${
-                            planningType === type ? 'btn-primary' : 'btn-light border'
+                            planningType === item.key ? 'btn-primary' : 'btn-light border'
                           }`}
-                          onClick={() => setPlanningType(type)}
+                          onClick={() => setPlanningType(item.key)}
                         >
-                          {type}
+                          {item.label}
                         </button>
                       </div>
                     ))}

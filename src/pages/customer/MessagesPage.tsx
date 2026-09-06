@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 import { storage } from '../../services/storageService';
 import { Conversation, ChatMessage, User } from '../../types';
 import { useToast } from '../../components/common/ToastContext';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 export const MessagesPage: React.FC = () => {
+  const { language } = useTranslation();
   const [currentUser, setCurrentUser] = useState<User | null>(storage.getCurrentUser());
   const activeUser: User = currentUser || {
     id: 'user-guest',
-    name: 'Event Host',
+    name: language === 'bg' ? 'Организатор' : 'Event Host',
     email: 'host@eventor.com',
     role: 'CUSTOMER',
     avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80',
@@ -49,15 +51,19 @@ export const MessagesPage: React.FC = () => {
         setIsTyping(false);
         const replyText =
           activeUser.role === 'CUSTOMER'
-            ? 'Thank you! We have updated the event schedule accordingly and sent the details to our team.'
-            : 'Thank you for the update! We are reviewing the notes now.';
+            ? (language === 'bg'
+                ? 'Благодарим ви! Актуализирахме детайлите по графика и уведомихме екипа на терен.'
+                : 'Thank you! We have updated the event schedule accordingly and sent the details to our team.')
+            : (language === 'bg'
+                ? 'Благодарим за информацията! Преглеждаме бележките сега.'
+                : 'Thank you for the update! We are reviewing the notes now.');
 
         const otherSender = {
           id: activeUser.role === 'CUSTOMER' ? 'user-business' : 'user-customer',
           name: activeUser.role === 'CUSTOMER' ? activeConv.businessName : activeConv.customerName,
           avatar: activeUser.role === 'CUSTOMER' ? activeConv.businessLogo : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80',
           role: activeUser.role === 'CUSTOMER' ? ('BUSINESS_OWNER' as const) : ('CUSTOMER' as const),
-          email: 'auto@eventor.demo',
+          email: 'support@eventor.bg',
         };
 
         storage.sendMessage(activeConv.id, replyText, otherSender);
@@ -69,18 +75,27 @@ export const MessagesPage: React.FC = () => {
     if (!activeConv) return;
     storage.sendMessage(
       activeConv.id,
-      '📎 Attached document: Event_Timeline_Schedule_Vitosha.pdf',
+      language === 'bg' ? '📎 Прикачен документ: Event_Timeline_Schedule_Vitosha.pdf' : '📎 Attached document: Event_Timeline_Schedule_Vitosha.pdf',
       activeUser
     );
-    showToast('Attachment uploaded and sent', 'success');
+    showToast(
+      language === 'bg' ? 'Прикаченият файл е изпратен успешно' : 'Attachment uploaded and sent',
+      'success'
+    );
   };
 
   return (
     <div className="py-4 bg-light" style={{ minHeight: '85vh' }}>
       <div className="container">
         <div className="mb-3">
-          <h1 className="fw-extrabold text-dark fs-3 mb-1">Direct Event Messages</h1>
-          <p className="text-muted small mb-0">Communicate with vendors and coordinate schedule details.</p>
+          <h1 className="fw-extrabold text-dark fs-3 mb-1">
+            {language === 'bg' ? 'Директни Съобщения за Събития' : 'Direct Event Messages'}
+          </h1>
+          <p className="text-muted small mb-0">
+            {language === 'bg'
+              ? 'Комуникирайте с изпълнители и координирайте детайлите по графика.'
+              : 'Communicate with vendors and coordinate schedule details.'}
+          </p>
         </div>
 
         <div className="card border-0 rounded-4 shadow-sm bg-white overflow-hidden" style={{ height: '680px' }}>
@@ -91,7 +106,7 @@ export const MessagesPage: React.FC = () => {
                 <input
                   type="text"
                   className="form-control form-control-sm rounded-pill"
-                  placeholder="Search conversations..."
+                  placeholder={language === 'bg' ? 'Търсене в разговорите...' : 'Search conversations...'}
                 />
               </div>
 
@@ -158,7 +173,7 @@ export const MessagesPage: React.FC = () => {
                             {activeUser.role === 'CUSTOMER' ? activeConv.businessName : activeConv.customerName}
                           </h6>
                           <span className="badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-0.5" style={{ fontSize: '0.65rem' }}>
-                            ● Online
+                            ● {language === 'bg' ? 'На линия' : 'Online'}
                           </span>
                         </div>
                         <span className="text-muted small" style={{ fontSize: '0.75rem' }}>
@@ -169,7 +184,7 @@ export const MessagesPage: React.FC = () => {
 
                     <div className="d-flex gap-2">
                       <Link to="/bookings" className="btn btn-outline-secondary btn-sm rounded-pill px-3 small">
-                        View Booking
+                        {language === 'bg' ? 'Преглед на резервацията' : 'View Booking'}
                       </Link>
                     </div>
                   </div>
@@ -198,7 +213,10 @@ export const MessagesPage: React.FC = () => {
                     {isTyping && (
                       <div className="d-flex align-items-center gap-2 text-muted small p-2 bg-light rounded-pill align-self-start">
                         <span className="spinner-grow spinner-grow-sm text-primary" role="status"></span>
-                        <span>{activeUser.role === 'CUSTOMER' ? activeConv.businessName : activeConv.customerName} is typing...</span>
+                        <span>
+                          {activeUser.role === 'CUSTOMER' ? activeConv.businessName : activeConv.customerName}{' '}
+                          {language === 'bg' ? 'пише...' : 'is typing...'}
+                        </span>
                       </div>
                     )}
                     <div ref={messagesEndRef} />
@@ -210,7 +228,7 @@ export const MessagesPage: React.FC = () => {
                       type="button"
                       className="btn btn-light rounded-circle text-muted p-2"
                       onClick={handleSimulateAttachment}
-                      title="Attach File / Document"
+                      title={language === 'bg' ? 'Прикачи файл / документ' : 'Attach File / Document'}
                     >
                       <i className="bi bi-paperclip fs-5"></i>
                     </button>
@@ -218,7 +236,7 @@ export const MessagesPage: React.FC = () => {
                     <input
                       type="text"
                       className="form-control rounded-pill px-3 py-2 border-light-subtle shadow-none"
-                      placeholder="Type a message..."
+                      placeholder={language === 'bg' ? 'Напишете съобщение...' : 'Type a message...'}
                       value={textInput}
                       onChange={(e) => setTextInput(e.target.value)}
                     />
@@ -234,7 +252,7 @@ export const MessagesPage: React.FC = () => {
                 </>
               ) : (
                 <div className="d-flex align-items-center justify-content-center h-100 text-muted">
-                  Select a conversation to start messaging
+                  {language === 'bg' ? 'Изберете разговор, за да започнете чат' : 'Select a conversation to start messaging'}
                 </div>
               )}
             </div>

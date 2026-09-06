@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Booking } from '../../types';
 import { storage } from '../../services/storageService';
 import { useToast } from '../common/ToastContext';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 interface CalendarViewProps {
   businessId: string;
@@ -9,6 +10,8 @@ interface CalendarViewProps {
 }
 
 export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings }) => {
+  const { language } = useTranslation();
+  const isBg = language === 'bg';
   const { showToast } = useToast();
   const [currentYear, setCurrentYear] = useState(2027);
   const [currentMonth, setCurrentMonth] = useState(5); // June (0-indexed)
@@ -16,10 +19,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
   const business = storage.getBusinesses().find((b) => b.id === businessId);
   const [blockedDates, setBlockedDates] = useState<string[]>(business?.blockedDates || []);
 
-  const monthNames = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
+  const monthNames = isBg
+    ? [
+        'Януари', 'Февруари', 'Март', 'Април', 'Май', 'Юни',
+        'Юли', 'Август', 'Септември', 'Октомври', 'Ноември', 'Декември',
+      ]
+    : [
+        'January', 'February', 'March', 'April', 'May', 'June',
+        'July', 'August', 'September', 'October', 'November', 'December',
+      ];
 
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
   const firstDayIndex = new Date(currentYear, currentMonth, 1).getDay(); // 0 is Sunday
@@ -61,7 +69,12 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
     if (business) {
       storage.updateBusiness({ ...business, blockedDates: updated });
     }
-    showToast(isBlocked ? `Date ${dateStr} is now Available` : `Blocked date ${dateStr}`, 'info');
+    showToast(
+      isBlocked
+        ? (isBg ? `Датата ${dateStr} вече е свободна` : `Date ${dateStr} is now Available`)
+        : (isBg ? `Блокирахте дата ${dateStr}` : `Blocked date ${dateStr}`),
+      'info'
+    );
   };
 
   return (
@@ -73,7 +86,9 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
             {monthNames[currentMonth]} {currentYear}
           </h4>
           <p className="text-muted small mb-0">
-            Click any open date to toggle Blocked / Available status. Confirmed bookings are highlighted.
+            {isBg
+              ? 'Кликнете върху свободна дата, за да я блокирате или освободите. Потвърдените резервации са маркирани.'
+              : 'Click any open date to toggle Blocked / Available status. Confirmed bookings are highlighted.'}
           </p>
         </div>
 
@@ -88,7 +103,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
               setCurrentMonth(5); // June 2027 (Maria's wedding)
             }}
           >
-            Target (June 2027)
+            {isBg ? 'Целева дата (Юни 2027)' : 'Target (June 2027)'}
           </button>
           <button className="btn btn-outline-secondary btn-sm rounded-circle p-2" onClick={handleNextMonth}>
             <i className="bi bi-chevron-right"></i>
@@ -100,21 +115,24 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
       <div className="d-flex flex-wrap gap-3 mb-3 p-2 bg-light rounded-3 small">
         <div className="d-flex align-items-center gap-1.5">
           <span className="rounded-circle bg-success d-inline-block" style={{ width: 10, height: 10 }}></span>
-          <span className="text-dark">Confirmed Booking</span>
+          <span className="text-dark">{isBg ? 'Потвърдена резервация' : 'Confirmed Booking'}</span>
         </div>
         <div className="d-flex align-items-center gap-1.5">
           <span className="rounded-circle bg-danger d-inline-block" style={{ width: 10, height: 10 }}></span>
-          <span className="text-dark">Blocked Date (Unavailable)</span>
+          <span className="text-dark">{isBg ? 'Блокирана дата (Недостъпна)' : 'Blocked Date (Unavailable)'}</span>
         </div>
         <div className="d-flex align-items-center gap-1.5">
           <span className="rounded-circle bg-light border border-secondary d-inline-block" style={{ width: 10, height: 10 }}></span>
-          <span className="text-muted">Available Date</span>
+          <span className="text-muted">{isBg ? 'Свободна дата' : 'Available Date'}</span>
         </div>
       </div>
 
       {/* Weekday headers */}
       <div className="row g-1 text-center fw-bold text-muted small text-uppercase mb-2">
-        {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((day) => (
+        {(isBg
+          ? ['Пон', 'Вто', 'Сря', 'Чет', 'Пет', 'Съб', 'Нед']
+          : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+        ).map((day) => (
           <div key={day} className="col">
             {day}
           </div>
@@ -157,10 +175,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
                     {day}
                   </span>
                   {bookingOnDate && (
-                    <i className="bi bi-check-circle-fill text-success fs-7" title="Confirmed Event"></i>
+                    <i className="bi bi-check-circle-fill text-success fs-7" title={isBg ? 'Потвърдено събитие' : 'Confirmed Event'}></i>
                   )}
                   {isBlocked && (
-                    <i className="bi bi-slash-circle-fill text-danger fs-7" title="Blocked by Business"></i>
+                    <i className="bi bi-slash-circle-fill text-danger fs-7" title={isBg ? 'Блокирано от изпълнителя' : 'Blocked by Business'}></i>
                   )}
                 </div>
 
@@ -175,7 +193,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
                 {isBlocked && !bookingOnDate && (
                   <div className="mt-1">
                     <span className="badge bg-danger text-white w-100 text-truncate small" style={{ fontSize: '0.65rem' }}>
-                      Blocked
+                      {isBg ? 'Заето' : 'Blocked'}
                     </span>
                   </div>
                 )}

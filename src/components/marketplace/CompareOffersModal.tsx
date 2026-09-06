@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { BusinessOffer } from '../../types';
 import { RatingStars } from '../common/RatingStars';
 import { VerifiedBadge } from '../common/VerifiedBadge';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 interface CompareOffersModalProps {
   isOpen: boolean;
@@ -17,6 +18,7 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
   offers,
   onAcceptOffer,
 }) => {
+  const { language } = useTranslation();
   if (!isOpen || offers.length === 0) return null;
 
   return (
@@ -40,13 +42,17 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
             <div className="modal-header bg-light border-bottom p-4">
               <div>
                 <span className="badge bg-primary text-white rounded-pill px-3 py-1 mb-2">
-                  Side-by-Side Comparison
+                  {language === 'bg' ? 'Сравнение на оферти' : 'Side-by-Side Comparison'}
                 </span>
                 <h4 className="modal-title fw-bold text-dark">
-                  Comparing {offers.length} Offers for {offers[0]?.requestEventTitle}
+                  {language === 'bg'
+                    ? `Сравняване на ${offers.length} оферти за "${offers[0]?.requestEventTitle}"`
+                    : `Comparing ${offers.length} Offers for ${offers[0]?.requestEventTitle}`}
                 </h4>
                 <p className="text-muted small mb-0">
-                  Analyze price, included deliverables, ratings, and response times to choose your perfect match.
+                  {language === 'bg'
+                    ? 'Сравнете цени, включени пакети, отзиви и условия за плащане, за да изберете най-добрия специалист.'
+                    : 'Analyze price, included deliverables, ratings, and response times to choose your perfect match.'}
                 </p>
               </div>
               <button
@@ -62,7 +68,9 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
                 <table className="table table-bordered align-middle mb-0" style={{ minWidth: 700 }}>
                   <thead className="table-light">
                     <tr>
-                      <th style={{ width: '22%' }} className="text-muted text-uppercase small">Criteria</th>
+                      <th style={{ width: '22%' }} className="text-muted text-uppercase small">
+                        {language === 'bg' ? 'Критерии' : 'Criteria'}
+                      </th>
                       {offers.map((offer) => (
                         <th key={offer.id} style={{ width: `${78 / offers.length}%` }} className="text-center p-3">
                           <img
@@ -84,12 +92,15 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
                     {/* Price */}
                     <tr>
                       <td className="fw-bold text-dark bg-light-subtle">
-                        <i className="bi bi-currency-euro text-success me-2"></i>Total Price
+                        <i className="bi bi-currency-euro text-success me-2"></i>
+                        {language === 'bg' ? 'Крайна цена' : 'Total Price'}
                       </td>
                       {offers.map((offer) => (
                         <td key={offer.id} className="text-center">
                           <span className="fs-4 fw-extrabold text-primary">€{offer.price}</span>
-                          <span className="d-block text-muted small">Fixed Quote</span>
+                          <span className="d-block text-muted small">
+                            {language === 'bg' ? 'Фиксирана оферта' : 'Fixed Quote'}
+                          </span>
                         </td>
                       ))}
                     </tr>
@@ -97,11 +108,12 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
                     {/* Coverage Duration */}
                     <tr>
                       <td className="fw-bold text-dark bg-light-subtle">
-                        <i className="bi bi-clock text-primary me-2"></i>Coverage Duration
+                        <i className="bi bi-clock text-primary me-2"></i>
+                        {language === 'bg' ? 'Времетраене' : 'Coverage Duration'}
                       </td>
                       {offers.map((offer) => (
                         <td key={offer.id} className="text-center fw-semibold">
-                          {offer.durationHours} Hours Coverage
+                          {language === 'bg' ? `${offer.durationHours} часа заетост` : `${offer.durationHours} Hours Coverage`}
                         </td>
                       ))}
                     </tr>
@@ -109,11 +121,12 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
                     {/* Response Time */}
                     <tr>
                       <td className="fw-bold text-dark bg-light-subtle">
-                        <i className="bi bi-lightning-charge text-warning me-2"></i>Avg. Response Time
+                        <i className="bi bi-lightning-charge text-warning me-2"></i>
+                        {language === 'bg' ? 'Ср. време за отговор' : 'Avg. Response Time'}
                       </td>
                       {offers.map((offer) => (
                         <td key={offer.id} className="text-center text-muted small">
-                          ~{offer.responseTimeMin} minutes
+                          ~{offer.responseTimeMin} {language === 'bg' ? 'минути' : 'minutes'}
                         </td>
                       ))}
                     </tr>
@@ -121,7 +134,8 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
                     {/* Included Deliverables */}
                     <tr>
                       <td className="fw-bold text-dark bg-light-subtle align-top">
-                        <i className="bi bi-check2-all text-success me-2"></i>Included Services
+                        <i className="bi bi-check2-all text-success me-2"></i>
+                        {language === 'bg' ? 'Включени услуги' : 'Included Services'}
                       </td>
                       {offers.map((offer) => (
                         <td key={offer.id} className="align-top p-3">
@@ -140,11 +154,12 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
                     {/* Extras */}
                     <tr>
                       <td className="fw-bold text-dark bg-light-subtle">
-                        <i className="bi bi-gift text-danger me-2"></i>Complimentary Extras
+                        <i className="bi bi-gift text-danger me-2"></i>
+                        {language === 'bg' ? 'Безплатни бонуси' : 'Complimentary Extras'}
                       </td>
                       {offers.map((offer) => (
                         <td key={offer.id} className="text-center small text-secondary">
-                          {offer.extras || 'None specified'}
+                          {offer.extras || (language === 'bg' ? 'Няма посочени' : 'None specified')}
                         </td>
                       ))}
                     </tr>
@@ -152,7 +167,8 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
                     {/* Payment Terms */}
                     <tr>
                       <td className="fw-bold text-dark bg-light-subtle">
-                        <i className="bi bi-credit-card text-info me-2"></i>Payment Terms
+                        <i className="bi bi-credit-card text-info me-2"></i>
+                        {language === 'bg' ? 'Условия за плащане' : 'Payment Terms'}
                       </td>
                       {offers.map((offer) => (
                         <td key={offer.id} className="text-center small text-muted">
@@ -163,12 +179,15 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
 
                     {/* Action Button */}
                     <tr className="table-light">
-                      <td className="fw-bold text-dark bg-light-subtle">Select Winner</td>
+                      <td className="fw-bold text-dark bg-light-subtle">
+                        {language === 'bg' ? 'Избор на оферта' : 'Select Winner'}
+                      </td>
                       {offers.map((offer) => (
                         <td key={offer.id} className="text-center p-3">
                           {offer.status === 'Accepted' ? (
                             <span className="badge bg-success py-2 px-3 rounded-pill">
-                              <i className="bi bi-check2 me-1"></i> Already Booked
+                              <i className="bi bi-check2 me-1"></i>
+                              {language === 'bg' ? 'Вече е резервиран' : 'Already Booked'}
                             </span>
                           ) : (
                             <button
@@ -178,7 +197,9 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
                                 onClose();
                               }}
                             >
-                              Accept & Book (€{Math.round(offer.price * 0.2)} Deposit)
+                              {language === 'bg'
+                                ? `Приеми и резервирай (€${Math.round(offer.price * 0.2)} капаро)`
+                                : `Accept & Book (€${Math.round(offer.price * 0.2)} Deposit)`}
                             </button>
                           )}
                         </td>
@@ -191,7 +212,7 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
 
             <div className="modal-footer bg-light p-3">
               <button type="button" className="btn btn-secondary rounded-pill px-4" onClick={onClose}>
-                Close Comparison
+                {language === 'bg' ? 'Затвори сравнението' : 'Close Comparison'}
               </button>
             </div>
           </motion.div>

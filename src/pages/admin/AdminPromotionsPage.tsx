@@ -3,8 +3,11 @@ import { AdminSidebar } from '../../components/admin/AdminSidebar';
 import { storage } from '../../services/storageService';
 import { PromotionItem } from '../../types';
 import { useToast } from '../../components/common/ToastContext';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 export const AdminPromotionsPage: React.FC = () => {
+  const { language } = useTranslation();
+  const isBg = language === 'bg';
   const [promotions, setPromotions] = useState<PromotionItem[]>(storage.getPromotions());
   const businesses = storage.getBusinesses();
   const { showToast } = useToast();
@@ -23,7 +26,7 @@ export const AdminPromotionsPage: React.FC = () => {
 
   const handleToggle = (id: string) => {
     storage.togglePromotion(id);
-    showToast('Promotion status updated!', 'info');
+    showToast(isBg ? 'Статусът на промоцията е обновен!' : 'Promotion status updated!', 'info');
   };
 
   const handleCreatePromo = (e: React.FormEvent) => {
@@ -42,8 +45,19 @@ export const AdminPromotionsPage: React.FC = () => {
     const next = [...promotions, newPromo];
     setPromotions(next);
     localStorage.setItem('ep_promotions', JSON.stringify(next));
-    showToast(`Promotion scheduled for ${targetBiz.name}!`, 'success');
+    showToast(
+      isBg
+        ? `Промоцията за ${targetBiz.name} е насрочена успешно!`
+        : `Promotion scheduled for ${targetBiz.name}!`,
+      'success'
+    );
     setIsAdding(false);
+  };
+
+  const getPlacementLabel = (p: string) => {
+    if (p === 'HOMEPAGE') return isBg ? 'Начална страница' : 'HOMEPAGE';
+    if (p === 'CATEGORY_TOP') return isBg ? 'Банер в категория' : 'CATEGORY_TOP';
+    return isBg ? 'Спонсорирано класиране' : 'SPONSORED';
   };
 
   return (
@@ -57,22 +71,36 @@ export const AdminPromotionsPage: React.FC = () => {
           <div className="col-lg-9 col-12">
             <div className="d-flex justify-content-between align-items-center mb-4">
               <div>
-                <h2 className="fw-extrabold text-dark mb-1">Sponsored & Featured Promotions</h2>
-                <p className="text-muted small mb-0">Schedule top spot placements and paid homepage spotlights.</p>
+                <h2 className="fw-extrabold text-dark mb-1">
+                  {isBg ? 'Спонсорирани и Промоционални Позиции' : 'Sponsored & Featured Promotions'}
+                </h2>
+                <p className="text-muted small mb-0">
+                  {isBg
+                    ? 'Насрочване на челни позиции в каталога и платени препоръки на началната страница.'
+                    : 'Schedule top spot placements and paid homepage spotlights.'}
+                </p>
               </div>
 
-              <button className="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm" onClick={() => setIsAdding(true)}>
-                <i className="bi bi-plus-lg me-1"></i> Schedule Promotion
+              <button
+                className="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm"
+                onClick={() => setIsAdding(true)}
+              >
+                <i className="bi bi-plus-lg me-1"></i>
+                {isBg ? 'Насрочи промоция' : 'Schedule Promotion'}
               </button>
             </div>
 
             {isAdding && (
               <div className="card border-0 rounded-4 shadow-sm bg-white p-4 mb-4">
-                <h5 className="fw-bold text-dark mb-3">Create Promotion Schedule</h5>
+                <h5 className="fw-bold text-dark mb-3">
+                  {isBg ? 'Създаване на промоционален график' : 'Create Promotion Schedule'}
+                </h5>
                 <form onSubmit={handleCreatePromo}>
                   <div className="row g-3">
                     <div className="col-md-6">
-                      <label className="form-label small fw-bold text-muted">Select Business</label>
+                      <label className="form-label small fw-bold text-muted">
+                        {isBg ? 'Изберете бизнес' : 'Select Business'}
+                      </label>
                       <select
                         className="form-select rounded-3"
                         value={selectedBizId}
@@ -87,20 +115,30 @@ export const AdminPromotionsPage: React.FC = () => {
                     </div>
 
                     <div className="col-md-6">
-                      <label className="form-label small fw-bold text-muted">Ad Placement Tier</label>
+                      <label className="form-label small fw-bold text-muted">
+                        {isBg ? 'Рекламна позиция' : 'Ad Placement Tier'}
+                      </label>
                       <select
                         className="form-select rounded-3"
                         value={placement}
                         onChange={(e) => setPlacement(e.target.value as any)}
                       >
-                        <option value="HOMEPAGE">Homepage Spotlight Hero</option>
-                        <option value="CATEGORY_TOP">Category Top Fixed Banner</option>
-                        <option value="SPONSORED">Sponsored Search Listing</option>
+                        <option value="HOMEPAGE">
+                          {isBg ? 'Препоръчан на начална страница (Hero)' : 'Homepage Spotlight Hero'}
+                        </option>
+                        <option value="CATEGORY_TOP">
+                          {isBg ? 'Фиксиран банер на първа позиция в категория' : 'Category Top Fixed Banner'}
+                        </option>
+                        <option value="SPONSORED">
+                          {isBg ? 'Спонсорирано класиране при търсене' : 'Sponsored Search Listing'}
+                        </option>
                       </select>
                     </div>
 
                     <div className="col-md-6">
-                      <label className="form-label small fw-bold text-muted">Start Date</label>
+                      <label className="form-label small fw-bold text-muted">
+                        {isBg ? 'Начална дата' : 'Start Date'}
+                      </label>
                       <input
                         type="date"
                         className="form-control rounded-3"
@@ -111,7 +149,9 @@ export const AdminPromotionsPage: React.FC = () => {
                     </div>
 
                     <div className="col-md-6">
-                      <label className="form-label small fw-bold text-muted">End Date</label>
+                      <label className="form-label small fw-bold text-muted">
+                        {isBg ? 'Крайна дата' : 'End Date'}
+                      </label>
                       <input
                         type="date"
                         className="form-control rounded-3"
@@ -123,11 +163,15 @@ export const AdminPromotionsPage: React.FC = () => {
                   </div>
 
                   <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-                    <button type="button" className="btn btn-light rounded-pill px-4" onClick={() => setIsAdding(false)}>
-                      Cancel
+                    <button
+                      type="button"
+                      className="btn btn-light rounded-pill px-4"
+                      onClick={() => setIsAdding(false)}
+                    >
+                      {isBg ? 'Отказ' : 'Cancel'}
                     </button>
                     <button type="submit" className="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
-                      Activate Promotion
+                      {isBg ? 'Активирай промоцията' : 'Activate Promotion'}
                     </button>
                   </div>
                 </form>
@@ -139,11 +183,11 @@ export const AdminPromotionsPage: React.FC = () => {
                 <table className="table table-hover align-middle mb-0">
                   <thead className="table-light small text-uppercase">
                     <tr>
-                      <th>Business</th>
-                      <th>Placement Slot</th>
-                      <th>Schedule Period</th>
-                      <th>Status</th>
-                      <th>Action</th>
+                      <th>{isBg ? 'Бизнес' : 'Business'}</th>
+                      <th>{isBg ? 'Рекламна позиция' : 'Placement Slot'}</th>
+                      <th>{isBg ? 'Период на кампанията' : 'Schedule Period'}</th>
+                      <th>{isBg ? 'Статус' : 'Status'}</th>
+                      <th>{isBg ? 'Действие' : 'Action'}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -152,7 +196,7 @@ export const AdminPromotionsPage: React.FC = () => {
                         <td className="fw-bold text-dark">{p.businessName}</td>
                         <td>
                           <span className="badge bg-primary rounded-pill px-2.5 py-1 small">
-                            {p.placement}
+                            {getPlacementLabel(p.placement)}
                           </span>
                         </td>
                         <td className="text-muted small">
@@ -162,7 +206,7 @@ export const AdminPromotionsPage: React.FC = () => {
                           <span className={`badge rounded-pill px-2.5 py-1 ${
                             p.active ? 'bg-success' : 'bg-secondary'
                           }`}>
-                            {p.active ? 'ACTIVE' : 'PAUSED'}
+                            {p.active ? (isBg ? 'АКТИВНА' : 'ACTIVE') : (isBg ? 'ПАУЗИРАНА' : 'PAUSED')}
                           </span>
                         </td>
                         <td>
@@ -172,7 +216,7 @@ export const AdminPromotionsPage: React.FC = () => {
                             }`}
                             onClick={() => handleToggle(p.id)}
                           >
-                            {p.active ? 'Pause Slot' : 'Resume'}
+                            {p.active ? (isBg ? 'Паузирай' : 'Pause Slot') : (isBg ? 'Възобнови' : 'Resume')}
                           </button>
                         </td>
                       </tr>

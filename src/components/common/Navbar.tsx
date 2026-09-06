@@ -1,8 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { storage } from '../../services/storageService';
-import { User, NotificationItem } from '../../types';
-import { CATEGORIES, BUSINESSES } from '../../services/mockData';
+import { User, NotificationItem, Category, Business } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
@@ -12,6 +11,8 @@ export const Navbar: React.FC = () => {
   const { t, language } = useTranslation();
   const [currentUser, setCurrentUser] = useState<User | null>(storage.getCurrentUser());
   const [notifications, setNotifications] = useState<NotificationItem[]>(storage.getNotifications());
+  const [categories, setCategories] = useState<Category[]>(() => storage.getCategories());
+  const [businesses, setBusinesses] = useState<Business[]>(() => storage.getBusinesses());
   const [openGroup, setOpenGroup] = useState<OpenGroup>(null);
   const [showNotifs, setShowNotifs] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -30,6 +31,8 @@ export const Navbar: React.FC = () => {
     return storage.subscribe(() => {
       setCurrentUser(storage.getCurrentUser());
       setNotifications(storage.getNotifications());
+      setCategories(storage.getCategories());
+      setBusinesses(storage.getBusinesses());
     });
   }, []);
 
@@ -112,13 +115,13 @@ export const Navbar: React.FC = () => {
   };
 
   // Filter categories and businesses for Spotlight
-  const filteredCategories = CATEGORIES.filter(
+  const filteredCategories = categories.filter(
     (c) =>
       c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       c.description.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const filteredBusinesses = BUSINESSES.filter(
+  const filteredBusinesses = businesses.filter(
     (b) =>
       b.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (b.categoryName && b.categoryName.toLowerCase().includes(searchQuery.toLowerCase())) ||
@@ -172,7 +175,7 @@ export const Navbar: React.FC = () => {
                           </Link>
                         </div>
                         <div className="d-flex flex-column gap-1">
-                          {CATEGORIES.slice(0, 5).map((cat) => (
+                          {categories.slice(0, 5).map((cat) => (
                             <Link
                               key={cat.id}
                               to={`/category/${cat.slug}`}
@@ -814,7 +817,7 @@ export const Navbar: React.FC = () => {
                   {t('nav.findPros')}
                 </Link>
                 <div className="row g-1 px-2 pt-1">
-                  {CATEGORIES.slice(0, 4).map((c) => (
+                  {categories.slice(0, 4).map((c) => (
                     <div className="col-6" key={c.id}>
                       <Link
                         to={`/category/${c.slug}`}

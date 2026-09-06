@@ -1,27 +1,88 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { CATEGORIES } from '../../services/mockData';
 import { storage } from '../../services/storageService';
 import { BusinessCard } from '../../components/marketplace/BusinessCard';
 import { RequestQuoteModal } from '../../components/marketplace/RequestQuoteModal';
 import { RatingStars } from '../../components/common/RatingStars';
+import { Category, Business } from '../../types';
+import { useTranslation } from '../../i18n/LanguageContext';
+
+const getCategoryDisplayName = (name: string, lang: string) => {
+  if (lang !== 'bg') return name;
+  const map: Record<string, string> = {
+    Venues: 'Локации и зали',
+    Photography: 'Фотография',
+    Videography: 'Видеозаснемане',
+    'DJs & Music': 'DJ и Музика',
+    Catering: 'Кетъринг',
+    'Decor & Flowers': 'Декорация и Цветя',
+    'Event Planning': 'Организация и Агенции',
+    'Hair & Makeup': 'Прическа и Грим',
+    'Cakes & Desserts': 'Торти и Сладкарство',
+    'Hosts & Animators': 'Водещи и Аниматори',
+    'Lighting & Effects': 'Осветление и Ефекти',
+    'Transport & Cars': 'Транспорт и Автомобили',
+    Decoration: 'Декорация и Цветя',
+  };
+  return map[name] || name;
+};
+
+const getCityDisplayName = (cityName: string, lang: string) => {
+  if (lang !== 'bg') return cityName;
+  const map: Record<string, string> = {
+    Sofia: 'София',
+    Plovdiv: 'Пловдив',
+    Varna: 'Варна',
+    Burgas: 'Бургас',
+    Ruse: 'Русе',
+    'Veliko Tarnovo': 'Велико Търново',
+  };
+  return map[cityName] || cityName;
+};
 
 export const CategoryDetailPage: React.FC = () => {
+  const { language } = useTranslation();
   const { slug } = useParams<{ slug: string }>();
-  const category = CATEGORIES.find((c) => c.slug === slug) || CATEGORIES[1]; // fallback photography
-  const businesses = storage.getBusinesses().filter(
-    (b) => b.categoryId === category.id || b.categoryName.toLowerCase().includes(category.name.toLowerCase())
-  );
+  const [categories, setCategories] = useState<Category[]>(() => storage.getCategories());
+  const [businesses, setBusinesses] = useState<Business[]>(() => storage.getBusinesses());
+
+  useEffect(() => {
+    const unsub = storage.subscribe(() => {
+      setCategories(storage.getCategories());
+      setBusinesses(storage.getBusinesses());
+    });
+    return unsub;
+  }, []);
+
+  const category = categories.find((c) => c.slug === slug) || categories[1] || categories[0];
   const reviews = storage.getReviews();
 
   const [selectedCity, setSelectedCity] = useState('');
   const [isQuoteOpen, setIsQuoteOpen] = useState(false);
 
-  const filteredBusinesses = selectedCity
+  const filteredBusinesses = (selectedCity
     ? businesses.filter((b) => b.city === selectedCity)
-    : businesses;
+    : businesses
+  ).filter(
+    (b) => !category || b.categoryId === category.id || b.categoryName.toLowerCase().includes(category.name.toLowerCase())
+  );
 
-  const categoryFAQs = [
+  const categoryNameDisplay = category ? getCategoryDisplayName(category.name, language) : '';
+
+  const categoryFAQs = language === 'bg' ? [
+    {
+      q: `Колко по-рано е препоръчително да резервирам ${categoryNameDisplay.toLowerCase()}?`,
+      a: `За натоварения летен сватбен сезон (май – септември), повечето младоженци и организатори резервират 6 до 12 месеца предварително. Ранната резервация гарантира сигурност за вашата дата.`,
+    },
+    {
+      q: `Обезпечени ли са услугите с договор и гаранция?`,
+      a: 'Всички проверени изпълнители в Eventor работят с прозрачни договори, ясни анулационни условия и верифициран фирмен профил.',
+    },
+    {
+      q: `Как се извършват плащанията?`,
+      a: 'При приемане на оферта заплащате 20% капаро през PayPal, защитено в платформата до окончателно потвърждение на условията.',
+    },
+  ] : [
     {
       q: `How far in advance should I book ${category.name.toLowerCase()}?`,
       a: `For peak summer dates (May through September), most couples book top ${category.name.toLowerCase()} 6 to 12 months in advance. Early booking guarantees availability.`,
@@ -55,10 +116,10 @@ export const CategoryDetailPage: React.FC = () => {
           <div className="max-w-2xl">
             <div className="d-flex align-items-center gap-2 mb-3">
               <Link to="/businesses" className="text-white-50 text-decoration-none small">
-                Categories
+                {language === 'bg' ? 'Категории' : 'Categories'}
               </Link>
               <span className="text-white-50">/</span>
-              <span className="text-white small fw-bold">{category.name}</span>
+              <span className="text-white small fw-bold">{categoryNameDisplay}</span>
             </div>
 
             <div className="d-flex align-items-center gap-3 mb-2">
@@ -68,7 +129,7 @@ export const CategoryDetailPage: React.FC = () => {
               >
                 <i className={`bi ${category.icon} fs-4`}></i>
               </div>
-              <h1 className="display-4 fw-extrabold text-white mb-0">{category.name}</h1>
+              <h1 className="display-4 fw-extrabold text-white mb-0">{categoryNameDisplay}</h1>
             </div>
 
             <p className="lead text-white-75 mb-4" style={{ maxWidth: 620 }}>
@@ -81,7 +142,11 @@ export const CategoryDetailPage: React.FC = () => {
                 onClick={() => setIsQuoteOpen(true)}
               >
                 <i className="bi bi-send-fill"></i>
-                <span>Request Quotes in {category.name}</span>
+                <span>
+                  {language === 'bg'
+                    ? `Запитване за оферта в ${categoryNameDisplay}`
+                    : `Request Quotes in ${category.name}`}
+                </span>
               </button>
 
               <select
@@ -90,11 +155,11 @@ export const CategoryDetailPage: React.FC = () => {
                 value={selectedCity}
                 onChange={(e) => setSelectedCity(e.target.value)}
               >
-                <option value="">All Locations</option>
-                <option value="Sofia">Sofia</option>
-                <option value="Plovdiv">Plovdiv</option>
-                <option value="Varna">Varna</option>
-                <option value="Burgas">Burgas</option>
+                <option value="">{language === 'bg' ? 'Всички градове' : 'All Locations'}</option>
+                <option value="Sofia">{language === 'bg' ? 'София' : 'Sofia'}</option>
+                <option value="Plovdiv">{language === 'bg' ? 'Пловдив' : 'Plovdiv'}</option>
+                <option value="Varna">{language === 'bg' ? 'Варна' : 'Varna'}</option>
+                <option value="Burgas">{language === 'bg' ? 'Бургас' : 'Burgas'}</option>
               </select>
             </div>
           </div>
@@ -107,10 +172,13 @@ export const CategoryDetailPage: React.FC = () => {
           <div className="d-flex justify-content-between align-items-center mb-4">
             <div>
               <h3 className="fw-extrabold text-dark mb-1">
-                Top Rated {category.name} {selectedCity && `in ${selectedCity}`}
+                {language === 'bg' ? 'Най-високо оценени в' : 'Top Rated'} {categoryNameDisplay}{' '}
+                {selectedCity && `${language === 'bg' ? 'в' : 'in'} ${getCityDisplayName(selectedCity, language)}`}
               </h3>
               <p className="text-muted small mb-0">
-                {filteredBusinesses.length} verified businesses available for bookings
+                {language === 'bg'
+                  ? `${filteredBusinesses.length} проверени изпълнители с възможност за резервация`
+                  : `${filteredBusinesses.length} verified businesses available for bookings`}
               </p>
             </div>
           </div>
@@ -119,10 +187,16 @@ export const CategoryDetailPage: React.FC = () => {
             {filteredBusinesses.length === 0 ? (
               <div className="col-12 text-center py-5 bg-white rounded-4 border">
                 <i className="bi bi-geo-alt-fill text-muted fs-1 mb-2 d-block"></i>
-                <h5>No providers found for this specific city</h5>
-                <p className="text-muted small">Try switching back to "All Locations" or submit a custom request.</p>
+                <h5>
+                  {language === 'bg' ? 'Няма намерени изпълнители за този град' : 'No providers found for this specific city'}
+                </h5>
+                <p className="text-muted small">
+                  {language === 'bg'
+                    ? 'Опитайте да превключите към "Всички градове" или изпратете отворено запитване.'
+                    : 'Try switching back to "All Locations" or submit a custom request.'}
+                </p>
                 <button className="btn btn-primary rounded-pill px-4" onClick={() => setSelectedCity('')}>
-                  View All Locations
+                  {language === 'bg' ? 'Виж всички градове' : 'View All Locations'}
                 </button>
               </div>
             ) : (
@@ -136,7 +210,9 @@ export const CategoryDetailPage: React.FC = () => {
 
           {/* Verified Customer Reviews */}
           <div className="bg-white rounded-4 p-4 p-md-5 border border-light shadow-sm mb-5">
-            <h4 className="fw-extrabold text-dark mb-4">Recent Verified Customer Reviews</h4>
+            <h4 className="fw-extrabold text-dark mb-4">
+              {language === 'bg' ? 'Скорошни проверени клиентски отзиви' : 'Recent Verified Customer Reviews'}
+            </h4>
             <div className="row g-4">
               {reviews.slice(0, 2).map((rev) => (
                 <div className="col-md-6 col-12" key={rev.id}>
@@ -162,7 +238,9 @@ export const CategoryDetailPage: React.FC = () => {
 
                     {rev.businessReply && (
                       <div className="p-2.5 rounded-2 bg-white border border-light-subtle small">
-                        <span className="fw-bold text-primary d-block small">Business Response:</span>
+                        <span className="fw-bold text-primary d-block small">
+                          {language === 'bg' ? 'Отговор от изпълнителя:' : 'Business Response:'}
+                        </span>
                         <span className="text-muted" style={{ fontSize: '0.8rem' }}>{rev.businessReply.comment}</span>
                       </div>
                     )}
@@ -174,7 +252,11 @@ export const CategoryDetailPage: React.FC = () => {
 
           {/* FAQs */}
           <div className="bg-white rounded-4 p-4 p-md-5 border border-light shadow-sm">
-            <h4 className="fw-extrabold text-dark mb-4">Frequently Asked Questions about {category.name}</h4>
+            <h4 className="fw-extrabold text-dark mb-4">
+              {language === 'bg'
+                ? `Често задавани въпроси за ${categoryNameDisplay}`
+                : `Frequently Asked Questions about ${category.name}`}
+            </h4>
             <div className="accordion accordion-flush" id="categoryFaqAccordion">
               {categoryFAQs.map((faq, index) => (
                 <div className="accordion-item" key={index}>

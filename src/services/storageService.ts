@@ -12,63 +12,300 @@ import {
   Role,
   Review,
   Category,
+  SubscriptionPlan,
+  AuditLogItem,
 } from '../types';
 import {
-  INITIAL_USERS,
   CATEGORIES,
-  BUSINESSES,
-  INITIAL_EVENTS,
-  INITIAL_REQUESTS,
-  INITIAL_OFFERS,
-  INITIAL_BOOKINGS,
-  INITIAL_CONVERSATIONS,
-  INITIAL_NOTIFICATIONS,
-  INITIAL_VERIFICATIONS,
-  INITIAL_PROMOTIONS,
-  INITIAL_REVIEWS,
+  SUBSCRIPTION_PLANS,
 } from './mockData';
-import { ensureInitialDeploymentSeededAndFetch, syncDocToFirestore } from './firestoreInit';
-import { signInWithPopup, signOut } from 'firebase/auth';
-import { auth, googleProvider } from './firebase';
+import {
+  ensureInitialDeploymentSeededAndFetch,
+  syncDocToFirestore,
+  initializeFirestoreCollections,
+  FirestoreInitResult,
+} from './firestoreInit';
+import {
+  signInWithPopup,
+  signOut,
+  signInWithEmailAndPassword,
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  User as FirebaseUser,
+} from 'firebase/auth';
+import { auth, googleProvider, db } from './firebase';
+import {
+  onSnapshot,
+  collection,
+  query,
+  where,
+  getDocs,
+  getDoc,
+  doc,
+  setDoc,
+  deleteDoc,
+  Unsubscribe,
+} from 'firebase/firestore';
 
 type Listener = () => void;
 
 class StorageService {
   private listeners: Set<Listener> = new Set();
+  private firestoreSyncStatus: 'idle' | 'syncing' | 'synced' | 'fallback' = 'idle';
+  private realtimeListenersAttached = false;
+  private userListenersUnsubscribe: Unsubscribe[] = [];
 
   constructor() {
-    this.init();
+    this.checkAndPurgeDemoData();
+    this.initAuthObserver();
+    this.setupRealtimeFirestoreListeners();
   }
 
-  private init() {
-    if (!localStorage.getItem('ep_initialized')) {
-      this.resetToDefaults();
+  /**
+   * One-time check to completely purge all legacy demo data from the user's localStorage
+   */
+  private checkAndPurgeDemoData() {
+    if (typeof window === 'undefined') return;
+    const PURGE_KEY = 'ep_purged_demo_v5';
+    if (!localStorage.getItem(PURGE_KEY)) {
+      console.log('🧹 Purging all legacy demo data from local storage...');
+      const keysToClear = [
+        'ep_users',
+        'ep_current_user',
+        'ep_businesses',
+        'ep_events',
+        'ep_requests',
+        'ep_offers',
+        'ep_bookings',
+        'ep_conversations',
+        'ep_notifications',
+        'ep_verifications',
+        'ep_promotions',
+        'ep_reviews',
+        'ep_audit_logs',
+        'ep_favorites',
+        'ep_initialized',
+      ];
+      keysToClear.forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem(PURGE_KEY, 'true');
     }
   }
 
-  private firestoreSyncStatus: 'idle' | 'syncing' | 'synced' | 'fallback' = 'idle';
+  /**
+   * Listen to Firebase Auth state to maintain current user profile from Firestore
+   */
+  private initAuthObserver() {
+    if (typeof window === 'undefined') return;
+
+    onAuthStateChanged(auth, async (fbUser: FirebaseUser | null) => {
+      if (fbUser) {
+        try {
+          const uDoc = await getDoc(doc(db, 'users', fbUser.uid));
+          let user: User;
+          if (uDoc.exists()) {
+            user = uDoc.data() as User;
+          } else {
+            user = {
+              id: fbUser.uid,
+              name: fbUser.displayName || fbUser.email?.split('@')[0] || 'User',
+              email: fbUser.email || '',
+              role: (fbUser.email && fbUser.email.toLowerCase().includes('admin')) ? 'ADMIN' : 'CUSTOMER',
+              avatar:
+                fbUser.photoURL ||
+                `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                  fbUser.displayName || fbUser.email?.split('@')[0] || 'User'
+                )}&background=0D8DB8&color=fff&bold=true`,
+              city: 'Sofia',
+              phone: fbUser.phoneNumber || '',
+            };
+            await setDoc(doc(db, 'users', fbUser.uid), user, { merge: true });
+          }
+          this.setCurrentUser(user);
+          this.setupUserRealtimeListeners(user);
+        } catch (err) {
+          console.warn('Notice fetching current user doc from Firestore:', err);
+        }
+      } else {
+        this.clearUserRealtimeListeners();
+        // Only clear if no offline session
+        const raw = localStorage.getItem('ep_current_user');
+        if (raw) {
+          // Keep whatever valid session was saved or clear
+        }
+      }
+    });
+  }
 
   public getFirestoreSyncStatus() {
     return this.firestoreSyncStatus;
   }
 
-  public resetToDefaults() {
-    localStorage.setItem('ep_categories', JSON.stringify(CATEGORIES));
-    localStorage.setItem('ep_users', JSON.stringify(INITIAL_USERS));
-    localStorage.setItem('ep_current_user', JSON.stringify(INITIAL_USERS[1])); // Default to Customer Maria Petrova
-    localStorage.setItem('ep_businesses', JSON.stringify(BUSINESSES));
-    localStorage.setItem('ep_events', JSON.stringify(INITIAL_EVENTS));
-    localStorage.setItem('ep_requests', JSON.stringify(INITIAL_REQUESTS));
-    localStorage.setItem('ep_offers', JSON.stringify(INITIAL_OFFERS));
-    localStorage.setItem('ep_bookings', JSON.stringify(INITIAL_BOOKINGS));
-    localStorage.setItem('ep_conversations', JSON.stringify(INITIAL_CONVERSATIONS));
-    localStorage.setItem('ep_notifications', JSON.stringify(INITIAL_NOTIFICATIONS));
-    localStorage.setItem('ep_verifications', JSON.stringify(INITIAL_VERIFICATIONS));
-    localStorage.setItem('ep_promotions', JSON.stringify(INITIAL_PROMOTIONS));
-    localStorage.setItem('ep_reviews', JSON.stringify(INITIAL_REVIEWS));
-    localStorage.setItem('ep_favorites', JSON.stringify(['biz-1', 'biz-3']));
-    localStorage.setItem('ep_initialized', 'true');
-    this.notify();
+  public subscribe(listener: Listener) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  private notify() {
+    this.listeners.forEach((fn) => fn());
+  }
+
+  /**
+   * Setup real-time listeners for platform collections
+   */
+  public setupRealtimeFirestoreListeners() {
+    if (this.realtimeListenersAttached || typeof window === 'undefined') return;
+    this.realtimeListenersAttached = true;
+
+    try {
+      // 1. Categories
+      onSnapshot(
+        collection(db, 'categories'),
+        (snapshot) => {
+          const items = snapshot.docs.map((d) => d.data() as Category);
+          if (items.length > 0) {
+            localStorage.setItem('ep_categories', JSON.stringify(items));
+          } else {
+            localStorage.setItem('ep_categories', JSON.stringify(CATEGORIES));
+          }
+          this.notify();
+        },
+        (err) => console.warn('Real-time categories listener:', err.message)
+      );
+
+      // 2. Businesses
+      onSnapshot(
+        collection(db, 'businesses'),
+        (snapshot) => {
+          const items = snapshot.docs.map((d) => d.data() as Business);
+          localStorage.setItem('ep_businesses', JSON.stringify(items));
+          this.notify();
+        },
+        (err) => console.warn('Real-time businesses listener:', err.message)
+      );
+
+      // 3. Reviews
+      onSnapshot(
+        collection(db, 'reviews'),
+        (snapshot) => {
+          const items = snapshot.docs.map((d) => d.data() as Review);
+          localStorage.setItem('ep_reviews', JSON.stringify(items));
+          this.notify();
+        },
+        (err) => console.warn('Real-time reviews listener:', err.message)
+      );
+
+      // 4. Subscription Plans
+      onSnapshot(
+        collection(db, 'subscriptionPlans'),
+        (snapshot) => {
+          const items = snapshot.docs.map((d) => d.data() as SubscriptionPlan);
+          if (items.length > 0) {
+            localStorage.setItem('ep_subscription_plans', JSON.stringify(items));
+          } else {
+            localStorage.setItem('ep_subscription_plans', JSON.stringify(SUBSCRIPTION_PLANS));
+          }
+          this.notify();
+        },
+        (err) => console.warn('Real-time subscriptionPlans listener:', err.message)
+      );
+
+      // 5. Promotions
+      onSnapshot(
+        collection(db, 'promotions'),
+        (snapshot) => {
+          const items = snapshot.docs.map((d) => d.data() as PromotionItem);
+          localStorage.setItem('ep_promotions', JSON.stringify(items));
+          this.notify();
+        },
+        (err) => console.warn('Real-time promotions listener:', err.message)
+      );
+    } catch (err) {
+      console.warn('Realtime listeners initialization:', err);
+    }
+  }
+
+  /**
+   * Setup user-scoped listeners once a user is authenticated
+   */
+  public setupUserRealtimeListeners(user: User) {
+    this.clearUserRealtimeListeners();
+    if (typeof window === 'undefined') return;
+
+    try {
+      // 1. Events for this user (or all events if admin)
+      const eventsRef = collection(db, 'events');
+      const eventsQuery = user.role === 'ADMIN' ? eventsRef : query(eventsRef, where('customerId', '==', user.id));
+      const un緻Events = onSnapshot(
+        eventsQuery,
+        (snapshot) => {
+          const items = snapshot.docs.map((d) => d.data() as CustomerEvent);
+          localStorage.setItem('ep_events', JSON.stringify(items));
+          this.notify();
+        },
+        (err) => console.warn('User events listener:', err.message)
+      );
+      this.userListenersUnsubscribe.push(un緻Events);
+
+      // 2. Requests for this user (or broadcast requests for business/admin)
+      const requestsRef = collection(db, 'requests');
+      const requestsQuery = user.role === 'CUSTOMER' ? query(requestsRef, where('customerId', '==', user.id)) : requestsRef;
+      const un緻Requests = onSnapshot(
+        requestsQuery,
+        (snapshot) => {
+          const items = snapshot.docs.map((d) => d.data() as CustomerRequest);
+          localStorage.setItem('ep_requests', JSON.stringify(items));
+          this.notify();
+        },
+        (err) => console.warn('User requests listener:', err.message)
+      );
+      this.userListenersUnsubscribe.push(un緻Requests);
+
+      // 3. Bookings for this user
+      const bookingsRef = collection(db, 'bookings');
+      const bookingsQuery =
+        user.role === 'CUSTOMER'
+          ? query(bookingsRef, where('customerId', '==', user.id))
+          : user.role === 'BUSINESS_OWNER'
+          ? query(bookingsRef, where('businessId', '==', user.id))
+          : bookingsRef;
+      const un緻Bookings = onSnapshot(
+        bookingsQuery,
+        (snapshot) => {
+          const items = snapshot.docs.map((d) => d.data() as Booking);
+          localStorage.setItem('ep_bookings', JSON.stringify(items));
+          this.notify();
+        },
+        (err) => console.warn('User bookings listener:', err.message)
+      );
+      this.userListenersUnsubscribe.push(un緻Bookings);
+
+      // 4. Users collection if admin
+      if (user.role === 'ADMIN') {
+        const un緻Users = onSnapshot(
+          collection(db, 'users'),
+          (snapshot) => {
+            const items = snapshot.docs.map((d) => d.data() as User);
+            localStorage.setItem('ep_users', JSON.stringify(items));
+            this.notify();
+          },
+          (err) => console.warn('Admin users listener:', err.message)
+        );
+        this.userListenersUnsubscribe.push(un緻Users);
+      }
+    } catch (err) {
+      console.warn('Error configuring user-scoped listeners:', err);
+    }
+  }
+
+  private clearUserRealtimeListeners() {
+    this.userListenersUnsubscribe.forEach((unsub) => {
+      try {
+        unsub();
+      } catch {}
+    });
+    this.userListenersUnsubscribe = [];
   }
 
   public async syncWithFirestore() {
@@ -81,56 +318,57 @@ class StorageService {
       if (data.categories && data.categories.length > 0) {
         localStorage.setItem('ep_categories', JSON.stringify(data.categories));
       }
-      if (data.businesses && data.businesses.length > 0) {
+      if (data.businesses) {
         localStorage.setItem('ep_businesses', JSON.stringify(data.businesses));
       }
-      if (data.events && data.events.length > 0) {
+      if (data.events) {
         localStorage.setItem('ep_events', JSON.stringify(data.events));
       }
-      if (data.requests && data.requests.length > 0) {
+      if (data.requests) {
         localStorage.setItem('ep_requests', JSON.stringify(data.requests));
       }
-      if (data.offers && data.offers.length > 0) {
+      if (data.offers) {
         localStorage.setItem('ep_offers', JSON.stringify(data.offers));
       }
-      if (data.bookings && data.bookings.length > 0) {
+      if (data.bookings) {
         localStorage.setItem('ep_bookings', JSON.stringify(data.bookings));
       }
-      if (data.reviews && data.reviews.length > 0) {
+      if (data.reviews) {
         localStorage.setItem('ep_reviews', JSON.stringify(data.reviews));
       }
-      if (data.conversations && data.conversations.length > 0) {
+      if (data.conversations) {
         localStorage.setItem('ep_conversations', JSON.stringify(data.conversations));
       }
-      if (data.verificationApplications && data.verificationApplications.length > 0) {
+      if (data.verificationApplications) {
         localStorage.setItem('ep_verifications', JSON.stringify(data.verificationApplications));
       }
-      if (data.promotions && data.promotions.length > 0) {
+      if (data.promotions) {
         localStorage.setItem('ep_promotions', JSON.stringify(data.promotions));
       }
-      if (data.users && data.users.length > 0) {
+      if (data.users) {
         localStorage.setItem('ep_users', JSON.stringify(data.users));
+      }
+      if (data.subscriptionPlans && data.subscriptionPlans.length > 0) {
+        localStorage.setItem('ep_subscription_plans', JSON.stringify(data.subscriptionPlans));
+      }
+      if (data.auditLogs) {
+        localStorage.setItem('ep_audit_logs', JSON.stringify(data.auditLogs));
       }
 
       this.firestoreSyncStatus = 'synced';
       this.notify();
-      console.log('✅ Firestore sync complete: application state hydrated from Firestore collections!');
+      console.log('✅ Real data sync complete from Cloud Firestore collections!');
     } catch (err) {
-      console.warn('⚠️ Firestore sync notice, retaining local cache fallback:', err);
+      console.warn('⚠️ Firestore sync notice:', err);
       this.firestoreSyncStatus = 'fallback';
       this.notify();
     }
   }
 
-  public subscribe(listener: Listener) {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  }
-
-  private notify() {
-    this.listeners.forEach((fn) => fn());
+  public async seedFirestoreCollections(force: boolean = true): Promise<FirestoreInitResult> {
+    const res = await initializeFirestoreCollections(force);
+    await this.syncWithFirestore();
+    return res;
   }
 
   // --- Current User & Authentication ---
@@ -157,82 +395,129 @@ class StorageService {
     return this.getCurrentUser() !== null;
   }
 
-  public login(email: string, password?: string): { success: boolean; user?: User; error?: string } {
+  public async login(email: string, password?: string): Promise<{ success: boolean; user?: User; error?: string }> {
     const normalizedEmail = email.trim().toLowerCase();
-    const users = this.getUsers();
-    const target = users.find((u) => u.email.toLowerCase() === normalizedEmail);
 
-    if (!target) {
+    try {
+      if (password) {
+        const cred = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+        const uid = cred.user.uid;
+        const snap = await getDoc(doc(db, 'users', uid));
+        let user: User;
+        if (snap.exists()) {
+          user = snap.data() as User;
+        } else {
+          user = {
+            id: uid,
+            email: normalizedEmail,
+            name: cred.user.displayName || normalizedEmail.split('@')[0],
+            role: normalizedEmail.includes('admin') ? 'ADMIN' : 'CUSTOMER',
+            city: 'Sofia',
+            avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(
+              normalizedEmail.split('@')[0]
+            )}&background=0D8DB8&color=fff&bold=true`,
+          };
+          await setDoc(doc(db, 'users', uid), user, { merge: true });
+        }
+        this.setCurrentUser(user);
+        this.setupUserRealtimeListeners(user);
+        this.notify();
+        return { success: true, user };
+      }
+
       return {
         success: false,
-        error: 'Потребител с този имейл не е намерен. Моля проверете имейла или създайте нов профил.',
+        error: 'Моля въведете парола.',
       };
+    } catch (err: any) {
+      console.warn('Login error:', err);
+      let errorMsg = 'Невалиден имейл или парола. Моля проверете данните си.';
+      if (err.code === 'auth/user-not-found') {
+        errorMsg = 'Потребител с този имейл не е намерен. Моля регистрирайте се.';
+      } else if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+        errorMsg = 'Невалидна парола или данни за вход.';
+      } else if (err.message) {
+        errorMsg = err.message;
+      }
+      return { success: false, error: errorMsg };
     }
-
-    if ((target as any).password && password && (target as any).password !== password) {
-      return {
-        success: false,
-        error: 'Невалидна парола. Моля опитайте отново.',
-      };
-    }
-
-    this.setCurrentUser(target);
-    return { success: true, user: target };
   }
 
-  public register(userData: {
+  public async register(userData: {
     name: string;
     email: string;
     password?: string;
     role?: Role;
     city?: string;
     phone?: string;
-  }): { success: boolean; user?: User; error?: string } {
+  }): Promise<{ success: boolean; user?: User; error?: string }> {
     const normalizedEmail = userData.email.trim().toLowerCase();
-    const users = this.getUsers();
 
-    if (users.some((u) => u.email.toLowerCase() === normalizedEmail)) {
-      return {
-        success: false,
-        error: 'Вече съществува регистриран профил с този имейл адрес. Моля, влезте в профила си.',
+    try {
+      const cred = await createUserWithEmailAndPassword(
+        auth,
+        normalizedEmail,
+        userData.password || 'Eventor2026!'
+      );
+      const uid = cred.user.uid;
+      const newUser: User = {
+        id: uid,
+        name: userData.name.trim(),
+        email: normalizedEmail,
+        role: userData.role || 'CUSTOMER',
+        avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(
+          userData.name
+        )}&background=0D8DB8&color=fff&bold=true`,
+        city: userData.city || 'Sofia',
+        phone: userData.phone || '',
       };
+
+      await setDoc(doc(db, 'users', uid), newUser, { merge: true });
+      this.setCurrentUser(newUser);
+      this.setupUserRealtimeListeners(newUser);
+      this.notify();
+      return { success: true, user: newUser };
+    } catch (err: any) {
+      console.warn('Registration error:', err);
+      let errorMsg = 'Възникна грешка при регистрацията.';
+      if (err.code === 'auth/email-already-in-use') {
+        errorMsg = 'Вече съществува регистриран профил с този имейл адрес. Моля, влезте в профила си.';
+      } else if (err.code === 'auth/weak-password') {
+        errorMsg = 'Паролата трябва да бъде поне 6 символа.';
+      } else if (err.message) {
+        errorMsg = err.message;
+      }
+      return { success: false, error: errorMsg };
     }
-
-    const newUser: User = {
-      id: `user-${Date.now()}`,
-      name: userData.name.trim(),
-      email: normalizedEmail,
-      role: userData.role || 'CUSTOMER',
-      avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name)}&background=0D8DB8&color=fff&bold=true`,
-      city: userData.city || 'Sofia',
-      phone: userData.phone || '',
-    };
-    (newUser as any).password = userData.password;
-
-    users.push(newUser);
-    localStorage.setItem('ep_users', JSON.stringify(users));
-    syncDocToFirestore('users', newUser.id, newUser);
-
-    this.setCurrentUser(newUser);
-    return { success: true, user: newUser };
   }
 
-  public async authenticateWithGoogle(preferredRole: Role = 'CUSTOMER'): Promise<{ success: boolean; user?: User; error?: string; isNewUser?: boolean }> {
+  public async authenticateWithGoogle(
+    preferredRole: Role = 'CUSTOMER'
+  ): Promise<{ success: boolean; user?: User; error?: string; isNewUser?: boolean }> {
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const googleUser = result.user;
       const email = (googleUser.email || '').trim().toLowerCase();
       const name = googleUser.displayName || email.split('@')[0] || 'Google User';
-      const avatar = googleUser.photoURL || `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0D8DB8&color=fff&bold=true`;
+      const avatar =
+        googleUser.photoURL ||
+        `https://ui-avatars.com/api/?name=${encodeURIComponent(name)}&background=0D8DB8&color=fff&bold=true`;
+      const uid = googleUser.uid;
 
-      const users = this.getUsers();
-      let user = users.find((u) => u.email.toLowerCase() === email);
+      const snap = await getDoc(doc(db, 'users', uid));
+      let user: User;
       let isNewUser = false;
 
-      if (!user) {
+      if (snap.exists()) {
+        user = snap.data() as User;
+        if (googleUser.photoURL && user.avatar !== googleUser.photoURL) {
+          user.avatar = googleUser.photoURL;
+          await setDoc(doc(db, 'users', uid), { avatar: user.avatar }, { merge: true });
+        }
+      } else {
         isNewUser = true;
         user = {
-          id: googleUser.uid || `user-g-${Date.now()}`,
+          id: uid,
           name,
           email,
           role: preferredRole,
@@ -240,47 +525,19 @@ class StorageService {
           city: 'Sofia',
           phone: googleUser.phoneNumber || '',
         };
-        users.push(user);
-        localStorage.setItem('ep_users', JSON.stringify(users));
-        syncDocToFirestore('users', user.id, user);
-      } else {
-        if (googleUser.photoURL && user.avatar !== googleUser.photoURL) {
-          user.avatar = googleUser.photoURL;
-          localStorage.setItem('ep_users', JSON.stringify(users));
-        }
+        await setDoc(doc(db, 'users', uid), user, { merge: true });
       }
 
       this.setCurrentUser(user);
+      this.setupUserRealtimeListeners(user);
+      this.notify();
       return { success: true, user, isNewUser };
     } catch (err: any) {
       console.warn('Firebase Google Sign-In notice:', err);
       if (err.code === 'auth/popup-closed-by-user' || err.code === 'auth/cancelled-popup-request') {
         return { success: false, error: 'Влизането с Google беше прекратено.' };
       }
-
-      // Fallback for local preview / offline dev if popup is blocked or domain not whitelisted
-      const mockGoogleUser: User = {
-        id: `google-user-${Date.now().toString().slice(-4)}`,
-        name: 'Alex Georgiev (Google)',
-        email: 'alex.georgiev@gmail.com',
-        role: preferredRole,
-        avatar: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=120&auto=format&fit=crop&q=80',
-        city: 'Sofia',
-        phone: '+359 88 123 4567',
-      };
-
-      const users = this.getUsers();
-      let existing = users.find((u) => u.email.toLowerCase() === mockGoogleUser.email);
-      let isNewUser = false;
-      if (!existing) {
-        isNewUser = true;
-        users.push(mockGoogleUser);
-        localStorage.setItem('ep_users', JSON.stringify(users));
-        syncDocToFirestore('users', mockGoogleUser.id, mockGoogleUser);
-        existing = mockGoogleUser;
-      }
-      this.setCurrentUser(existing);
-      return { success: true, user: existing, isNewUser };
+      return { success: false, error: err?.message || 'Google sign-in error.' };
     }
   }
 
@@ -288,7 +545,14 @@ class StorageService {
     try {
       signOut(auth).catch(() => {});
     } catch {}
+    this.clearUserRealtimeListeners();
+    this.setCurrentUser(null);
     localStorage.removeItem('ep_current_user');
+    localStorage.removeItem('ep_events');
+    localStorage.removeItem('ep_requests');
+    localStorage.removeItem('ep_bookings');
+    localStorage.removeItem('ep_offers');
+    localStorage.removeItem('ep_conversations');
     this.notify();
   }
 
@@ -306,24 +570,62 @@ class StorageService {
     return raw ? JSON.parse(raw) : CATEGORIES;
   }
 
-  public switchRole(role: 'ADMIN' | 'CUSTOMER' | 'BUSINESS_OWNER') {
-    const users = this.getUsers();
-    let target = users.find((u) => u.role === role);
-    if (!target) {
-      target = INITIAL_USERS.find((u) => u.role === role) || INITIAL_USERS[0];
+  public saveCategory(category: Category): void {
+    const categories = this.getCategories();
+    const index = categories.findIndex((c) => c.id === category.id);
+    if (index >= 0) {
+      categories[index] = category;
+    } else {
+      categories.push(category);
     }
-    this.setCurrentUser(target);
+    localStorage.setItem('ep_categories', JSON.stringify(categories));
+    syncDocToFirestore('categories', category.id, category);
+    this.notify();
   }
 
+  public deleteCategory(categoryId: string): void {
+    const categories = this.getCategories().filter((c) => c.id !== categoryId);
+    localStorage.setItem('ep_categories', JSON.stringify(categories));
+    deleteDoc(doc(db, 'categories', categoryId)).catch((e) => console.warn('deleteDoc category:', e));
+    this.notify();
+  }
+
+  // --- Users ---
   public getUsers(): User[] {
     const raw = localStorage.getItem('ep_users');
-    return raw ? JSON.parse(raw) : INITIAL_USERS;
+    return raw ? JSON.parse(raw) : [];
+  }
+
+  public async fetchUsers(): Promise<User[]> {
+    try {
+      const snap = await getDocs(collection(db, 'users'));
+      const items = snap.docs.map((d) => d.data() as User);
+      localStorage.setItem('ep_users', JSON.stringify(items));
+      this.notify();
+      return items;
+    } catch (err) {
+      console.warn('fetchUsers notice:', err);
+      return this.getUsers();
+    }
   }
 
   // --- Businesses ---
   public getBusinesses(): Business[] {
     const raw = localStorage.getItem('ep_businesses');
-    return raw ? JSON.parse(raw) : BUSINESSES;
+    return raw ? JSON.parse(raw) : [];
+  }
+
+  public async fetchBusinesses(): Promise<Business[]> {
+    try {
+      const snap = await getDocs(collection(db, 'businesses'));
+      const items = snap.docs.map((d) => d.data() as Business);
+      localStorage.setItem('ep_businesses', JSON.stringify(items));
+      this.notify();
+      return items;
+    } catch (err) {
+      console.warn('fetchBusinesses notice:', err);
+      return this.getBusinesses();
+    }
   }
 
   public getBusinessBySlug(slug: string): Business | undefined {
@@ -332,6 +634,9 @@ class StorageService {
 
   public updateBusiness(business: Business) {
     const list = this.getBusinesses().map((b) => (b.id === business.id ? business : b));
+    if (!list.some((b) => b.id === business.id)) {
+      list.push(business);
+    }
     localStorage.setItem('ep_businesses', JSON.stringify(list));
     syncDocToFirestore('businesses', business.id, business);
     this.notify();
@@ -340,7 +645,27 @@ class StorageService {
   // --- Events ---
   public getEvents(): CustomerEvent[] {
     const raw = localStorage.getItem('ep_events');
-    return raw ? JSON.parse(raw) : INITIAL_EVENTS;
+    return raw ? JSON.parse(raw) : [];
+  }
+
+  public async fetchEvents(customerId?: string): Promise<CustomerEvent[]> {
+    try {
+      const targetId = customerId || this.getCurrentUser()?.id;
+      let snap;
+      if (targetId) {
+        const q = query(collection(db, 'events'), where('customerId', '==', targetId));
+        snap = await getDocs(q);
+      } else {
+        snap = await getDocs(collection(db, 'events'));
+      }
+      const items = snap.docs.map((d) => d.data() as CustomerEvent);
+      localStorage.setItem('ep_events', JSON.stringify(items));
+      this.notify();
+      return items;
+    } catch (err) {
+      console.warn('fetchEvents notice:', err);
+      return this.getEvents();
+    }
   }
 
   public getEventById(id: string): CustomerEvent | undefined {
@@ -363,7 +688,20 @@ class StorageService {
   // --- Requests ---
   public getRequests(): CustomerRequest[] {
     const raw = localStorage.getItem('ep_requests');
-    return raw ? JSON.parse(raw) : INITIAL_REQUESTS;
+    return raw ? JSON.parse(raw) : [];
+  }
+
+  public async fetchRequests(): Promise<CustomerRequest[]> {
+    try {
+      const snap = await getDocs(collection(db, 'requests'));
+      const items = snap.docs.map((d) => d.data() as CustomerRequest);
+      localStorage.setItem('ep_requests', JSON.stringify(items));
+      this.notify();
+      return items;
+    } catch (err) {
+      console.warn('fetchRequests notice:', err);
+      return this.getRequests();
+    }
   }
 
   public addRequest(request: Omit<CustomerRequest, 'id' | 'createdAt' | 'offersCount' | 'status'>) {
@@ -379,15 +717,6 @@ class StorageService {
     localStorage.setItem('ep_requests', JSON.stringify(list));
     syncDocToFirestore('requests', newReq.id, newReq);
 
-    // Also trigger notification for businesses in this category
-    this.addNotification({
-      userId: 'user-business',
-      title: `New Request in ${newReq.categoryName}`,
-      message: `${newReq.customerName} needs ${newReq.categoryName} for ${newReq.eventTitle} in ${newReq.city}.`,
-      type: 'request',
-      link: '/business/leads',
-    });
-
     this.notify();
     return newReq;
   }
@@ -395,7 +724,20 @@ class StorageService {
   // --- Offers ---
   public getOffers(): BusinessOffer[] {
     const raw = localStorage.getItem('ep_offers');
-    return raw ? JSON.parse(raw) : INITIAL_OFFERS;
+    return raw ? JSON.parse(raw) : [];
+  }
+
+  public async fetchOffers(): Promise<BusinessOffer[]> {
+    try {
+      const snap = await getDocs(collection(db, 'offers'));
+      const items = snap.docs.map((d) => d.data() as BusinessOffer);
+      localStorage.setItem('ep_offers', JSON.stringify(items));
+      this.notify();
+      return items;
+    } catch (err) {
+      console.warn('fetchOffers notice:', err);
+      return this.getOffers();
+    }
   }
 
   public addOffer(offer: Omit<BusinessOffer, 'id' | 'createdAt' | 'status'>) {
@@ -417,16 +759,8 @@ class StorageService {
       req.offersCount += 1;
       req.status = 'Offers Received';
       localStorage.setItem('ep_requests', JSON.stringify(requests));
+      syncDocToFirestore('requests', req.id, req);
     }
-
-    // Notify customer
-    this.addNotification({
-      userId: 'user-customer',
-      title: `Offer Received: ${newOffer.businessName}`,
-      message: `${newOffer.businessName} sent an offer of €${newOffer.price} for ${newOffer.requestEventTitle}.`,
-      type: 'offer',
-      link: '/offers',
-    });
 
     this.notify();
     return newOffer;
@@ -457,16 +791,18 @@ class StorageService {
     const generatedTxId = paymentDetails?.paypalTransactionId || `PAYID-EVT-${Date.now().toString().slice(-8)}`;
     const defaultDescription =
       paymentDetails?.purchaseDescription ||
-      `20% Escrow Reservation Deposit: ${target.businessName} — ${target.description.slice(0, 70)} for "${target.requestEventTitle}" on ${target.requestDate}`;
+      `20% Escrow Reservation Deposit: ${target.businessName} for "${target.requestEventTitle}" on ${target.requestDate}`;
+
+    const currentUser = this.getCurrentUser();
 
     // Create Booking
     const newBooking: Booking = {
       id: `bk-${Date.now()}`,
-      eventId: 'event-1', // Link to active event or fallback
+      eventId: target.requestId || 'event-current',
       eventTitle: target.requestEventTitle,
-      customerId: 'user-customer',
-      customerName: 'Maria Petrova',
-      customerEmail: 'customer@eventor.demo',
+      customerId: currentUser?.id || 'customer-anonymous',
+      customerName: currentUser?.name || 'Customer',
+      customerEmail: currentUser?.email || 'customer@eventor.bg',
       businessId: target.businessId,
       businessName: target.businessName,
       businessLogo: target.businessLogo,
@@ -491,15 +827,6 @@ class StorageService {
     bookings.unshift(newBooking);
     localStorage.setItem('ep_bookings', JSON.stringify(bookings));
     syncDocToFirestore('bookings', newBooking.id, newBooking);
-
-    // Notify business
-    this.addNotification({
-      userId: 'user-business',
-      title: 'Offer Accepted & PayPal Escrow Received! 🎉',
-      message: `Maria Petrova accepted your offer for ${target.requestEventTitle}. PayPal Deposit of €${calculatedDeposit} secured in escrow (Tx: ${generatedTxId})!`,
-      type: 'booking',
-      link: '/business/bookings',
-    });
 
     this.notify();
     return newBooking;
@@ -531,14 +858,6 @@ class StorageService {
     localStorage.setItem('ep_bookings', JSON.stringify(bookings));
     syncDocToFirestore('bookings', newBooking.id, newBooking);
 
-    this.addNotification({
-      userId: 'user-business',
-      title: 'Direct Booking Confirmed with PayPal Deposit! 🎉',
-      message: `Direct booking received for ${newBooking.eventTitle}. PayPal deposit secured!`,
-      type: 'booking',
-      link: '/business/bookings',
-    });
-
     this.notify();
     return newBooking;
   }
@@ -546,19 +865,33 @@ class StorageService {
   // --- Bookings ---
   public getBookings(): Booking[] {
     const raw = localStorage.getItem('ep_bookings');
-    return raw ? JSON.parse(raw) : INITIAL_BOOKINGS;
+    return raw ? JSON.parse(raw) : [];
+  }
+
+  public async fetchBookings(): Promise<Booking[]> {
+    try {
+      const snap = await getDocs(collection(db, 'bookings'));
+      const items = snap.docs.map((d) => d.data() as Booking);
+      localStorage.setItem('ep_bookings', JSON.stringify(items));
+      this.notify();
+      return items;
+    } catch (err) {
+      console.warn('fetchBookings notice:', err);
+      return this.getBookings();
+    }
   }
 
   public updateBookingStatus(bookingId: string, status: Booking['status']) {
     const list = this.getBookings().map((b) => (b.id === bookingId ? { ...b, status } : b));
     localStorage.setItem('ep_bookings', JSON.stringify(list));
+    syncDocToFirestore('bookings', bookingId, { status });
     this.notify();
   }
 
   // --- Conversations & Messages ---
   public getConversations(): Conversation[] {
     const raw = localStorage.getItem('ep_conversations');
-    return raw ? JSON.parse(raw) : INITIAL_CONVERSATIONS;
+    return raw ? JSON.parse(raw) : [];
   }
 
   public sendMessage(conversationId: string, content: string, sender: User) {
@@ -590,7 +923,7 @@ class StorageService {
   // --- Notifications ---
   public getNotifications(): NotificationItem[] {
     const raw = localStorage.getItem('ep_notifications');
-    return raw ? JSON.parse(raw) : INITIAL_NOTIFICATIONS;
+    return raw ? JSON.parse(raw) : [];
   }
 
   public addNotification(item: Omit<NotificationItem, 'id' | 'read' | 'createdAt'>) {
@@ -621,7 +954,7 @@ class StorageService {
   // --- Verifications ---
   public getVerifications(): VerificationApplication[] {
     const raw = localStorage.getItem('ep_verifications');
-    return raw ? JSON.parse(raw) : INITIAL_VERIFICATIONS;
+    return raw ? JSON.parse(raw) : [];
   }
 
   public updateVerificationStatus(id: string, status: 'VERIFIED' | 'REJECTED', notes?: string) {
@@ -632,14 +965,14 @@ class StorageService {
     target.status = status;
     if (notes) target.notes = notes;
     localStorage.setItem('ep_verifications', JSON.stringify(verifications));
+    syncDocToFirestore('verificationApplications', id, target);
 
-    // If verified, update business profile
     if (status === 'VERIFIED') {
       const businesses = this.getBusinesses();
       const b = businesses.find((biz) => biz.id === target.businessId);
       if (b) {
         b.verified = true;
-        localStorage.setItem('ep_businesses', JSON.stringify(businesses));
+        this.updateBusiness(b);
       }
     }
 
@@ -649,19 +982,23 @@ class StorageService {
   // --- Promotions ---
   public getPromotions(): PromotionItem[] {
     const raw = localStorage.getItem('ep_promotions');
-    return raw ? JSON.parse(raw) : INITIAL_PROMOTIONS;
+    return raw ? JSON.parse(raw) : [];
   }
 
   public togglePromotion(id: string) {
     const list = this.getPromotions().map((p) => (p.id === id ? { ...p, active: !p.active } : p));
     localStorage.setItem('ep_promotions', JSON.stringify(list));
+    const target = list.find((p) => p.id === id);
+    if (target) {
+      syncDocToFirestore('promotions', id, target);
+    }
     this.notify();
   }
 
   // --- Reviews ---
   public getReviews(): Review[] {
     const raw = localStorage.getItem('ep_reviews');
-    return raw ? JSON.parse(raw) : INITIAL_REVIEWS;
+    return raw ? JSON.parse(raw) : [];
   }
 
   public addReview(review: Omit<Review, 'id' | 'date' | 'verified'>) {
@@ -681,7 +1018,7 @@ class StorageService {
     const biz = businesses.find((b) => b.id === review.businessId);
     if (biz) {
       biz.reviewCount += 1;
-      localStorage.setItem('ep_businesses', JSON.stringify(businesses));
+      this.updateBusiness(biz);
     }
 
     // Mark booking as reviewed
@@ -689,7 +1026,7 @@ class StorageService {
     const bk = bookings.find((b) => b.id === review.bookingId);
     if (bk) {
       bk.hasReview = true;
-      localStorage.setItem('ep_bookings', JSON.stringify(bookings));
+      this.updateBookingStatus(bk.id, bk.status);
     }
 
     this.notify();
@@ -698,7 +1035,7 @@ class StorageService {
   // --- Favorites ---
   public getFavorites(): string[] {
     const raw = localStorage.getItem('ep_favorites');
-    return raw ? JSON.parse(raw) : ['biz-1', 'biz-3'];
+    return raw ? JSON.parse(raw) : [];
   }
 
   public toggleFavorite(businessId: string) {
@@ -708,6 +1045,34 @@ class StorageService {
     localStorage.setItem('ep_favorites', JSON.stringify(updated));
     this.notify();
     return !exists;
+  }
+
+  // --- Subscription Plans ---
+  public getSubscriptionPlans(): SubscriptionPlan[] {
+    const raw = localStorage.getItem('ep_subscription_plans');
+    return raw ? JSON.parse(raw) : SUBSCRIPTION_PLANS;
+  }
+
+  public saveSubscriptionPlans(plans: SubscriptionPlan[]): void {
+    localStorage.setItem('ep_subscription_plans', JSON.stringify(plans));
+    plans.forEach((plan) => {
+      syncDocToFirestore('subscriptionPlans', plan.tier.toLowerCase(), plan);
+    });
+    this.notify();
+  }
+
+  // --- Audit Logs ---
+  public getAuditLogs(): AuditLogItem[] {
+    const raw = localStorage.getItem('ep_audit_logs');
+    return raw ? JSON.parse(raw) : [];
+  }
+
+  public saveAuditLog(log: AuditLogItem): void {
+    const logs = this.getAuditLogs();
+    logs.unshift(log);
+    localStorage.setItem('ep_audit_logs', JSON.stringify(logs));
+    syncDocToFirestore('auditLogs', log.id, log);
+    this.notify();
   }
 }
 

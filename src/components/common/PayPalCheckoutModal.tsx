@@ -99,8 +99,8 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
     itemDescription = customItem.purchaseDescription;
   }
 
-  const payerName = currentUser?.name || 'Maria Petrova';
-  const payerEmail = currentUser?.email || 'customer@eventor.demo';
+  const payerName = currentUser?.name || 'Customer';
+  const payerEmail = currentUser?.email || 'client@eventor.bg';
   const initials = payerName
     .split(' ')
     .map((n: string) => n[0])

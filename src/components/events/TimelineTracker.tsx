@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { CustomerEvent, EventTimelineItem } from '../../types';
 import { storage } from '../../services/storageService';
 import { useToast } from '../common/ToastContext';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 interface TimelineTrackerProps {
   event: CustomerEvent;
 }
 
 export const TimelineTracker: React.FC<TimelineTrackerProps> = ({ event }) => {
+  const { language } = useTranslation();
   const { showToast } = useToast();
   const [timeline, setTimeline] = useState<EventTimelineItem[]>(event.timeline || []);
   const [time, setTime] = useState('19:00');
@@ -29,7 +31,7 @@ export const TimelineTracker: React.FC<TimelineTrackerProps> = ({ event }) => {
     const updated = [...timeline, newItem].sort((a, b) => a.time.localeCompare(b.time));
     setTimeline(updated);
     storage.saveEvent({ ...event, timeline: updated });
-    showToast(`Added ${time} - ${title} to timeline`, 'success');
+    showToast(language === 'bg' ? `Добавен ${time} - ${title} в графика` : `Added ${time} - ${title} to timeline`, 'success');
     setTitle('');
     setDescription('');
   };
@@ -44,11 +46,17 @@ export const TimelineTracker: React.FC<TimelineTrackerProps> = ({ event }) => {
     <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
       <div className="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
         <div>
-          <h5 className="fw-bold text-dark mb-0">Event Day Schedule & Timeline</h5>
-          <span className="text-muted small">Coordinate seamless timing between you, your venue, and your vendors.</span>
+          <h5 className="fw-bold text-dark mb-0">
+            {language === 'bg' ? 'Дневен график и таймлайн на събитието' : 'Event Day Schedule & Timeline'}
+          </h5>
+          <span className="text-muted small">
+            {language === 'bg'
+              ? 'Координирайте часовете и етапите между вас, локацията и всички изпълнители.'
+              : 'Coordinate seamless timing between you, your venue, and your vendors.'}
+          </span>
         </div>
         <span className="badge bg-primary-subtle text-primary fw-bold px-3 py-1.5 rounded-pill">
-          {timeline.length} Milestones Scheduled
+          {language === 'bg' ? `${timeline.length} планирани етапа` : `${timeline.length} Milestones Scheduled`}
         </span>
       </div>
 
@@ -83,7 +91,7 @@ export const TimelineTracker: React.FC<TimelineTrackerProps> = ({ event }) => {
               <button
                 className="btn btn-sm btn-link text-muted p-0 ms-2"
                 onClick={() => handleDeleteItem(item.id)}
-                title="Remove milestone"
+                title={language === 'bg' ? 'Премахни етап' : 'Remove milestone'}
               >
                 <i className="bi bi-trash"></i>
               </button>
@@ -94,7 +102,9 @@ export const TimelineTracker: React.FC<TimelineTrackerProps> = ({ event }) => {
 
       {/* Add New Timeline Milestone */}
       <form onSubmit={handleAddItem} className="pt-3 border-top">
-        <h6 className="fw-bold text-dark mb-3">Add Event Milestone</h6>
+        <h6 className="fw-bold text-dark mb-3">
+          {language === 'bg' ? 'Добави етап към графика' : 'Add Event Milestone'}
+        </h6>
         <div className="row g-2 align-items-center">
           <div className="col-md-2 col-4">
             <input
@@ -109,7 +119,7 @@ export const TimelineTracker: React.FC<TimelineTrackerProps> = ({ event }) => {
             <input
               type="text"
               className="form-control rounded-3"
-              placeholder="Milestone title (e.g. Speeches)"
+              placeholder={language === 'bg' ? 'Заглавие на етап (напр. Речи, Торта)' : 'Milestone title (e.g. Speeches)'}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
@@ -119,14 +129,14 @@ export const TimelineTracker: React.FC<TimelineTrackerProps> = ({ event }) => {
             <input
               type="text"
               className="form-control rounded-3"
-              placeholder="Notes / instructions for vendors"
+              placeholder={language === 'bg' ? 'Бележки / инструкции за изпълнителите' : 'Notes / instructions for vendors'}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
           <div className="col-md-2 col-12">
             <button type="submit" className="btn btn-primary rounded-pill w-100 fw-semibold">
-              <i className="bi bi-plus-lg me-1"></i> Add
+              <i className="bi bi-plus-lg me-1"></i> {language === 'bg' ? 'Добави' : 'Add'}
             </button>
           </div>
         </div>

@@ -68,8 +68,14 @@ export const CustomerBookingsPage: React.FC = () => {
                     </svg>
                   </div>
                   <div>
-                    <h5 className="fw-extrabold mb-0 text-white">PayPal Official Escrow Receipt</h5>
-                    <span className="small text-white-50">Transaction Confirmed & Held in Escrow</span>
+                    <h5 className="fw-extrabold mb-0 text-white">
+                      {language === 'bg' ? 'Официална PayPal Ескроу Разписка' : 'PayPal Official Escrow Receipt'}
+                    </h5>
+                    <span className="small text-white-50">
+                      {language === 'bg'
+                        ? 'Транзакцията е потвърдена и депозирана в PayPal Ескроу'
+                        : 'Transaction Confirmed & Held in Escrow'}
+                    </span>
                   </div>
                 </div>
                 <button
@@ -84,27 +90,33 @@ export const CustomerBookingsPage: React.FC = () => {
                 <div className="p-4 rounded-3 border bg-light font-monospace mb-4" style={{ fontSize: '0.85rem' }}>
                   <div className="d-flex justify-content-between align-items-start pb-3 mb-3 border-bottom">
                     <div>
-                      <span className="text-muted small d-block">TRANSACTION IDENTIFIER</span>
+                      <span className="text-muted small d-block">
+                        {language === 'bg' ? 'ИДЕНТИФИКАТОР НА ТРАНЗАКЦИЯТА' : 'TRANSACTION IDENTIFIER'}
+                      </span>
                       <strong className="text-dark fs-5">{activeReceiptBooking.paypalTransactionId || `PAYID-EVT-${activeReceiptBooking.id}`}</strong>
                     </div>
-                    <span className="badge bg-success text-white px-3 py-1.5 fs-6">PAID & SECURED</span>
+                    <span className="badge bg-success text-white px-3 py-1.5 fs-6">
+                      {language === 'bg' ? 'ПЛАТЕНО И ЗАЩИТЕНО' : 'PAID & SECURED'}
+                    </span>
                   </div>
 
                   <div className="row g-3 mb-3">
                     <div className="col-sm-6 col-12">
-                      <span className="text-muted small d-block">Payment Method:</span>
-                      <strong className="text-dark">PayPal Escrow Services</strong>
+                      <span className="text-muted small d-block">{language === 'bg' ? 'Начин на плащане:' : 'Payment Method:'}</span>
+                      <strong className="text-dark">
+                        {language === 'bg' ? 'PayPal Ескроу Услуги (Защитено)' : 'PayPal Escrow Services'}
+                      </strong>
                     </div>
                     <div className="col-sm-6 col-12">
-                      <span className="text-muted small d-block">Customer / Payer:</span>
+                      <span className="text-muted small d-block">{language === 'bg' ? 'Клиент / Платец:' : 'Customer / Payer:'}</span>
                       <strong className="text-dark">{activeReceiptBooking.customerName} ({activeReceiptBooking.customerEmail})</strong>
                     </div>
                     <div className="col-sm-6 col-12">
-                      <span className="text-muted small d-block">Vendor / Payee:</span>
+                      <span className="text-muted small d-block">{language === 'bg' ? 'Изпълнител / Получател:' : 'Vendor / Payee:'}</span>
                       <strong className="text-dark">{activeReceiptBooking.businessName} ({activeReceiptBooking.businessCategory})</strong>
                     </div>
                     <div className="col-sm-6 col-12">
-                      <span className="text-muted small d-block">Date of Transaction:</span>
+                      <span className="text-muted small d-block">{language === 'bg' ? 'Дата на транзакцията:' : 'Date of Transaction:'}</span>
                       <span className="text-dark">{activeReceiptBooking.paidAt || activeReceiptBooking.createdAt}</span>
                     </div>
                   </div>
@@ -113,9 +125,13 @@ export const CustomerBookingsPage: React.FC = () => {
                   <div className="p-3 bg-white rounded-3 border mb-3">
                     <div className="d-flex justify-content-between align-items-center mb-1">
                       <span className="text-muted text-uppercase fw-bold small" style={{ fontSize: '0.7rem' }}>
-                        PayPal Purchase Description (Verified Product Deliverable)
+                        {language === 'bg'
+                          ? 'Описание на покупката в PayPal (Потвърдена услуга)'
+                          : 'PayPal Purchase Description (Verified Product Deliverable)'}
                       </span>
-                      <span className="badge bg-primary bg-opacity-10 text-primary small">Itemized</span>
+                      <span className="badge bg-primary bg-opacity-10 text-primary small">
+                        {language === 'bg' ? 'Детайлизирано' : 'Itemized'}
+                      </span>
                     </div>
                     <div className="text-dark fw-bold font-sans-serif" style={{ fontSize: '0.88rem', lineHeight: 1.45 }}>
                       {activeReceiptBooking.purchaseDescription ||
@@ -126,19 +142,19 @@ export const CustomerBookingsPage: React.FC = () => {
                   {/* Price Breakdown */}
                   <div className="d-flex flex-column gap-1.5 border-top pt-2">
                     <div className="d-flex justify-content-between text-muted">
-                      <span>Total Agreed Service Contract:</span>
+                      <span>{language === 'bg' ? 'Обща стойност на договора:' : 'Total Agreed Service Contract:'}</span>
                       <span>€{activeReceiptBooking.totalAmount.toFixed(2)}</span>
                     </div>
                     <div className="d-flex justify-content-between text-muted">
-                      <span>Initial Escrow Deposit Paid (20%):</span>
+                      <span>{language === 'bg' ? 'Платено първоначално капаро (20%):' : 'Initial Escrow Deposit Paid (20%):'}</span>
                       <span className="text-success fw-bold">€{activeReceiptBooking.depositAmount.toFixed(2)}</span>
                     </div>
                     <div className="d-flex justify-content-between text-muted">
-                      <span>Platform Guarantee & Escrow Fee:</span>
+                      <span>{language === 'bg' ? 'Такса гаранция и ескроу:' : 'Platform Guarantee & Escrow Fee:'}</span>
                       <span>€{activeReceiptBooking.platformFee.toFixed(2)}</span>
                     </div>
                     <div className="d-flex justify-content-between text-dark fw-extrabold fs-5 border-top pt-2 mt-1">
-                      <span>Total Charged via PayPal:</span>
+                      <span>{language === 'bg' ? 'Общо платено през PayPal:' : 'Total Charged via PayPal:'}</span>
                       <span className="text-primary">€{(activeReceiptBooking.depositAmount + activeReceiptBooking.platformFee).toFixed(2)}</span>
                     </div>
                   </div>
@@ -181,8 +197,29 @@ export const CustomerBookingsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="row g-4">
-          {bookings.map((b) => (
+        {bookings.length === 0 ? (
+          <div className="bg-white rounded-4 p-5 text-center border shadow-sm mx-auto" style={{ maxWidth: 520 }}>
+            <div
+              className="rounded-circle d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary mb-3"
+              style={{ width: 64, height: 64 }}
+            >
+              <i className="bi bi-calendar-check fs-2"></i>
+            </div>
+            <h4 className="fw-extrabold text-dark mb-2">
+              {language === 'bg' ? 'Нямате потвърдени резервации' : 'No Confirmed Bookings Yet'}
+            </h4>
+            <p className="text-muted small mb-4">
+              {language === 'bg'
+                ? 'Когато приемете оферта и осигурите ескроу капаро през PayPal, вашите резервации и официални разписки ще се появят тук.'
+                : 'When you accept an offer and secure an escrow deposit via PayPal, your confirmed bookings and receipts will appear here.'}
+            </p>
+            <Link to="/businesses" className="btn btn-primary rounded-pill px-4 py-2.5 fw-bold shadow-xs">
+              {language === 'bg' ? 'Разгледай Професионалисти' : 'Browse Event Services'}
+            </Link>
+          </div>
+        ) : (
+          <div className="row g-4">
+            {bookings.map((b) => (
             <div className="col-lg-6 col-12" key={b.id}>
               <div className="card border-0 rounded-4 shadow-sm bg-white p-4 h-100 d-flex flex-column">
                 <div className="d-flex justify-content-between align-items-start mb-3">
@@ -198,7 +235,7 @@ export const CustomerBookingsPage: React.FC = () => {
                       <span className="text-muted small d-block">{b.businessCategory} · {b.eventDate}</span>
                       <div className="d-flex align-items-center gap-2 mt-1">
                         <span className="badge bg-success rounded-pill px-2.5 py-0.5 small">
-                          {b.status}
+                          {b.status === 'CONFIRMED' ? (language === 'bg' ? 'ПОТВЪРДЕНА' : 'CONFIRMED') : b.status}
                         </span>
                         <span className="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2.5 py-0.5 small">
                           <i className="bi bi-shield-check me-1"></i>PayPal Escrow
@@ -214,7 +251,8 @@ export const CustomerBookingsPage: React.FC = () => {
                 {b.purchaseDescription && (
                   <div className="p-2.5 bg-light rounded-3 border mb-3" style={{ fontSize: '0.78rem' }}>
                     <span className="text-muted text-uppercase fw-bold small d-block mb-1" style={{ fontSize: '0.66rem' }}>
-                      <i className="bi bi-receipt me-1 text-primary"></i>Purchase Description:
+                      <i className="bi bi-receipt me-1 text-primary"></i>
+                      {language === 'bg' ? 'Описание на поръчката:' : 'Purchase Description:'}
                     </span>
                     <span className="text-dark fw-medium d-block" style={{ lineHeight: 1.35 }}>
                       {b.purchaseDescription}
@@ -229,19 +267,19 @@ export const CustomerBookingsPage: React.FC = () => {
 
                 <div className="p-3 bg-light rounded-3 mb-3 border small">
                   <div className="d-flex justify-content-between text-muted mb-1">
-                    <span>Event Workspace</span>
+                    <span>{language === 'bg' ? 'Събитие' : 'Event Workspace'}</span>
                     <span className="fw-semibold text-dark">{b.eventTitle}</span>
                   </div>
                   <div className="d-flex justify-content-between text-muted mb-1">
-                    <span>Deposit Paid (PayPal Escrow)</span>
+                    <span>{language === 'bg' ? 'Платено капаро (PayPal Ескроу)' : 'Deposit Paid (PayPal Escrow)'}</span>
                     <span className="fw-bold text-success">€{b.depositAmount}.00 (20%)</span>
                   </div>
                   <div className="d-flex justify-content-between text-muted mb-1">
-                    <span>Platform Guarantee Fee</span>
+                    <span>{language === 'bg' ? 'Такса сигурност' : 'Platform Guarantee Fee'}</span>
                     <span>€{b.platformFee}.00</span>
                   </div>
                   <div className="d-flex justify-content-between text-muted pt-2 border-top">
-                    <span>Balance Due on Event Week</span>
+                    <span>{language === 'bg' ? 'Остатък за плащане в седмицата на събитието' : 'Balance Due on Event Week'}</span>
                     <span className="fw-bold text-dark">€{b.totalAmount - b.depositAmount}.00</span>
                   </div>
                 </div>
@@ -257,10 +295,10 @@ export const CustomerBookingsPage: React.FC = () => {
 
                   <div className="d-flex gap-2">
                     <Link to="/messages" className="btn btn-outline-primary btn-sm rounded-pill px-3">
-                      <i className="bi bi-chat-dots me-1"></i> Chat
+                      <i className="bi bi-chat-dots me-1"></i> {language === 'bg' ? 'Чат' : 'Chat'}
                     </Link>
                     <Link to="/reviews" className="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">
-                      Review Service
+                      {language === 'bg' ? 'Остави отзив' : 'Review Service'}
                     </Link>
                   </div>
                 </div>
@@ -268,6 +306,7 @@ export const CustomerBookingsPage: React.FC = () => {
             </div>
           ))}
         </div>
+        )}
       </div>
     </div>
   );

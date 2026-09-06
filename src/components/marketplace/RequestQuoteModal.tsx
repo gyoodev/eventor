@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { storage } from '../../services/storageService';
 import { useToast } from '../common/ToastContext';
 import { Business, EventType } from '../../types';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 interface RequestQuoteModalProps {
   isOpen: boolean;
@@ -17,13 +18,14 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
   targetBusiness,
   defaultCategory = 'Photography',
 }) => {
+  const { language } = useTranslation();
   const currentUser = storage.getCurrentUser();
   const activeEvents = storage.getEvents();
   const { showToast } = useToast();
 
   const [selectedEventId, setSelectedEventId] = useState(activeEvents[0]?.id || '');
   const [eventType, setEventType] = useState<EventType>('Wedding');
-  const [eventTitle, setEventTitle] = useState(activeEvents[0]?.title || "Maria & Georgi's Wedding");
+  const [eventTitle, setEventTitle] = useState(activeEvents[0]?.title || (language === 'bg' ? 'Сватбата на Мария и Георги' : "Maria & Georgi's Wedding"));
   const [categoryName, setCategoryName] = useState(targetBusiness?.categoryName || defaultCategory);
   const [city, setCity] = useState(targetBusiness?.city || 'Sofia');
   const [date, setDate] = useState('2027-06-18');
@@ -31,7 +33,9 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
   const [budgetMin, setBudgetMin] = useState(700);
   const [budgetMax, setBudgetMax] = useState(1000);
   const [requirements, setRequirements] = useState(
-    'Seeking professional coverage for our wedding day. Interested in natural candid photography, couple portraits, and a password-protected online gallery for our guests.'
+    language === 'bg'
+      ? 'Търсим професионално заснемане на нашия сватбен ден. Интересуваме се от непринудена репортажна фотография, фотосесия за двамата и онлайн галерия за гостите.'
+      : 'Seeking professional coverage for our wedding day. Interested in natural candid photography, couple portraits, and a password-protected online gallery for our guests.'
   );
   const [submitting, setSubmitting] = useState(false);
 
@@ -44,7 +48,7 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
     setTimeout(() => {
       storage.addRequest({
         customerId: currentUser?.id || 'guest-user',
-        customerName: currentUser?.name || 'Guest Planner',
+        customerName: currentUser?.name || (language === 'bg' ? 'Клиент' : 'Guest Planner'),
         customerEmail: currentUser?.email || 'planner@eventor.com',
         eventId: selectedEventId || undefined,
         eventTitle,
@@ -59,7 +63,12 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
       });
 
       setSubmitting(false);
-      showToast('Your quote request has been sent to matching professionals!', 'success');
+      showToast(
+        language === 'bg'
+          ? 'Вашето запитване беше изпратено до подходящи професионалисти!'
+          : 'Your quote request has been sent to matching professionals!',
+        'success'
+      );
       onClose();
     }, 600);
   };
@@ -85,12 +94,14 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
             <div className="modal-header bg-light border-bottom p-4">
               <div>
                 <h4 className="modal-title fw-bold text-dark mb-1">
-                  {targetBusiness ? `Request Quote from ${targetBusiness.name}` : 'Request Offers from Event Professionals'}
+                  {targetBusiness
+                    ? (language === 'bg' ? `Запитване за оферта от ${targetBusiness.name}` : `Request Quote from ${targetBusiness.name}`)
+                    : (language === 'bg' ? 'Запитване за оферти от професионалисти' : 'Request Offers from Event Professionals')}
                 </h4>
                 <p className="text-muted small mb-0">
                   {targetBusiness
-                    ? 'Fill out your requirements to receive a customized proposal.'
-                    : 'Describe your event to receive personalized offers and compare pricing.'}
+                    ? (language === 'bg' ? 'Попълнете изискванията си, за да получите индивидуално предложение.' : 'Fill out your requirements to receive a customized proposal.')
+                    : (language === 'bg' ? 'Опишете събитието си, за да получите персонализирани оферти и да сравните цени.' : 'Describe your event to receive personalized offers and compare pricing.')}
                 </p>
               </div>
               <button
@@ -106,7 +117,9 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
                 <div className="row g-3">
                   {/* Event Selection or Custom Title */}
                   <div className="col-md-6">
-                    <label className="form-label fw-semibold small text-muted">Select Event Workspace</label>
+                    <label className="form-label fw-semibold small text-muted">
+                      {language === 'bg' ? 'Изберете събитие' : 'Select Event Workspace'}
+                    </label>
                     <select
                       className="form-select rounded-3"
                       value={selectedEventId}
@@ -127,31 +140,35 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
                           {ev.title} ({ev.city})
                         </option>
                       ))}
-                      <option value="">+ New Unlisted Event</option>
+                      <option value="">{language === 'bg' ? '+ Ново събитие' : '+ New Unlisted Event'}</option>
                     </select>
                   </div>
 
                   <div className="col-md-6">
-                    <label className="form-label fw-semibold small text-muted">Event Type</label>
+                    <label className="form-label fw-semibold small text-muted">
+                      {language === 'bg' ? 'Тип събитие' : 'Event Type'}
+                    </label>
                     <select
                       className="form-select rounded-3"
                       value={eventType}
                       onChange={(e) => setEventType(e.target.value as EventType)}
                     >
-                      <option value="Wedding">Wedding</option>
-                      <option value="Birthday">Birthday</option>
-                      <option value="Corporate Event">Corporate Event</option>
-                      <option value="Party">Party</option>
-                      <option value="Baptism">Baptism</option>
-                      <option value="Anniversary">Anniversary</option>
-                      <option value="Conference">Conference</option>
-                      <option value="Other">Other</option>
+                      <option value="Wedding">{language === 'bg' ? 'Сватба' : 'Wedding'}</option>
+                      <option value="Birthday">{language === 'bg' ? 'Рожден ден' : 'Birthday'}</option>
+                      <option value="Corporate Event">{language === 'bg' ? 'Корпоративно събитие' : 'Corporate Event'}</option>
+                      <option value="Party">{language === 'bg' ? 'Парти' : 'Party'}</option>
+                      <option value="Baptism">{language === 'bg' ? 'Кръщене' : 'Baptism'}</option>
+                      <option value="Anniversary">{language === 'bg' ? 'Годишнина' : 'Anniversary'}</option>
+                      <option value="Conference">{language === 'bg' ? 'Конференция' : 'Conference'}</option>
+                      <option value="Other">{language === 'bg' ? 'Друго' : 'Other'}</option>
                     </select>
                   </div>
 
                   {/* Location & Date */}
                   <div className="col-md-6">
-                    <label className="form-label fw-semibold small text-muted">Location / City</label>
+                    <label className="form-label fw-semibold small text-muted">
+                      {language === 'bg' ? 'Локация / Град' : 'Location / City'}
+                    </label>
                     <input
                       type="text"
                       className="form-control rounded-3"
@@ -162,7 +179,9 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
                   </div>
 
                   <div className="col-md-6">
-                    <label className="form-label fw-semibold small text-muted">Event Date</label>
+                    <label className="form-label fw-semibold small text-muted">
+                      {language === 'bg' ? 'Дата на събитието' : 'Event Date'}
+                    </label>
                     <input
                       type="date"
                       className="form-control rounded-3"
@@ -174,7 +193,9 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
 
                   {/* Guests & Budget */}
                   <div className="col-md-4">
-                    <label className="form-label fw-semibold small text-muted">Estimated Guests</label>
+                    <label className="form-label fw-semibold small text-muted">
+                      {language === 'bg' ? 'Очаквани гости' : 'Estimated Guests'}
+                    </label>
                     <input
                       type="number"
                       className="form-control rounded-3"
@@ -185,7 +206,9 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
                   </div>
 
                   <div className="col-md-4">
-                    <label className="form-label fw-semibold small text-muted">Min Budget (€)</label>
+                    <label className="form-label fw-semibold small text-muted">
+                      {language === 'bg' ? 'Мин. бюджет (€)' : 'Min Budget (€)'}
+                    </label>
                     <input
                       type="number"
                       className="form-control rounded-3"
@@ -196,7 +219,9 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
                   </div>
 
                   <div className="col-md-4">
-                    <label className="form-label fw-semibold small text-muted">Max Budget (€)</label>
+                    <label className="form-label fw-semibold small text-muted">
+                      {language === 'bg' ? 'Макс. бюджет (€)' : 'Max Budget (€)'}
+                    </label>
                     <input
                       type="number"
                       className="form-control rounded-3"
@@ -209,14 +234,18 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
                   {/* Requirements description */}
                   <div className="col-12">
                     <label className="form-label fw-semibold small text-muted">
-                      Detailed Requirements & Expectations
+                      {language === 'bg' ? 'Детайлни изисквания и очаквания' : 'Detailed Requirements & Expectations'}
                     </label>
                     <textarea
                       className="form-control rounded-3"
                       rows={4}
                       value={requirements}
                       onChange={(e) => setRequirements(e.target.value)}
-                      placeholder="Describe hours of coverage, style preferences, special moments, or venue specifics..."
+                      placeholder={
+                        language === 'bg'
+                          ? 'Опишете часовете на ангажираност, стилови предпочитания, специални моменти или специфики на локацията...'
+                          : 'Describe hours of coverage, style preferences, special moments, or venue specifics...'
+                      }
                       required
                     ></textarea>
                   </div>
@@ -225,18 +254,21 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
 
               <div className="modal-footer bg-light border-top p-3 d-flex justify-content-between">
                 <span className="text-muted small">
-                  <i className="bi bi-shield-check text-success me-1"></i> No obligation · Free quotes
+                  <i className="bi bi-shield-check text-success me-1"></i>
+                  {language === 'bg' ? 'Без обвързване · Безплатни оферти' : 'No obligation · Free quotes'}
                 </span>
                 <div className="d-flex gap-2">
                   <button type="button" className="btn btn-light rounded-pill px-4" onClick={onClose}>
-                    Cancel
+                    {language === 'bg' ? 'Отказ' : 'Cancel'}
                   </button>
                   <button
                     type="submit"
                     className="btn btn-primary rounded-pill px-4 shadow-sm"
                     disabled={submitting}
                   >
-                    {submitting ? 'Submitting...' : 'Send Request Now'}
+                    {submitting
+                      ? (language === 'bg' ? 'Изпращане...' : 'Submitting...')
+                      : (language === 'bg' ? 'Изпрати запитване' : 'Send Request Now')}
                   </button>
                 </div>
               </div>

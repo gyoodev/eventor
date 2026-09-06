@@ -39,6 +39,8 @@ export const UserProfilePage: React.FC = () => {
     navigate('/login');
   };
 
+  const isBg = language === 'bg';
+
   // Active Tab: 'personal' | 'activity' | 'security' | 'preferences'
   const [activeTab, setActiveTab] = useState<'personal' | 'activity' | 'security' | 'preferences'>('personal');
 
@@ -50,9 +52,15 @@ export const UserProfilePage: React.FC = () => {
   const [avatar, setAvatar] = useState(currentUser.avatar);
   const [bio, setBio] = useState(
     currentUser.role === 'CUSTOMER'
-      ? 'Excitedly planning milestone celebrations in Sofia and across Bulgaria! Looking for authentic, transparent vendors.'
+      ? isBg
+        ? 'С вълнение планирам специални събития в София и България! Търся коректни, прозрачни и проверени професионалисти.'
+        : 'Excitedly planning milestone celebrations in Sofia and across Bulgaria! Looking for authentic, transparent vendors.'
       : currentUser.role === 'BUSINESS_OWNER'
-      ? 'Passionate wedding & event specialist dedicated to delivering unforgettable moments with utmost professionalism.'
+      ? isBg
+        ? 'Отдаден специалист в сватбения и събитиен сектор, посветен на създаването на незабравими моменти с максимален професионализъм.'
+        : 'Passionate wedding & event specialist dedicated to delivering unforgettable moments with utmost professionalism.'
+      : isBg
+      ? 'Администратор на платформата, следящ за сигурността, качеството и коректните взаимодействия в Eventor.'
       : 'Platform administrator overseeing marketplace compliance, verified registrations, and customer security.'
   );
 
@@ -69,7 +77,7 @@ export const UserProfilePage: React.FC = () => {
   const [notifyDigest, setNotifyDigest] = useState(false);
   const [notifySms, setNotifySms] = useState(true);
   const [preferredCurrency, setPreferredCurrency] = useState('EUR');
-  const [preferredLanguage, setPreferredLanguage] = useState('en');
+  const [preferredLanguage, setPreferredLanguage] = useState('bg');
 
   // Activity Data
   const [events, setEvents] = useState<CustomerEvent[]>(storage.getEvents());
@@ -101,7 +109,7 @@ export const UserProfilePage: React.FC = () => {
   const handleSavePersonalInfo = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      showToast('Name cannot be empty', 'danger');
+      showToast(isBg ? 'Името не може да бъде празно' : 'Name cannot be empty', 'danger');
       return;
     }
 
@@ -115,39 +123,57 @@ export const UserProfilePage: React.FC = () => {
     };
 
     storage.updateUser(updated);
-    showToast('Personal profile information saved successfully!', 'success');
+    showToast(
+      isBg
+        ? 'Информацията за профила беше запазена успешно!'
+        : 'Personal profile information saved successfully!',
+      'success'
+    );
   };
 
   const handleUpdatePassword = (e: React.FormEvent) => {
     e.preventDefault();
     if (!currentPassword) {
-      showToast('Please enter your current password', 'danger');
+      showToast(isBg ? 'Моля, въведете текущата си парола' : 'Please enter your current password', 'danger');
       return;
     }
     if (newPassword.length < 6) {
-      showToast('New password must be at least 6 characters long', 'danger');
+      showToast(
+        isBg ? 'Новата парола трябва да съдържа поне 6 символа' : 'New password must be at least 6 characters long',
+        'danger'
+      );
       return;
     }
     if (newPassword !== confirmPassword) {
-      showToast('New passwords do not match', 'danger');
+      showToast(isBg ? 'Новите пароли не съвпадат' : 'New passwords do not match', 'danger');
       return;
     }
 
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');
-    showToast('Account password updated securely!', 'success');
+    showToast(isBg ? 'Паролата на акаунта беше обновена успешно!' : 'Account password updated securely!', 'success');
   };
 
   const handleSavePreferences = (e: React.FormEvent) => {
     e.preventDefault();
-    showToast('Notification and language preferences saved!', 'success');
+    showToast(
+      isBg
+        ? 'Предпочитанията за известия и език са запазени!'
+        : 'Notification and language preferences saved!',
+      'success'
+    );
   };
 
   const handleSelectPresetAvatar = (url: string) => {
     setAvatar(url);
     setShowAvatarPicker(false);
-    showToast('Profile photo updated! Click "Save Changes" to apply.', 'info');
+    showToast(
+      isBg
+        ? 'Снимката е избрана! Натиснете "Запази промените", за да приложите.'
+        : 'Profile photo updated! Click "Save Changes" to apply.',
+      'info'
+    );
   };
 
   // Calculate totals
@@ -214,15 +240,18 @@ export const UserProfilePage: React.FC = () => {
                     <h2 className="fw-extrabold text-dark fs-3 mb-0">{currentUser.name}</h2>
                     {currentUser.role === 'ADMIN' ? (
                       <span className="badge bg-danger rounded-pill px-2.5 py-1 small">
-                        <i className="bi bi-shield-lock-fill me-1"></i> Platform Admin
+                        <i className="bi bi-shield-lock-fill me-1"></i>{' '}
+                        {isBg ? 'Администратор на платформата' : 'Platform Admin'}
                       </span>
                     ) : currentUser.role === 'BUSINESS_OWNER' ? (
                       <span className="badge bg-success rounded-pill px-2.5 py-1 small">
-                        <i className="bi bi-patch-check-fill me-1"></i> Verified Pro Provider
+                        <i className="bi bi-patch-check-fill me-1"></i>{' '}
+                        {isBg ? 'Проверен партньор' : 'Verified Pro Provider'}
                       </span>
                     ) : (
                       <span className="badge bg-primary rounded-pill px-2.5 py-1 small">
-                        <i className="bi bi-person-check-fill me-1"></i> Verified Event Host
+                        <i className="bi bi-person-check-fill me-1"></i>{' '}
+                        {isBg ? 'Проверен организатор' : 'Verified Event Host'}
                       </span>
                     )}
                   </div>
@@ -232,10 +261,11 @@ export const UserProfilePage: React.FC = () => {
                       <i className="bi bi-envelope text-primary me-1"></i> {currentUser.email}
                     </span>
                     <span>
-                      <i className="bi bi-geo-alt text-danger me-1"></i> {currentUser.city || 'Sofia, Bulgaria'}
+                      <i className="bi bi-geo-alt text-danger me-1"></i> {currentUser.city || (isBg ? 'София, България' : 'Sofia, Bulgaria')}
                     </span>
                     <span>
-                      <i className="bi bi-calendar-event text-secondary me-1"></i> Member since 2026
+                      <i className="bi bi-calendar-event text-secondary me-1"></i>{' '}
+                      {isBg ? 'Член от 2026 г.' : 'Member since 2026'}
                     </span>
                   </div>
                 </div>
@@ -245,24 +275,24 @@ export const UserProfilePage: React.FC = () => {
               <div className="d-flex align-items-center gap-2">
                 {currentUser.role === 'CUSTOMER' && (
                   <Link to="/events/new" className="btn btn-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold shadow-xs">
-                    <i className="bi bi-plus-circle-fill me-1.5"></i> Plan Event
+                    <i className="bi bi-plus-circle-fill me-1.5"></i> {isBg ? 'Планирай събитие' : 'Plan Event'}
                   </Link>
                 )}
                 {currentUser.role === 'BUSINESS_OWNER' && (
                   <Link to="/business/settings" className="btn btn-success btn-sm rounded-pill px-3 py-1.5 fw-semibold text-white shadow-xs">
-                    <i className="bi bi-building me-1.5"></i> Business Profile
+                    <i className="bi bi-building me-1.5"></i> {isBg ? 'Бизнес профил' : 'Business Profile'}
                   </Link>
                 )}
                 {currentUser.role === 'ADMIN' && (
                   <Link to="/admin" className="btn btn-danger btn-sm rounded-pill px-3 py-1.5 fw-semibold text-white shadow-xs">
-                    <i className="bi bi-speedometer2 me-1.5"></i> Admin Dashboard
+                    <i className="bi bi-speedometer2 me-1.5"></i> {isBg ? 'Админ панел' : 'Admin Dashboard'}
                   </Link>
                 )}
                 <button
                   className="btn btn-outline-danger btn-sm rounded-pill px-3 py-1.5 fw-semibold"
                   onClick={handleLogout}
                 >
-                  <i className="bi bi-box-arrow-right me-1"></i> Sign Out
+                  <i className="bi bi-box-arrow-right me-1"></i> {isBg ? 'Изход' : 'Sign Out'}
                 </button>
               </div>
             </div>
@@ -324,18 +354,26 @@ export const UserProfilePage: React.FC = () => {
               <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
                 <div className="d-flex justify-content-between align-items-center mb-4">
                   <div>
-                    <h5 className="fw-bold text-dark mb-1">Personal Account Details</h5>
-                    <p className="text-muted small mb-0">Update your public name, contact email, phone, and location.</p>
+                    <h5 className="fw-bold text-dark mb-1">
+                      {isBg ? 'Лични данни за акаунта' : 'Personal Account Details'}
+                    </h5>
+                    <p className="text-muted small mb-0">
+                      {isBg
+                        ? 'Актуализирайте вашето публично име, имейл за връзка, телефон и град.'
+                        : 'Update your public name, contact email, phone, and location.'}
+                    </p>
                   </div>
                   <span className="badge bg-light text-secondary border rounded-pill">
-                    Profile Complete
+                    {isBg ? 'Завършен профил' : 'Profile Complete'}
                   </span>
                 </div>
 
                 <form onSubmit={handleSavePersonalInfo}>
                   <div className="row g-3">
                     <div className="col-md-6 col-12">
-                      <label className="form-label small fw-semibold text-dark">Full Display Name</label>
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Пълно име за показване' : 'Full Display Name'}
+                      </label>
                       <div className="input-group">
                         <span className="input-group-text bg-light border-end-0 text-muted">
                           <i className="bi bi-person"></i>
@@ -345,14 +383,16 @@ export const UserProfilePage: React.FC = () => {
                           className="form-control border-start-0"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
-                          placeholder="e.g. Maria Petrova"
+                          placeholder={isBg ? 'напр. Мария Петрова' : 'e.g. Maria Petrova'}
                           required
                         />
                       </div>
                     </div>
 
                     <div className="col-md-6 col-12">
-                      <label className="form-label small fw-semibold text-dark">Email Address</label>
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Имейл адрес' : 'Email Address'}
+                      </label>
                       <div className="input-group">
                         <span className="input-group-text bg-light border-end-0 text-muted">
                           <i className="bi bi-envelope"></i>
@@ -362,17 +402,20 @@ export const UserProfilePage: React.FC = () => {
                           className="form-control border-start-0"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
-                          placeholder="e.g. maria@eventor.demo"
+                          placeholder="maria@example.com"
                           required
                         />
                       </div>
                       <div className="form-text text-success small">
-                        <i className="bi bi-check-circle-fill me-1"></i> Verified primary contact
+                        <i className="bi bi-check-circle-fill me-1"></i>{' '}
+                        {isBg ? 'Потвърден основен контакт' : 'Verified primary contact'}
                       </div>
                     </div>
 
                     <div className="col-md-6 col-12">
-                      <label className="form-label small fw-semibold text-dark">Phone Number</label>
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Телефонен номер' : 'Phone Number'}
+                      </label>
                       <div className="input-group">
                         <span className="input-group-text bg-light border-end-0 text-muted">
                           <i className="bi bi-telephone"></i>
@@ -388,7 +431,9 @@ export const UserProfilePage: React.FC = () => {
                     </div>
 
                     <div className="col-md-6 col-12">
-                      <label className="form-label small fw-semibold text-dark">Home City / Primary Region</label>
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Град / Основен регион' : 'Home City / Primary Region'}
+                      </label>
                       <div className="input-group">
                         <span className="input-group-text bg-light border-end-0 text-muted">
                           <i className="bi bi-geo-alt"></i>
@@ -398,19 +443,21 @@ export const UserProfilePage: React.FC = () => {
                           value={city}
                           onChange={(e) => setCity(e.target.value)}
                         >
-                          <option value="Sofia">Sofia</option>
-                          <option value="Plovdiv">Plovdiv</option>
-                          <option value="Varna">Varna</option>
-                          <option value="Burgas">Burgas</option>
-                          <option value="Ruse">Ruse</option>
-                          <option value="Stara Zagora">Stara Zagora</option>
-                          <option value="Bansko">Bansko</option>
+                          <option value="Sofia">{isBg ? 'София' : 'Sofia'}</option>
+                          <option value="Plovdiv">{isBg ? 'Пловдив' : 'Plovdiv'}</option>
+                          <option value="Varna">{isBg ? 'Варна' : 'Varna'}</option>
+                          <option value="Burgas">{isBg ? 'Бургас' : 'Burgas'}</option>
+                          <option value="Ruse">{isBg ? 'Русе' : 'Ruse'}</option>
+                          <option value="Stara Zagora">{isBg ? 'Стара Загора' : 'Stara Zagora'}</option>
+                          <option value="Bansko">{isBg ? 'Банско' : 'Bansko'}</option>
                         </select>
                       </div>
                     </div>
 
                     <div className="col-12">
-                      <label className="form-label small fw-semibold text-dark">Avatar Image URL</label>
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'URL адрес на аватар' : 'Avatar Image URL'}
+                      </label>
                       <div className="input-group mb-2">
                         <span className="input-group-text bg-light border-end-0 text-muted">
                           <i className="bi bi-image"></i>
@@ -427,32 +474,40 @@ export const UserProfilePage: React.FC = () => {
                           className="btn btn-outline-secondary"
                           onClick={() => setShowAvatarPicker(true)}
                         >
-                          Choose Preset
+                          {isBg ? 'Избери от галерия' : 'Choose Preset'}
                         </button>
                       </div>
                     </div>
 
                     <div className="col-12">
-                      <label className="form-label small fw-semibold text-dark">Personal / Event Bio</label>
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Лично представяне / За събитието' : 'Personal / Event Bio'}
+                      </label>
                       <textarea
                         className="form-control"
                         rows={3}
                         value={bio}
                         onChange={(e) => setBio(e.target.value)}
-                        placeholder="Tell vendors about your vision or organization..."
+                        placeholder={
+                          isBg
+                            ? 'Разкажете на изпълнителите за вашите идеи, визия или организация...'
+                            : 'Tell vendors about your vision or organization...'
+                        }
                       ></textarea>
                       <div className="form-text small">
-                        Visible to verified professionals when you submit quote requests.
+                        {isBg
+                          ? 'Видимо за проверените професионалисти, когато изпращате запитвания за оферти.'
+                          : 'Visible to verified professionals when you submit quote requests.'}
                       </div>
                     </div>
                   </div>
 
                   <div className="border-top pt-4 mt-4 d-flex justify-content-end gap-2">
                     <button type="button" className="btn btn-light rounded-pill px-4" onClick={() => setName(currentUser.name)}>
-                      Reset
+                      {isBg ? 'Възстанови' : 'Reset'}
                     </button>
                     <button type="submit" className="btn btn-primary rounded-pill px-4 fw-semibold shadow-xs">
-                      <i className="bi bi-check2-circle me-1"></i> Save Changes
+                      <i className="bi bi-check2-circle me-1"></i> {isBg ? 'Запази промените' : 'Save Changes'}
                     </button>
                   </div>
                 </form>
@@ -467,25 +522,33 @@ export const UserProfilePage: React.FC = () => {
                   <div className="col-sm-6 col-xl-3 col-6">
                     <div className="p-3 bg-white rounded-4 border shadow-xs text-center">
                       <div className="display-6 fw-extrabold text-primary mb-1">{events.length}</div>
-                      <div className="text-muted small fw-semibold">Active Events</div>
+                      <div className="text-muted small fw-semibold">
+                        {isBg ? 'Активни събития' : 'Active Events'}
+                      </div>
                     </div>
                   </div>
                   <div className="col-sm-6 col-xl-3 col-6">
                     <div className="p-3 bg-white rounded-4 border shadow-xs text-center">
                       <div className="display-6 fw-extrabold text-secondary mb-1">{requests.length}</div>
-                      <div className="text-muted small fw-semibold">Service Requests</div>
+                      <div className="text-muted small fw-semibold">
+                        {isBg ? 'Изпратени запитвания' : 'Service Requests'}
+                      </div>
                     </div>
                   </div>
                   <div className="col-sm-6 col-xl-3 col-6">
                     <div className="p-3 bg-white rounded-4 border shadow-xs text-center">
                       <div className="display-6 fw-extrabold text-success mb-1">{bookings.length}</div>
-                      <div className="text-muted small fw-semibold">Bookings</div>
+                      <div className="text-muted small fw-semibold">
+                        {isBg ? 'Резервации' : 'Bookings'}
+                      </div>
                     </div>
                   </div>
                   <div className="col-sm-6 col-xl-3 col-6">
                     <div className="p-3 bg-white rounded-4 border shadow-xs text-center">
                       <div className="display-6 fw-extrabold text-warning mb-1">€{totalSpend}</div>
-                      <div className="text-muted small fw-semibold">Total Escrow</div>
+                      <div className="text-muted small fw-semibold">
+                        {isBg ? 'Общо ескроу' : 'Total Escrow'}
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -493,14 +556,18 @@ export const UserProfilePage: React.FC = () => {
                 {/* Confirmed Bookings Feed */}
                 <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
                   <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h5 className="fw-bold text-dark mb-0">Confirmed Bookings</h5>
+                    <h5 className="fw-bold text-dark mb-0">
+                      {isBg ? 'Потвърдени резервации' : 'Confirmed Bookings'}
+                    </h5>
                     <Link to="/bookings" className="text-primary small text-decoration-none fw-semibold">
-                      View All ({bookings.length}) →
+                      {isBg ? `Виж всички (${bookings.length}) →` : `View All (${bookings.length}) →`}
                     </Link>
                   </div>
 
                   {bookings.length === 0 ? (
-                    <div className="p-4 text-center text-muted small">No confirmed bookings yet.</div>
+                    <div className="p-4 text-center text-muted small">
+                      {isBg ? 'Все още нямате потвърдени резервации.' : 'No confirmed bookings yet.'}
+                    </div>
                   ) : (
                     <div className="d-flex flex-column gap-3">
                       {bookings.map((bk) => (
@@ -515,17 +582,17 @@ export const UserProfilePage: React.FC = () => {
                             <div>
                               <div className="fw-bold text-dark small">{bk.businessName}</div>
                               <div className="text-secondary small">
-                                {bk.serviceSummary} • Event Date: {bk.eventDate}
+                                {bk.serviceSummary} • {isBg ? `Дата: ${bk.eventDate}` : `Event Date: ${bk.eventDate}`}
                               </div>
                               <span className="badge bg-success bg-opacity-10 text-success rounded-pill mt-1" style={{ fontSize: '0.68rem' }}>
-                                Escrow Deposit Paid (€{bk.depositAmount})
+                                {isBg ? `Платено ескроу капаро (€${bk.depositAmount})` : `Escrow Deposit Paid (€${bk.depositAmount})`}
                               </span>
                             </div>
                           </div>
                           <div className="text-md-end">
                             <div className="fw-extrabold text-dark fs-5">€{bk.totalAmount}</div>
                             <Link to="/messages" className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1 mt-1">
-                              <i className="bi bi-chat-dots me-1"></i> Chat
+                              <i className="bi bi-chat-dots me-1"></i> {isBg ? 'Чат' : 'Chat'}
                             </Link>
                           </div>
                         </div>
@@ -537,9 +604,11 @@ export const UserProfilePage: React.FC = () => {
                 {/* Active Events */}
                 <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
                   <div className="d-flex justify-content-between align-items-center mb-3">
-                    <h5 className="fw-bold text-dark mb-0">Active Event Workspaces</h5>
+                    <h5 className="fw-bold text-dark mb-0">
+                      {isBg ? 'Работни пространства за събития' : 'Active Event Workspaces'}
+                    </h5>
                     <Link to="/events/new" className="text-primary small text-decoration-none fw-semibold">
-                      + Plan New Event
+                      {isBg ? '+ Планирай ново събитие' : '+ Plan New Event'}
                     </Link>
                   </div>
                   {events.map((ev) => (
@@ -547,11 +616,11 @@ export const UserProfilePage: React.FC = () => {
                       <div>
                         <div className="fw-bold text-dark">{ev.title}</div>
                         <div className="text-muted small">
-                          {ev.eventType} • {ev.date} ({ev.city}) • {ev.guestCount} guests
+                          {ev.eventType} • {ev.date} ({ev.city}) • {ev.guestCount} {isBg ? 'гости' : 'guests'}
                         </div>
                       </div>
                       <Link to={`/events/${ev.id}`} className="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">
-                        Open Workspace →
+                        {isBg ? 'Отвори събитие →' : 'Open Workspace →'}
                       </Link>
                     </div>
                   ))}
@@ -562,12 +631,20 @@ export const UserProfilePage: React.FC = () => {
             {/* TAB 3: SECURITY & PASSWORD */}
             {activeTab === 'security' && (
               <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
-                <h5 className="fw-bold text-dark mb-1">Account Security & Credentials</h5>
-                <p className="text-muted small mb-4">Manage your password, login sessions, and authentication security.</p>
+                <h5 className="fw-bold text-dark mb-1">
+                  {isBg ? 'Сигурност на акаунта & Парола' : 'Account Security & Credentials'}
+                </h5>
+                <p className="text-muted small mb-4">
+                  {isBg
+                    ? 'Управлявайте своята парола, сесии и ниво на защита на достъпа.'
+                    : 'Manage your password, login sessions, and authentication security.'}
+                </p>
 
                 <form onSubmit={handleUpdatePassword} className="max-w-md">
                   <div className="mb-3">
-                    <label className="form-label small fw-semibold text-dark">Current Password</label>
+                    <label className="form-label small fw-semibold text-dark">
+                      {isBg ? 'Текуща парола' : 'Current Password'}
+                    </label>
                     <input
                       type="password"
                       className="form-control"
@@ -579,31 +656,35 @@ export const UserProfilePage: React.FC = () => {
                   </div>
 
                   <div className="mb-3">
-                    <label className="form-label small fw-semibold text-dark">New Password</label>
+                    <label className="form-label small fw-semibold text-dark">
+                      {isBg ? 'Нова парола' : 'New Password'}
+                    </label>
                     <input
                       type="password"
                       className="form-control"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="Minimum 6 characters"
+                      placeholder={isBg ? 'Минимум 6 символа' : 'Minimum 6 characters'}
                       required
                     />
                   </div>
 
                   <div className="mb-4">
-                    <label className="form-label small fw-semibold text-dark">Confirm New Password</label>
+                    <label className="form-label small fw-semibold text-dark">
+                      {isBg ? 'Потвърди новата парола' : 'Confirm New Password'}
+                    </label>
                     <input
                       type="password"
                       className="form-control"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      placeholder="Repeat new password"
+                      placeholder={isBg ? 'Повторете новата парола' : 'Repeat new password'}
                       required
                     />
                   </div>
 
                   <button type="submit" className="btn btn-primary rounded-pill px-4 fw-semibold shadow-xs">
-                    <i className="bi bi-key-fill me-1"></i> Update Password
+                    <i className="bi bi-key-fill me-1"></i> {isBg ? 'Обнови паролата' : 'Update Password'}
                   </button>
                 </form>
 
@@ -611,8 +692,14 @@ export const UserProfilePage: React.FC = () => {
 
                 <div className="d-flex justify-content-between align-items-center">
                   <div>
-                    <h6 className="fw-bold text-dark mb-1">Two-Factor Authentication (2FA)</h6>
-                    <p className="text-muted small mb-0">Secure login with SMS or authenticator app verification codes.</p>
+                    <h6 className="fw-bold text-dark mb-1">
+                      {isBg ? 'Двуфакторна автентикация (2FA)' : 'Two-Factor Authentication (2FA)'}
+                    </h6>
+                    <p className="text-muted small mb-0">
+                      {isBg
+                        ? 'Защитете входа с код от SMS или приложение за автентикация.'
+                        : 'Secure login with SMS or authenticator app verification codes.'}
+                    </p>
                   </div>
                   <div className="form-check form-switch">
                     <input
@@ -622,7 +709,12 @@ export const UserProfilePage: React.FC = () => {
                       checked={twoFactorEnabled}
                       onChange={() => {
                         setTwoFactorEnabled(!twoFactorEnabled);
-                        showToast(`Two-factor authentication ${!twoFactorEnabled ? 'enabled' : 'disabled'}`, 'info');
+                        showToast(
+                          isBg
+                            ? `Двуфакторната автентикация е ${!twoFactorEnabled ? 'активирана' : 'деактивирана'}`
+                            : `Two-factor authentication ${!twoFactorEnabled ? 'enabled' : 'disabled'}`,
+                          'info'
+                        );
                       }}
                     />
                   </div>
@@ -633,12 +725,20 @@ export const UserProfilePage: React.FC = () => {
             {/* TAB 4: PREFERENCES */}
             {activeTab === 'preferences' && (
               <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
-                <h5 className="fw-bold text-dark mb-1">Notification & Regional Preferences</h5>
-                <p className="text-muted small mb-4">Control how and when Eventor contacts you regarding bookings and quotes.</p>
+                <h5 className="fw-bold text-dark mb-1">
+                  {isBg ? 'Известия & Регионални настройки' : 'Notification & Regional Preferences'}
+                </h5>
+                <p className="text-muted small mb-4">
+                  {isBg
+                    ? 'Определете как и кога Eventor да се свързва с вас относно запитвания и резервации.'
+                    : 'Control how and when Eventor contacts you regarding bookings and quotes.'}
+                </p>
 
                 <form onSubmit={handleSavePreferences}>
                   <div className="mb-4">
-                    <h6 className="fw-bold text-dark mb-3">Email Notifications</h6>
+                    <h6 className="fw-bold text-dark mb-3">
+                      {isBg ? 'Имейл известия' : 'Email Notifications'}
+                    </h6>
                     <div className="d-flex flex-column gap-3">
                       <div className="form-check form-switch">
                         <input
@@ -649,7 +749,9 @@ export const UserProfilePage: React.FC = () => {
                           id="notifyQuotes"
                         />
                         <label className="form-check-label small fw-medium text-dark" htmlFor="notifyQuotes">
-                          Vendor quote proposals & price offers received
+                          {isBg
+                            ? 'Получени оферти и предложения от изпълнители'
+                            : 'Vendor quote proposals & price offers received'}
                         </label>
                       </div>
 
@@ -662,7 +764,9 @@ export const UserProfilePage: React.FC = () => {
                           id="notifyMessages"
                         />
                         <label className="form-check-label small fw-medium text-dark" htmlFor="notifyMessages">
-                          New chat messages & file attachments from service providers
+                          {isBg
+                            ? 'Нови чат съобщения и файлове от изпълнители'
+                            : 'New chat messages & file attachments from service providers'}
                         </label>
                       </div>
 
@@ -675,7 +779,9 @@ export const UserProfilePage: React.FC = () => {
                           id="notifyBookings"
                         />
                         <label className="form-check-label small fw-medium text-dark" htmlFor="notifyBookings">
-                          PayPal deposit confirmation & booking milestone alerts
+                          {isBg
+                            ? 'PayPal потвърждения за капаро и етапи по резервации'
+                            : 'PayPal deposit confirmation & booking milestone alerts'}
                         </label>
                       </div>
 
@@ -688,7 +794,9 @@ export const UserProfilePage: React.FC = () => {
                           id="notifyDigest"
                         />
                         <label className="form-check-label small fw-medium text-dark" htmlFor="notifyDigest">
-                          Monthly event planning inspiration & top provider spotlight
+                          {isBg
+                            ? 'Месечен бюлетин с идеи за събития и топ изпълнители'
+                            : 'Monthly event planning inspiration & top provider spotlight'}
                         </label>
                       </div>
                     </div>
@@ -697,7 +805,9 @@ export const UserProfilePage: React.FC = () => {
                   <hr className="my-4" />
 
                   <div className="mb-4">
-                    <h6 className="fw-bold text-dark mb-3">SMS & Mobile Alerts</h6>
+                    <h6 className="fw-bold text-dark mb-3">
+                      {isBg ? 'SMS и мобилни известия' : 'SMS & Mobile Alerts'}
+                    </h6>
                     <div className="form-check form-switch">
                       <input
                         className="form-check-input"
@@ -707,7 +817,9 @@ export const UserProfilePage: React.FC = () => {
                         id="notifySms"
                       />
                       <label className="form-check-label small fw-medium text-dark" htmlFor="notifySms">
-                        Send urgent SMS text messages when a vendor accepts a booking
+                        {isBg
+                          ? 'Изпращане на спешни SMS известия при потвърждение на резервация'
+                          : 'Send urgent SMS text messages when a vendor accepts a booking'}
                       </label>
                     </div>
                   </div>
@@ -716,33 +828,37 @@ export const UserProfilePage: React.FC = () => {
 
                   <div className="row g-3 mb-4">
                     <div className="col-md-6 col-12">
-                      <label className="form-label small fw-semibold text-dark">Preferred Currency</label>
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Предпочитана валута' : 'Preferred Currency'}
+                      </label>
                       <select
                         className="form-select"
                         value={preferredCurrency}
                         onChange={(e) => setPreferredCurrency(e.target.value)}
                       >
                         <option value="EUR">EUR (€) - European Euro</option>
-                        <option value="BGN">BGN (лв) - Bulgarian Lev</option>
+                        <option value="BGN">BGN (лв) - Български лев</option>
                         <option value="USD">USD ($) - US Dollar</option>
                       </select>
                     </div>
 
                     <div className="col-md-6 col-12">
-                      <label className="form-label small fw-semibold text-dark">Preferred Language</label>
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Предпочитан език' : 'Preferred Language'}
+                      </label>
                       <select
                         className="form-select"
                         value={preferredLanguage}
                         onChange={(e) => setPreferredLanguage(e.target.value)}
                       >
+                        <option value="bg">Български (BG)</option>
                         <option value="en">English (UK / EU)</option>
-                        <option value="bg">Bulgarian (Български)</option>
                       </select>
                     </div>
                   </div>
 
                   <button type="submit" className="btn btn-primary rounded-pill px-4 fw-semibold shadow-xs">
-                    <i className="bi bi-check2 me-1"></i> Save Preferences
+                    <i className="bi bi-check2 me-1"></i> {isBg ? 'Запази настройките' : 'Save Preferences'}
                   </button>
                 </form>
               </div>
@@ -755,30 +871,30 @@ export const UserProfilePage: React.FC = () => {
             <div className="bg-white rounded-4 p-4 border border-light shadow-sm mb-4">
               <h6 className="fw-bold text-dark mb-3 d-flex align-items-center gap-2">
                 <i className="bi bi-shield-check text-success fs-5"></i>
-                Account Trust & Verification
+                {isBg ? 'Доверие & Верификация' : 'Account Trust & Verification'}
               </h6>
 
               <div className="d-flex flex-column gap-2.5 small">
                 <div className="d-flex justify-content-between align-items-center p-2 bg-light rounded-3">
-                  <span className="text-secondary">Email Verification</span>
-                  <span className="badge bg-success bg-opacity-10 text-success">✓ Verified</span>
+                  <span className="text-secondary">{isBg ? 'Потвърден имейл' : 'Email Verification'}</span>
+                  <span className="badge bg-success bg-opacity-10 text-success">{isBg ? '✓ Потвърден' : '✓ Verified'}</span>
                 </div>
                 <div className="d-flex justify-content-between align-items-center p-2 bg-light rounded-3">
-                  <span className="text-secondary">Phone Authenticated</span>
-                  <span className="badge bg-success bg-opacity-10 text-success">✓ Verified</span>
+                  <span className="text-secondary">{isBg ? 'Потвърден телефон' : 'Phone Authenticated'}</span>
+                  <span className="badge bg-success bg-opacity-10 text-success">{isBg ? '✓ Потвърден' : '✓ Verified'}</span>
                 </div>
                 <div className="d-flex justify-content-between align-items-center p-2 bg-light rounded-3">
-                  <span className="text-secondary">Payment Escrow Ready</span>
-                  <span className="badge bg-primary bg-opacity-10 text-primary">PayPal Verified Partner</span>
+                  <span className="text-secondary">{isBg ? 'PayPal ескроу защита' : 'Payment Escrow Ready'}</span>
+                  <span className="badge bg-primary bg-opacity-10 text-primary">PayPal Partner</span>
                 </div>
               </div>
             </div>
 
             {/* Account Quick Actions */}
             <div className="bg-white rounded-4 p-4 border border-light shadow-sm mb-4">
-              <h6 className="fw-bold text-dark mb-2">{language === 'bg' ? 'Действия с акаунта' : 'Account Actions'}</h6>
+              <h6 className="fw-bold text-dark mb-2">{isBg ? 'Действия с акаунта' : 'Account Actions'}</h6>
               <p className="text-muted small mb-3">
-                {language === 'bg'
+                {isBg
                   ? 'Управлявайте вашия достъп или излезте от системата.'
                   : 'Manage your active session or log out of your account.'}
               </p>
@@ -789,21 +905,25 @@ export const UserProfilePage: React.FC = () => {
                 onClick={handleLogout}
               >
                 <i className="bi bi-box-arrow-right"></i>
-                <span>{language === 'bg' ? 'Изход от профила' : 'Log Out'}</span>
+                <span>{isBg ? 'Изход от профила' : 'Log Out'}</span>
               </button>
             </div>
 
             {/* Saved Favorites Shortcut */}
             <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
               <div className="d-flex justify-content-between align-items-center mb-2">
-                <h6 className="fw-bold text-dark mb-0">Saved Favorites</h6>
+                <h6 className="fw-bold text-dark mb-0">{isBg ? 'Запазени изпълнители' : 'Saved Favorites'}</h6>
                 <span className="badge bg-danger bg-opacity-10 text-danger rounded-pill">
-                  {favorites.length} saved
+                  {favorites.length} {isBg ? 'запазени' : 'saved'}
                 </span>
               </div>
-              <p className="text-muted small mb-3">Quickly access vendors and venues you bookmarked.</p>
+              <p className="text-muted small mb-3">
+                {isBg
+                  ? 'Бърз достъп до специалистите и локациите, които сте харесали.'
+                  : 'Quickly access vendors and venues you bookmarked.'}
+              </p>
               <Link to="/favorites" className="btn btn-outline-secondary btn-sm rounded-pill w-100 fw-semibold">
-                <i className="bi bi-heart-fill text-danger me-1"></i> View Saved Vendors
+                <i className="bi bi-heart-fill text-danger me-1"></i> {isBg ? 'Виж запазените' : 'View Saved Vendors'}
               </Link>
             </div>
           </div>
@@ -821,11 +941,17 @@ export const UserProfilePage: React.FC = () => {
           <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
             <div className="modal-content rounded-4 border-0 shadow-xl overflow-hidden">
               <div className="modal-header border-bottom bg-light">
-                <h6 className="modal-title fw-bold text-dark">Choose Profile Photo</h6>
+                <h6 className="modal-title fw-bold text-dark">
+                  {isBg ? 'Изберете профилна снимка' : 'Choose Profile Photo'}
+                </h6>
                 <button type="button" className="btn-close" onClick={() => setShowAvatarPicker(false)}></button>
               </div>
               <div className="modal-body p-4">
-                <p className="text-muted small mb-3">Select one of our curated high-resolution profile avatars:</p>
+                <p className="text-muted small mb-3">
+                  {isBg
+                    ? 'Изберете един от готовите висококачествени аватари:'
+                    : 'Select one of our curated high-resolution profile avatars:'}
+                </p>
                 <div className="row g-3">
                   {AVATAR_PRESETS.map((preset, idx) => (
                     <div className="col-4" key={idx}>
@@ -844,7 +970,7 @@ export const UserProfilePage: React.FC = () => {
               </div>
               <div className="modal-footer border-top bg-light">
                 <button type="button" className="btn btn-secondary btn-sm rounded-pill px-3" onClick={() => setShowAvatarPicker(false)}>
-                  Cancel
+                  {isBg ? 'Отказ' : 'Cancel'}
                 </button>
               </div>
             </div>

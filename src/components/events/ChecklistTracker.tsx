@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import { CustomerEvent, EventTask } from '../../types';
 import { storage } from '../../services/storageService';
 import { useToast } from '../common/ToastContext';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 interface ChecklistTrackerProps {
   event: CustomerEvent;
 }
 
 export const ChecklistTracker: React.FC<ChecklistTrackerProps> = ({ event }) => {
+  const { language } = useTranslation();
   const { showToast } = useToast();
   const [tasks, setTasks] = useState<EventTask[]>(event.tasks || []);
   const [newTitle, setNewTitle] = useState('');
@@ -44,7 +46,7 @@ export const ChecklistTracker: React.FC<ChecklistTrackerProps> = ({ event }) => 
     const updated = [...tasks, newTask];
     setTasks(updated);
     storage.saveEvent({ ...event, tasks: updated });
-    showToast(`Added task "${newTitle}"`, 'success');
+    showToast(language === 'bg' ? `Добавена задача "${newTitle}"` : `Added task "${newTitle}"`, 'success');
     setNewTitle('');
   };
 
@@ -54,18 +56,38 @@ export const ChecklistTracker: React.FC<ChecklistTrackerProps> = ({ event }) => 
     storage.saveEvent({ ...event, tasks: updated });
   };
 
+  const getCategoryName = (cat: string) => {
+    if (language !== 'bg') return cat;
+    const map: Record<string, string> = {
+      General: 'Общи',
+      Venue: 'Локация',
+      Photo: 'Фото/Видео',
+      Music: 'Музика/DJ',
+      Catering: 'Кетъринг',
+      Decor: 'Декорация',
+      Guests: 'Гости',
+    };
+    return map[cat] || cat;
+  };
+
   return (
     <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
       {/* Header & Progress */}
       <div className="d-flex justify-content-between align-items-center mb-3">
         <div>
-          <h5 className="fw-bold text-dark mb-0">Event Planning Checklist</h5>
+          <h5 className="fw-bold text-dark mb-0">
+            {language === 'bg' ? 'Контролен списък за планиране' : 'Event Planning Checklist'}
+          </h5>
           <span className="text-muted small">
-            {completedCount} of {tasks.length} tasks completed ({progressPercent}%)
+            {language === 'bg'
+              ? `${completedCount} от ${tasks.length} задачи изпълнени (${progressPercent}%)`
+              : `${completedCount} of ${tasks.length} tasks completed (${progressPercent}%)`}
           </span>
         </div>
         <span className="badge bg-primary px-3 py-2 rounded-pill fs-7">
-          {progressPercent === 100 ? 'All Completed 🎉' : 'In Progress'}
+          {progressPercent === 100
+            ? (language === 'bg' ? 'Всички са изпълнени 🎉' : 'All Completed 🎉')
+            : (language === 'bg' ? 'В процес' : 'In Progress')}
         </span>
       </div>
 
@@ -99,7 +121,7 @@ export const ChecklistTracker: React.FC<ChecklistTrackerProps> = ({ event }) => 
                 </span>
                 {task.category && (
                   <span className="badge bg-secondary bg-opacity-10 text-secondary ms-2 small" style={{ fontSize: '0.7rem' }}>
-                    {task.category}
+                    {getCategoryName(task.category)}
                   </span>
                 )}
               </div>
@@ -108,7 +130,7 @@ export const ChecklistTracker: React.FC<ChecklistTrackerProps> = ({ event }) => 
             <button
               className="btn btn-sm btn-link text-muted p-0"
               onClick={() => handleDeleteTask(task.id)}
-              title="Delete task"
+              title={language === 'bg' ? 'Изтрий задача' : 'Delete task'}
             >
               <i className="bi bi-trash"></i>
             </button>
@@ -121,7 +143,7 @@ export const ChecklistTracker: React.FC<ChecklistTrackerProps> = ({ event }) => 
         <input
           type="text"
           className="form-control rounded-3"
-          placeholder="Add custom task (e.g. Confirm wine delivery)..."
+          placeholder={language === 'bg' ? 'Добави нова задача (напр. Потвърди поръчката на торта)...' : 'Add custom task (e.g. Confirm wine delivery)...'}
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
         />
@@ -131,16 +153,16 @@ export const ChecklistTracker: React.FC<ChecklistTrackerProps> = ({ event }) => 
           value={newCategory}
           onChange={(e) => setNewCategory(e.target.value)}
         >
-          <option value="General">General</option>
-          <option value="Venue">Venue</option>
-          <option value="Photo">Photo</option>
-          <option value="Music">Music</option>
-          <option value="Catering">Catering</option>
-          <option value="Decor">Decor</option>
-          <option value="Guests">Guests</option>
+          <option value="General">{language === 'bg' ? 'Общи' : 'General'}</option>
+          <option value="Venue">{language === 'bg' ? 'Локация' : 'Venue'}</option>
+          <option value="Photo">{language === 'bg' ? 'Фото/Видео' : 'Photo'}</option>
+          <option value="Music">{language === 'bg' ? 'Музика/DJ' : 'Music'}</option>
+          <option value="Catering">{language === 'bg' ? 'Кетъринг' : 'Catering'}</option>
+          <option value="Decor">{language === 'bg' ? 'Декорация' : 'Decor'}</option>
+          <option value="Guests">{language === 'bg' ? 'Гости' : 'Guests'}</option>
         </select>
         <button type="submit" className="btn btn-primary rounded-pill px-4 text-nowrap">
-          <i className="bi bi-plus-lg me-1"></i> Add Task
+          <i className="bi bi-plus-lg me-1"></i> {language === 'bg' ? 'Добави' : 'Add Task'}
         </button>
       </form>
     </div>

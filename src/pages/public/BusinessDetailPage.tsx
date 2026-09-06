@@ -8,8 +8,30 @@ import { RequestQuoteModal } from '../../components/marketplace/RequestQuoteModa
 import { useToast } from '../../components/common/ToastContext';
 import { PayPalCheckoutModal, PayPalSuccessResult } from '../../components/common/PayPalCheckoutModal';
 import { PayPalCheckoutItem, PackageItem } from '../../types';
+import { useTranslation } from '../../i18n/LanguageContext';
+
+const getCategoryDisplayName = (name: string, lang: string) => {
+  if (lang !== 'bg') return name;
+  const map: Record<string, string> = {
+    Venues: 'Локации и зали',
+    Photography: 'Фотография',
+    Videography: 'Видеозаснемане',
+    'DJs & Music': 'DJ и Музика',
+    Catering: 'Кетъринг',
+    'Decor & Flowers': 'Декорация и Цветя',
+    'Event Planning': 'Организация и Агенции',
+    'Hair & Makeup': 'Прическа и Грим',
+    'Cakes & Desserts': 'Торти и Сладкарство',
+    'Hosts & Animators': 'Водещи и Аниматори',
+    'Lighting & Effects': 'Осветление и Ефекти',
+    'Transport & Cars': 'Транспорт и Автомобили',
+    Decoration: 'Декорация и Цветя',
+  };
+  return map[name] || name;
+};
 
 export const BusinessDetailPage: React.FC = () => {
+  const { language } = useTranslation();
   const { slug } = useParams<{ slug: string }>();
   const business = storage.getBusinessBySlug(slug || '') || storage.getBusinesses()[0];
   const reviews = storage.getReviews().filter((r) => r.businessId === business.id);
@@ -42,13 +64,17 @@ export const BusinessDetailPage: React.FC = () => {
   };
 
   const handlePackagePaymentSuccess = (result: PayPalSuccessResult) => {
+    const currentUser = storage.getCurrentUser();
+    const userEvents = storage.getEvents();
+    const activeEvent = userEvents[0];
+
     if (selectedPackageForPayPal) {
       storage.createDirectBooking({
-        eventId: 'event-1',
-        eventTitle: "Maria & Georgi's Wedding",
-        customerId: 'user-customer',
-        customerName: 'Maria Petrova',
-        customerEmail: 'customer@eventor.demo',
+        eventId: activeEvent?.id || `event-${Date.now()}`,
+        eventTitle: activeEvent?.title || `${business.categoryName} Booking`,
+        customerId: currentUser?.id || 'customer-anonymous',
+        customerName: currentUser?.name || 'Client',
+        customerEmail: currentUser?.email || 'client@eventor.bg',
         businessId: business.id,
         businessName: business.name,
         businessLogo: business.logoImage,
@@ -56,7 +82,7 @@ export const BusinessDetailPage: React.FC = () => {
         totalAmount: selectedPackageForPayPal.totalPrice,
         depositAmount: result.depositAmount,
         platformFee: result.platformFee,
-        eventDate: '2027-06-18',
+        eventDate: activeEvent?.date || new Date().toISOString().split('T')[0],
         serviceSummary: selectedPackageForPayPal.name,
         paymentMethod: 'PAYPAL',
         paypalTransactionId: result.captureId || result.transactionId,
@@ -65,14 +91,24 @@ export const BusinessDetailPage: React.FC = () => {
         purchaseDescription: result.purchaseDescription,
       });
 
-      showToast(`Package booked with PayPal! Deposit of €${result.depositAmount} secured in escrow.`, 'success');
+      showToast(
+        language === 'bg'
+          ? `Пакетът е резервиран с PayPal! Капаро от €${result.depositAmount} е защитено в ескроу.`
+          : `Package booked with PayPal! Deposit of €${result.depositAmount} secured in escrow.`,
+        'success'
+      );
     }
   };
 
   const handleToggleFav = () => {
     const next = storage.toggleFavorite(business.id);
     setIsFavorite(next);
-    showToast(next ? `Saved ${business.name} to favorites` : 'Removed from favorites', next ? 'success' : 'info');
+    showToast(
+      next
+        ? language === 'bg' ? `Запазено ${business.name} в любими` : `Saved ${business.name} to favorites`
+        : language === 'bg' ? 'Премахнат от любими' : 'Removed from favorites',
+      next ? 'success' : 'info'
+    );
   };
 
   const handleShare = () => {
@@ -84,7 +120,7 @@ export const BusinessDetailPage: React.FC = () => {
       }).catch(() => {});
     } else {
       navigator.clipboard.writeText(window.location.href);
-      showToast('Profile link copied to clipboard!', 'info');
+      showToast(language === 'bg' ? 'Връзката е копирана в клипборда!' : 'Profile link copied to clipboard!', 'info');
     }
   };
 
@@ -122,9 +158,13 @@ export const BusinessDetailPage: React.FC = () => {
         <div className="container py-4">
           {/* Breadcrumb */}
           <div className="d-flex align-items-center gap-2 mb-3 small text-muted">
-            <Link to="/businesses" className="text-decoration-none text-muted">Businesses</Link>
+            <Link to="/businesses" className="text-decoration-none text-muted">
+              {language === 'bg' ? 'Изпълнители' : 'Businesses'}
+            </Link>
             <span>/</span>
-            <Link to={`/category/${business.categoryId}`} className="text-decoration-none text-muted">{business.categoryName}</Link>
+            <Link to={`/category/${business.categoryId}`} className="text-decoration-none text-muted">
+              {getCategoryDisplayName(business.categoryName, language)}
+            </Link>
             <span>/</span>
             <span className="text-dark fw-semibold">{business.name}</span>
           </div>
@@ -175,13 +215,13 @@ export const BusinessDetailPage: React.FC = () => {
                   {business.verified && <VerifiedBadge />}
                 </div>
                 <div className="d-flex flex-wrap align-items-center gap-3 text-muted small">
-                  <span className="fw-semibold text-primary">{business.categoryName}</span>
+                  <span className="fw-semibold text-primary">{getCategoryDisplayName(business.categoryName, language)}</span>
                   <span>·</span>
                   <RatingStars rating={business.rating} reviewCount={business.reviewCount} />
                   <span>·</span>
-                  <span><i className="bi bi-geo-alt-fill text-danger me-1"></i>{business.city}, Bulgaria</span>
+                  <span><i className="bi bi-geo-alt-fill text-danger me-1"></i>{business.city}, {language === 'bg' ? 'България' : 'Bulgaria'}</span>
                   <span>·</span>
-                  <span>~{business.responseTimeMin}m response time</span>
+                  <span>~{business.responseTimeMin}{language === 'bg' ? ' мин отговор' : 'm response time'}</span>
                 </div>
               </div>
             </div>
@@ -193,12 +233,16 @@ export const BusinessDetailPage: React.FC = () => {
                 onClick={handleToggleFav}
               >
                 <i className={`bi ${isFavorite ? 'bi-heart-fill' : 'bi-heart'} me-1.5`}></i>
-                <span>{isFavorite ? 'Saved' : 'Save'}</span>
+                <span>
+                  {isFavorite
+                    ? language === 'bg' ? 'Запазено' : 'Saved'
+                    : language === 'bg' ? 'Запази' : 'Save'}
+                </span>
               </button>
 
               <button className="btn btn-light rounded-pill px-3 py-2 border text-secondary" onClick={handleShare}>
                 <i className="bi bi-share me-1.5"></i>
-                <span>Share</span>
+                <span>{language === 'bg' ? 'Сподели' : 'Share'}</span>
               </button>
 
               <button
@@ -206,7 +250,7 @@ export const BusinessDetailPage: React.FC = () => {
                 onClick={() => setIsQuoteOpen(true)}
               >
                 <i className="bi bi-send-fill me-1.5"></i>
-                <span>Request Quote</span>
+                <span>{language === 'bg' ? 'Запитване за оферта' : 'Request Quote'}</span>
               </button>
             </div>
           </div>
@@ -214,13 +258,13 @@ export const BusinessDetailPage: React.FC = () => {
           {/* Sticky Tab Navigation */}
           <ul className="nav nav-pills mt-4 border-top pt-3 gap-2">
             {[
-              { key: 'overview', label: 'Overview', icon: 'bi-grid' },
-              { key: 'packages', label: 'Packages & Pricing', icon: 'bi-box-seam' },
-              { key: 'portfolio', label: 'Portfolio Gallery', icon: 'bi-images' },
-              { key: 'reviews', label: `Reviews (${reviews.length})`, icon: 'bi-star' },
-              { key: 'availability', label: 'Availability', icon: 'bi-calendar3' },
-              { key: 'about', label: 'About & Credentials', icon: 'bi-award' },
-              { key: 'faq', label: 'FAQ', icon: 'bi-question-circle' },
+              { key: 'overview', label: language === 'bg' ? 'Общ преглед' : 'Overview', icon: 'bi-grid' },
+              { key: 'packages', label: language === 'bg' ? 'Пакети и цени' : 'Packages & Pricing', icon: 'bi-box-seam' },
+              { key: 'portfolio', label: language === 'bg' ? 'Портфолио' : 'Portfolio Gallery', icon: 'bi-images' },
+              { key: 'reviews', label: `${language === 'bg' ? 'Отзиви' : 'Reviews'} (${reviews.length})`, icon: 'bi-star' },
+              { key: 'availability', label: language === 'bg' ? 'Свободни дати' : 'Availability', icon: 'bi-calendar3' },
+              { key: 'about', label: language === 'bg' ? 'За изпълнителя' : 'About & Credentials', icon: 'bi-award' },
+              { key: 'faq', label: language === 'bg' ? 'ЧЗВ' : 'FAQ', icon: 'bi-question-circle' },
             ].map((t) => (
               <li className="nav-item" key={t.key}>
                 <button
@@ -246,10 +290,14 @@ export const BusinessDetailPage: React.FC = () => {
             {activeTab === 'overview' && (
               <div className="d-flex flex-column gap-4">
                 <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
-                  <h4 className="fw-bold text-dark mb-3">About the Service</h4>
+                  <h4 className="fw-bold text-dark mb-3">
+                    {language === 'bg' ? 'За услугата' : 'About the Service'}
+                  </h4>
                   <p className="text-secondary leading-relaxed mb-4">{business.description}</p>
 
-                  <h5 className="fw-bold text-dark mb-3">Key Specialties & Deliverables</h5>
+                  <h5 className="fw-bold text-dark mb-3">
+                    {language === 'bg' ? 'Ключови специализации и услуги' : 'Key Specialties & Deliverables'}
+                  </h5>
                   <div className="row g-2">
                     {business.services.map((srv, i) => (
                       <div className="col-md-6 col-12" key={i}>
@@ -266,14 +314,21 @@ export const BusinessDetailPage: React.FC = () => {
                 {business.packages[0] && (
                   <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
                     <div className="d-flex justify-content-between align-items-center mb-3">
-                      <h4 className="fw-bold text-dark mb-0">Featured Package</h4>
-                      <span className="badge bg-primary rounded-pill px-3 py-1">Best Value</span>
+                      <h4 className="fw-bold text-dark mb-0">
+                        {language === 'bg' ? 'Препоръчан пакет' : 'Featured Package'}
+                      </h4>
+                      <span className="badge bg-primary rounded-pill px-3 py-1">
+                        {language === 'bg' ? 'Най-изгоден' : 'Best Value'}
+                      </span>
                     </div>
                     <div className="p-3 rounded-3 bg-light border">
                       <div className="d-flex justify-content-between align-items-start mb-2">
                         <div>
                           <h5 className="fw-bold text-dark mb-1">{business.packages[0].name}</h5>
-                          <span className="text-muted small">{business.packages[0].durationHours} hours full service</span>
+                          <span className="text-muted small">
+                            {business.packages[0].durationHours}{' '}
+                            {language === 'bg' ? 'часа пълно обслужване' : 'hours full service'}
+                          </span>
                         </div>
                         <span className="fs-3 fw-extrabold text-primary">€{business.packages[0].price}</span>
                       </div>
@@ -290,7 +345,7 @@ export const BusinessDetailPage: React.FC = () => {
                         className="btn btn-primary rounded-pill px-4 py-2 fw-semibold"
                         onClick={() => setIsQuoteOpen(true)}
                       >
-                        Request This Package
+                        {language === 'bg' ? 'Заяви този пакет' : 'Request This Package'}
                       </button>
                     </div>
                   </div>
@@ -302,8 +357,14 @@ export const BusinessDetailPage: React.FC = () => {
             {activeTab === 'packages' && (
               <div className="d-flex flex-column gap-4">
                 <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
-                  <h4 className="fw-bold text-dark mb-2">Available Packages & Add-ons</h4>
-                  <p className="text-muted small mb-4">Choose a pre-configured package or request custom timing.</p>
+                  <h4 className="fw-bold text-dark mb-2">
+                    {language === 'bg' ? 'Налични пакети и добавки' : 'Available Packages & Add-ons'}
+                  </h4>
+                  <p className="text-muted small mb-4">
+                    {language === 'bg'
+                      ? 'Изберете предварително конфигуриран пакет или заявете персонална оферта.'
+                      : 'Choose a pre-configured package or request custom timing.'}
+                  </p>
 
                   <div className="row g-4">
                     {business.packages.map((pkg) => (
@@ -314,10 +375,15 @@ export const BusinessDetailPage: React.FC = () => {
                               <div className="d-flex align-items-center gap-2">
                                 <h5 className="fw-extrabold text-dark mb-0">{pkg.name}</h5>
                                 {pkg.isPopular && (
-                                  <span className="badge bg-primary text-white rounded-pill px-2.5 py-1">Most Popular</span>
+                                  <span className="badge bg-primary text-white rounded-pill px-2.5 py-1">
+                                    {language === 'bg' ? 'Най-популярен' : 'Most Popular'}
+                                  </span>
                                 )}
                               </div>
-                              <span className="text-muted small">{pkg.durationHours} Hours Dedicated Coverage</span>
+                              <span className="text-muted small">
+                                {pkg.durationHours}{' '}
+                                {language === 'bg' ? 'часа ангажираност' : 'Hours Dedicated Coverage'}
+                              </span>
                             </div>
                             <div className="text-md-end">
                               <span className="fs-3 fw-extrabold text-primary">€{pkg.price}</span>
@@ -343,13 +409,17 @@ export const BusinessDetailPage: React.FC = () => {
                               onClick={() => handleBookPackageWithPayPal(pkg)}
                             >
                               <i className="bi bi-shield-check text-success"></i>
-                              <span>Book with PayPal Deposit (€{Math.round(pkg.price * 0.2)})</span>
+                              <span>
+                                {language === 'bg'
+                                  ? `Резервирай с PayPal капаро (€${Math.round(pkg.price * 0.2)})`
+                                  : `Book with PayPal Deposit (€${Math.round(pkg.price * 0.2)})`}
+                              </span>
                             </button>
                             <button
                               className="btn btn-primary rounded-pill px-4 py-2 fw-bold"
                               onClick={() => setIsQuoteOpen(true)}
                             >
-                              Request Custom Timing
+                              {language === 'bg' ? 'Запитване за друго време' : 'Request Custom Timing'}
                             </button>
                           </div>
                         </div>
@@ -365,21 +435,31 @@ export const BusinessDetailPage: React.FC = () => {
               <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
                 <div className="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center gap-3 mb-4">
                   <div>
-                    <h4 className="fw-bold text-dark mb-1">Portfolio & Recent Works</h4>
-                    <p className="text-muted small mb-0">Click any image to view in full resolution.</p>
+                    <h4 className="fw-bold text-dark mb-1">
+                      {language === 'bg' ? 'Портфолио и скорошни проекти' : 'Portfolio & Recent Works'}
+                    </h4>
+                    <p className="text-muted small mb-0">
+                      {language === 'bg' ? 'Кликнете върху изображение, за да го отворите в пълен размер.' : 'Click any image to view in full resolution.'}
+                    </p>
                   </div>
 
                   {/* Category Filter Pills */}
                   <div className="d-flex flex-wrap gap-1">
-                    {['All', 'Wedding', 'Birthday', 'Corporate', 'Party'].map((cat) => (
+                    {[
+                      { key: 'All', label: language === 'bg' ? 'Всички' : 'All' },
+                      { key: 'Wedding', label: language === 'bg' ? 'Сватба' : 'Wedding' },
+                      { key: 'Birthday', label: language === 'bg' ? 'Рожден ден' : 'Birthday' },
+                      { key: 'Corporate', label: language === 'bg' ? 'Корпоративни' : 'Corporate' },
+                      { key: 'Party', label: language === 'bg' ? 'Парти' : 'Party' },
+                    ].map((cat) => (
                       <button
-                        key={cat}
+                        key={cat.key}
                         className={`btn btn-sm rounded-pill px-3 ${
-                          portfolioCategory === cat ? 'btn-primary' : 'btn-light border text-muted'
+                          portfolioCategory === cat.key ? 'btn-primary' : 'btn-light border text-muted'
                         }`}
-                        onClick={() => setPortfolioCategory(cat)}
+                        onClick={() => setPortfolioCategory(cat.key)}
                       >
-                        {cat}
+                        {cat.label}
                       </button>
                     ))}
                   </div>
@@ -412,8 +492,14 @@ export const BusinessDetailPage: React.FC = () => {
               <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
                 <div className="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
                   <div>
-                    <h4 className="fw-bold text-dark mb-1">Client Feedback & Ratings</h4>
-                    <span className="text-muted small">Based on {business.reviewCount} verified bookings</span>
+                    <h4 className="fw-bold text-dark mb-1">
+                      {language === 'bg' ? 'Отзиви и клиентски оценки' : 'Client Feedback & Ratings'}
+                    </h4>
+                    <span className="text-muted small">
+                      {language === 'bg'
+                        ? `На базата на ${business.reviewCount} проверени резервации`
+                        : `Based on ${business.reviewCount} verified bookings`}
+                    </span>
                   </div>
                   <div className="text-end">
                     <span className="display-6 fw-extrabold text-dark">{business.rating.toFixed(1)}</span>
@@ -446,7 +532,7 @@ export const BusinessDetailPage: React.FC = () => {
                       {rev.businessReply && (
                         <div className="p-3 rounded-3 bg-white border small ms-3">
                           <span className="fw-bold text-primary d-block mb-1">
-                            Response from {business.name} ({rev.businessReply.date}):
+                            {language === 'bg' ? 'Отговор от' : 'Response from'} {business.name} ({rev.businessReply.date}):
                           </span>
                           <p className="text-muted mb-0">{rev.businessReply.comment}</p>
                         </div>
@@ -460,22 +546,33 @@ export const BusinessDetailPage: React.FC = () => {
             {/* Tab: Availability */}
             {activeTab === 'availability' && (
               <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
-                <h4 className="fw-bold text-dark mb-2">Calendar Availability</h4>
-                <p className="text-muted small mb-4">Dates marked in red are fully booked. Green indicates open dates.</p>
+                <h4 className="fw-bold text-dark mb-2">
+                  {language === 'bg' ? 'Календар на заетостта' : 'Calendar Availability'}
+                </h4>
+                <p className="text-muted small mb-4">
+                  {language === 'bg'
+                    ? 'Датите в червено са заети, а зелените са свободни.'
+                    : 'Dates marked in red are fully booked. Green indicates open dates.'}
+                </p>
 
                 <div className="p-3 bg-light rounded-3 border">
                   <div className="d-flex align-items-center gap-3 mb-3">
-                    <span className="badge bg-success rounded-pill px-3 py-1">Available for June 2027</span>
-                    <span className="text-muted small">Peak summer weekend dates fill up quickly!</span>
+                    <span className="badge bg-success rounded-pill px-3 py-1">
+                      {language === 'bg' ? 'Свободни дати за летния сезон 2026/2027' : 'Available for June 2027'}
+                    </span>
+                    <span className="text-muted small">
+                      {language === 'bg' ? 'Уикендите през лятото се запълват бързо!' : 'Peak summer weekend dates fill up quickly!'}
+                    </span>
                   </div>
                   <p className="small text-secondary mb-3">
-                    Currently blocked dates: {business.blockedDates.join(', ') || 'All open'}
+                    {language === 'bg' ? 'Текущо блокирани дати:' : 'Currently blocked dates:'}{' '}
+                    {business.blockedDates.join(', ') || (language === 'bg' ? 'Всички са свободни' : 'All open')}
                   </p>
                   <button
                     className="btn btn-outline-primary rounded-pill px-4 py-2 fw-semibold"
                     onClick={() => setIsQuoteOpen(true)}
                   >
-                    Check My Specific Date
+                    {language === 'bg' ? 'Провери моята конкретна дата' : 'Check My Specific Date'}
                   </button>
                 </div>
               </div>
@@ -484,10 +581,14 @@ export const BusinessDetailPage: React.FC = () => {
             {/* Tab: About */}
             {activeTab === 'about' && (
               <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
-                <h4 className="fw-bold text-dark mb-3">About {business.name}</h4>
+                <h4 className="fw-bold text-dark mb-3">
+                  {language === 'bg' ? `За ${business.name}` : `About ${business.name}`}
+                </h4>
                 <p className="text-secondary leading-relaxed mb-4">{business.about}</p>
 
-                <h5 className="fw-bold text-dark mb-3">Languages Spoken</h5>
+                <h5 className="fw-bold text-dark mb-3">
+                  {language === 'bg' ? 'Говорими езици' : 'Languages Spoken'}
+                </h5>
                 <div className="d-flex gap-2 mb-4">
                   {business.languages.map((l) => (
                     <span key={l} className="badge bg-light text-dark border px-3 py-1.5 rounded-pill">
@@ -496,9 +597,13 @@ export const BusinessDetailPage: React.FC = () => {
                   ))}
                 </div>
 
-                <h5 className="fw-bold text-dark mb-3">Service Coverage Area</h5>
+                <h5 className="fw-bold text-dark mb-3">
+                  {language === 'bg' ? 'Обхват на обслужване' : 'Service Coverage Area'}
+                </h5>
                 <p className="text-secondary small">
-                  Based in {business.city}, servicing venues within a {business.serviceRadiusKm} km radius (Sofia, Plovdiv, Varna, Burgas, and surrounding regions).
+                  {language === 'bg'
+                    ? `Базиран в гр. ${business.city}, обслужва локации в радиус от ${business.serviceRadiusKm} км (София, Пловдив, Варна, Бургас и съседните региони).`
+                    : `Based in ${business.city}, servicing venues within a ${business.serviceRadiusKm} km radius (Sofia, Plovdiv, Varna, Burgas, and surrounding regions).`}
                 </p>
               </div>
             )}
@@ -506,7 +611,9 @@ export const BusinessDetailPage: React.FC = () => {
             {/* Tab: FAQ */}
             {activeTab === 'faq' && (
               <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
-                <h4 className="fw-bold text-dark mb-4">Frequently Asked Questions</h4>
+                <h4 className="fw-bold text-dark mb-4">
+                  {language === 'bg' ? 'Често задавани въпроси' : 'Frequently Asked Questions'}
+                </h4>
                 <div className="accordion accordion-flush" id="bizFaqAccordion">
                   {business.faqs.map((faq, idx) => (
                     <div className="accordion-item" key={idx}>
@@ -537,18 +644,28 @@ export const BusinessDetailPage: React.FC = () => {
             <div className="position-sticky" style={{ top: '90px' }}>
               <div className="card border-0 rounded-4 shadow-sm bg-white p-4">
                 <div className="d-flex justify-content-between align-items-baseline mb-2">
-                  <span className="text-muted small">Starting from</span>
+                  <span className="text-muted small">
+                    {language === 'bg' ? 'Цени от' : 'Starting from'}
+                  </span>
                   <span className="fs-3 fw-extrabold text-primary">€{business.startingPrice}</span>
                 </div>
 
                 <div className="p-3 bg-light rounded-3 mb-3 border">
                   <div className="d-flex align-items-center gap-2 text-dark small fw-semibold mb-1">
                     <i className="bi bi-lightning-charge-fill text-warning"></i>
-                    <span>Fast Response (~{business.responseTimeMin} mins)</span>
+                    <span>
+                      {language === 'bg'
+                        ? `Бърз отговор (~${business.responseTimeMin} мин)`
+                        : `Fast Response (~${business.responseTimeMin} mins)`}
+                    </span>
                   </div>
                   <div className="d-flex align-items-center gap-2 text-dark small fw-semibold">
                     <i className="bi bi-shield-check text-success"></i>
-                    <span>PayPal Escrow Deposit Protection</span>
+                    <span>
+                      {language === 'bg'
+                        ? 'PayPal ескроу защита на капарото'
+                        : 'PayPal Escrow Deposit Protection'}
+                    </span>
                   </div>
                 </div>
 
@@ -557,7 +674,7 @@ export const BusinessDetailPage: React.FC = () => {
                   onClick={() => setIsQuoteOpen(true)}
                 >
                   <i className="bi bi-send-fill me-1.5"></i>
-                  <span>Request Custom Quote</span>
+                  <span>{language === 'bg' ? 'Запитване за персонална оферта' : 'Request Custom Quote'}</span>
                 </button>
 
                 <Link
@@ -565,7 +682,7 @@ export const BusinessDetailPage: React.FC = () => {
                   className="btn btn-outline-secondary w-100 rounded-pill py-2.5 fw-semibold"
                 >
                   <i className="bi bi-chat-dots me-1.5"></i>
-                  <span>Direct Message</span>
+                  <span>{language === 'bg' ? 'Директно съобщение' : 'Direct Message'}</span>
                 </Link>
               </div>
             </div>

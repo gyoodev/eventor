@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { storage } from '../../services/storageService';
 import { BusinessOffer } from '../../types';
+import { useTranslation } from '../../i18n/LanguageContext';
 
 export const BusinessOffersPage: React.FC = () => {
+  const { language } = useTranslation();
   const [offers, setOffers] = useState<BusinessOffer[]>(storage.getOffers());
 
   useEffect(() => {
@@ -11,12 +13,20 @@ export const BusinessOffersPage: React.FC = () => {
     });
   }, []);
 
+  const isBg = language === 'bg';
+
   return (
     <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
       <div className="container">
         <div className="mb-4">
-          <h1 className="fw-extrabold text-dark fs-2 mb-1">Sent Proposals & Offers</h1>
-          <p className="text-muted small mb-0">Track proposal statuses and customer acceptance.</p>
+          <h1 className="fw-extrabold text-dark fs-2 mb-1">
+            {isBg ? 'Изпратени оферти и предложения' : 'Sent Proposals & Offers'}
+          </h1>
+          <p className="text-muted small mb-0">
+            {isBg
+              ? 'Проследявайте статуса на предложенията и отговорите от клиенти.'
+              : 'Track proposal statuses and customer acceptance.'}
+          </p>
         </div>
 
         <div className="row g-4">
@@ -31,20 +41,20 @@ export const BusinessOffersPage: React.FC = () => {
                       <span>·</span>
                       <span>{off.requestDate}</span>
                       <span>·</span>
-                      <span>{off.durationHours}h coverage</span>
+                      <span>{off.durationHours}{isBg ? 'ч покритие' : 'h coverage'}</span>
                     </div>
                   </div>
 
                   <span className={`badge rounded-pill px-3 py-1.5 fw-bold ${
                     off.status === 'Accepted' ? 'bg-success' : 'bg-warning text-dark'
                   }`}>
-                    {off.status}
+                    {isBg ? (off.status === 'Accepted' ? 'Приета' : 'Изпратена') : off.status}
                   </span>
                 </div>
 
                 <div className="p-3 bg-light rounded-3 mb-3 border small">
                   <div className="d-flex justify-content-between fw-bold text-dark mb-2">
-                    <span>Quoted Price</span>
+                    <span>{isBg ? 'Оферирана цена' : 'Quoted Price'}</span>
                     <span className="text-primary fs-5">€{off.price}</span>
                   </div>
                   <p className="text-secondary mb-2">{off.description}</p>
@@ -59,8 +69,8 @@ export const BusinessOffersPage: React.FC = () => {
                 </div>
 
                 <div className="mt-auto pt-2 text-muted small d-flex justify-content-between align-items-center border-top">
-                  <span>Sent on {off.createdAt}</span>
-                  <span>Valid until {off.validUntil}</span>
+                  <span>{isBg ? 'Изпратена на' : 'Sent on'} {off.createdAt}</span>
+                  <span>{isBg ? 'Валидна до' : 'Valid until'} {off.validUntil}</span>
                 </div>
               </div>
             </div>

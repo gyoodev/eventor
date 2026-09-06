@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CATEGORIES } from '../../services/mockData';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { useToast } from './ToastContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { storage } from '../../services/storageService';
 
 export const Footer: React.FC = () => {
   const { t, language } = useTranslation();
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
+  const categories = storage.getCategories();
 
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
@@ -190,7 +191,7 @@ export const Footer: React.FC = () => {
               {t('footer.categoriesTitle')}
             </h6>
             <ul className="list-unstyled mb-0 d-flex flex-column gap-2 small">
-              {CATEGORIES.slice(0, 6).map((c) => (
+              {categories.slice(0, 6).map((c) => (
                 <li key={c.id}>
                   <Link
                     to={`/category/${c.slug}`}
