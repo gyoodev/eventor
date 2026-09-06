@@ -14,6 +14,8 @@ import {
   Category,
   SubscriptionPlan,
   AuditLogItem,
+  PlatformSettings,
+  EmailTemplate,
 } from '../types';
 import {
   CATEGORIES,
@@ -421,6 +423,9 @@ class StorageService {
         }
         this.setCurrentUser(user);
         this.setupUserRealtimeListeners(user);
+        if (user.role === 'ADMIN') {
+          this.logAdminAction('ADMIN_LOGIN', `Security Portal (${user.email})`, 'SUCCESS', 'Admin authenticated via email & password');
+        }
         this.notify();
         return { success: true, user };
       }
@@ -530,6 +535,9 @@ class StorageService {
 
       this.setCurrentUser(user);
       this.setupUserRealtimeListeners(user);
+      if (user.role === 'ADMIN') {
+        this.logAdminAction('ADMIN_LOGIN', `Security Portal (${user.email})`, 'SUCCESS', 'Admin authenticated via Google OAuth SSO');
+      }
       this.notify();
       return { success: true, user, isNewUser };
     } catch (err: any) {
@@ -557,10 +565,19 @@ class StorageService {
   }
 
   public updateUser(user: User) {
-    this.setCurrentUser(user);
+    if (this.getCurrentUser()?.id === user.id) {
+      this.setCurrentUser(user);
+    }
     const users = this.getUsers().map((u) => (u.id === user.id ? user : u));
     localStorage.setItem('ep_users', JSON.stringify(users));
     syncDocToFirestore('users', user.id, user);
+    this.notify();
+  }
+
+  public deleteUser(userId: string): void {
+    const users = this.getUsers().filter((u) => u.id !== userId);
+    localStorage.setItem('ep_users', JSON.stringify(users));
+    deleteDoc(doc(db, 'users', userId)).catch((e) => console.warn('deleteDoc user:', e));
     this.notify();
   }
 
@@ -682,6 +699,13 @@ class StorageService {
     }
     localStorage.setItem('ep_events', JSON.stringify(list));
     syncDocToFirestore('events', event.id, event);
+    this.notify();
+  }
+
+  public deleteEvent(eventId: string): void {
+    const list = this.getEvents().filter((e) => e.id !== eventId);
+    localStorage.setItem('ep_events', JSON.stringify(list));
+    deleteDoc(doc(db, 'events', eventId)).catch((e) => console.warn('deleteDoc event:', e));
     this.notify();
   }
 
@@ -1061,10 +1085,110 @@ class StorageService {
     this.notify();
   }
 
+  // --- Platform Settings ---
+  public getSettings(): PlatformSettings {
+    const raw = localStorage.getItem('ep_platform_settings');
+    return raw ? JSON.parse(raw) : DEFAULT_PLATFORM_SETTINGS;
+  }
+
+  public saveSettings(settings: PlatformSettings): void {
+    const updated = {
+      ...settings,
+      updatedAt: new Date().toISOString().replace('T', ' ').substring(0, 19),
+    };
+    localStorage.setItem('ep_platform_settings', JSON.stringify(updated));
+    syncDocToFirestore('settings', 'platform', updated);
+    this.logAdminAction('SETTINGS_UPDATE', 'Platform Operational Parameters', 'SUCCESS', 'Updated commission & escrow settings');
+    this.notify();
+  }
+
+  // --- Email Templates ---
+  public getEmailTemplates(): EmailTemplate[] {
+    const raw = localStorage.getItem('ep_email_templates');
+    return raw ? JSON.parse(raw) : DEFAULT_EMAIL_TEMPLATES;
+  }
+
+  public saveEmailTemplate(template: EmailTemplate): void {
+    const list = this.getEmailTemplates();
+    const index = list.findIndex((t) => t.id === template.id || t.key === template.key);
+    const updated: EmailTemplate = {
+      ...template,
+      updatedAt: new Date().toISOString().replace('T', ' ').substring(0, 16),
+    };
+    if (index >= 0) {
+      list[index] = updated;
+    } else {
+      list.push(updated);
+    }
+    localStorage.setItem('ep_email_templates', JSON.stringify(list));
+    syncDocToFirestore('emailTemplates', updated.key, updated);
+    this.logAdminAction('EMAIL_TEMPLATE_UPDATE', `Template: ${updated.name}`, 'SUCCESS', `Updated template ${updated.key}`);
+    this.notify();
+  }
+
   // --- Audit Logs ---
   public getAuditLogs(): AuditLogItem[] {
     const raw = localStorage.getItem('ep_audit_logs');
-    return raw ? JSON.parse(raw) : [];
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {}
+    }
+    const seedLogs: AuditLogItem[] = [
+      {
+        id: 'log-seed-1',
+        timestamp: '2026-09-06 11:20:15',
+        actor: 'admin@eventor.bg',
+        role: 'ADMIN',
+        action: 'ADMIN_LOGIN',
+        target: 'Admin Security Portal',
+        status: 'SUCCESS',
+        details: 'Admin authenticated successfully via credentials',
+      },
+      {
+        id: 'log-seed-2',
+        timestamp: '2026-09-06 10:45:30',
+        actor: 'admin@eventor.bg',
+        role: 'ADMIN',
+        action: 'SETTINGS_UPDATE',
+        target: 'Platform Fee & Escrow Terms',
+        status: 'SUCCESS',
+        details: 'Updated platform fee to 5% and escrow deposit to 20%',
+      },
+      {
+        id: 'log-seed-3',
+        timestamp: '2026-09-06 09:30:00',
+        actor: 'system@eventor.bg',
+        role: 'SYSTEM',
+        action: 'FIREBASE_SYNC',
+        target: 'Cloud Firestore eventor-gkdev',
+        status: 'SUCCESS',
+        details: 'Connected to live Firestore eventor-gkdev instance',
+      },
+      {
+        id: 'log-seed-4',
+        timestamp: '2026-09-05 18:22:15',
+        actor: 'admin@eventor.bg',
+        role: 'ADMIN',
+        action: 'CATEGORY_UPDATE',
+        target: 'Taxonomy: DJs & Music',
+        status: 'SUCCESS',
+        details: 'Updated category tags and description',
+      },
+      {
+        id: 'log-seed-5',
+        timestamp: '2026-09-05 16:05:44',
+        actor: 'admin@eventor.bg',
+        role: 'ADMIN',
+        action: 'VERIFICATION_APPROVE',
+        target: 'Grand Hotel Sofia (UIC 121894451)',
+        status: 'SUCCESS',
+        details: 'Verified against Bulgarian Commercial Registry',
+      },
+    ];
+    localStorage.setItem('ep_audit_logs', JSON.stringify(seedLogs));
+    return seedLogs;
   }
 
   public saveAuditLog(log: AuditLogItem): void {
@@ -1074,6 +1198,108 @@ class StorageService {
     syncDocToFirestore('auditLogs', log.id, log);
     this.notify();
   }
+
+  public logAdminAction(
+    action: string,
+    target: string,
+    status: 'SUCCESS' | 'WARNING' | 'ERROR' = 'SUCCESS',
+    details?: string
+  ): void {
+    const current = this.getCurrentUser();
+    const log: AuditLogItem = {
+      id: `log-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
+      actor: current?.email || 'admin@eventor.bg',
+      role: current?.role || 'ADMIN',
+      action,
+      target,
+      status,
+      details,
+    };
+    this.saveAuditLog(log);
+  }
 }
+
+export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
+  platformCommissionPercent: 5,
+  escrowDepositPercent: 20,
+  escrowHoldDays: 7,
+  currency: 'EUR',
+  minBookingDeposit: 50,
+  maintenanceMode: false,
+  supportEmail: 'support@eventor.bg',
+  supportPhone: '+359 2 800 1234',
+  commercialRegistrySync: true,
+  paypalMode: 'sandbox',
+  updatedAt: '2026-09-06 10:00:00',
+};
+
+export const DEFAULT_EMAIL_TEMPLATES: EmailTemplate[] = [
+  {
+    id: 'tmpl-welcome',
+    key: 'WELCOME_EMAIL',
+    name: 'Welcome to Eventor',
+    nameBg: 'Добре дошли в Eventor',
+    category: 'AUTH',
+    subject: 'Welcome to Eventor — Your Event Marketplace',
+    subjectBg: 'Добре дошли в Eventor — Вашата платформа за събития',
+    body: 'Hello {{name}},\n\nThank you for joining Eventor! Start exploring top verified vendors or creating your event workspace.',
+    bodyBg: 'Здравейте {{name}},\n\nБлагодарим ви, че се присъединихте към Eventor! Започнете да разглеждате най-добрите проверени изпълнители или създайте своето събитие.',
+    variables: ['{{name}}', '{{email}}', '{{role}}'],
+    updatedAt: '2026-09-01 12:00',
+  },
+  {
+    id: 'tmpl-booking',
+    key: 'BOOKING_CONFIRMED',
+    name: 'Booking Confirmed & Escrow Secured',
+    nameBg: 'Потвърдена резервация и PayPal ескроу',
+    category: 'BOOKING',
+    subject: 'Booking Confirmed: {{businessName}} for {{eventTitle}}',
+    subjectBg: 'Потвърдена резервация: {{businessName}} за {{eventTitle}}',
+    body: 'Hi {{customerName}},\n\nYour 20% escrow deposit of €{{depositAmount}} with {{businessName}} is secured via PayPal. Ref: {{transactionId}}.',
+    bodyBg: 'Здравейте {{customerName}},\n\nВашето ескроу капаро от €{{depositAmount}} към {{businessName}} е успешно защитено през PayPal. Реф. номер: {{transactionId}}.',
+    variables: ['{{customerName}}', '{{businessName}}', '{{depositAmount}}', '{{eventTitle}}', '{{transactionId}}'],
+    updatedAt: '2026-09-01 12:00',
+  },
+  {
+    id: 'tmpl-offer',
+    key: 'NEW_OFFER_RECEIVED',
+    name: 'New Vendor Proposal Received',
+    nameBg: 'Получена нова оферта от изпълнител',
+    category: 'OFFER',
+    subject: 'New Offer from {{businessName}}: €{{offerPrice}}',
+    subjectBg: 'Нова оферта от {{businessName}}: €{{offerPrice}}',
+    body: 'Hi {{customerName}},\n\n{{businessName}} has submitted a proposal for your request "{{requestTitle}}". Check and compare offers.',
+    bodyBg: 'Здравейте {{customerName}},\n\n{{businessName}} изпрати персонално предложение за вашето запитване "{{requestTitle}}". Прегледайте и сравнете офертите.',
+    variables: ['{{customerName}}', '{{businessName}}', '{{offerPrice}}', '{{requestTitle}}'],
+    updatedAt: '2026-09-01 12:00',
+  },
+  {
+    id: 'tmpl-payout',
+    key: 'ESCROW_PAYOUT_RELEASED',
+    name: 'Escrow Payout Released to Vendor',
+    nameBg: 'Освободено плащане от ескроу към изпълнител',
+    category: 'ESCROW',
+    subject: 'Payment Released for {{eventTitle}}',
+    subjectBg: 'Освободено плащане за {{eventTitle}}',
+    body: 'Hello {{businessName}},\n\nThe escrow funds of €{{payoutAmount}} for {{eventTitle}} have been released to your registered PayPal account.',
+    bodyBg: 'Здравейте {{businessName}},\n\nЕскроу сумата от €{{payoutAmount}} за събитието {{eventTitle}} беше успешно преведена към вашия регистриран PayPal акаунт.',
+    variables: ['{{businessName}}', '{{payoutAmount}}', '{{eventTitle}}', '{{date}}'],
+    updatedAt: '2026-09-01 12:00',
+  },
+  {
+    id: 'tmpl-password',
+    key: 'PASSWORD_RESET',
+    name: 'Password Reset Instructions',
+    nameBg: 'Инструкции за възстановяване на парола',
+    category: 'AUTH',
+    subject: 'Reset your Eventor password',
+    subjectBg: 'Възстановяване на паролата за Eventor',
+    body: 'Hello {{name}},\n\nClick the link below to set a new password for your Eventor account. This link expires in 60 minutes.',
+    bodyBg: 'Здравейте {{name}},\n\nКликнете върху връзката по-долу, за да зададете нова парола за вашия Eventor профил. Връзката е валидна 60 минути.',
+    variables: ['{{name}}', '{{resetLink}}', '{{email}}'],
+    updatedAt: '2026-09-01 12:00',
+  },
+];
 
 export const storage = new StorageService();

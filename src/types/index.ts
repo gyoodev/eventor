@@ -326,4 +326,33 @@ export interface AuditLogItem {
   action: string;
   target: string;
   status: 'SUCCESS' | 'WARNING' | 'ERROR';
+  details?: string;
+}
+
+export interface PlatformSettings {
+  platformCommissionPercent: number;
+  escrowDepositPercent: number;
+  escrowHoldDays: number;
+  currency: string;
+  minBookingDeposit: number;
+  maintenanceMode: boolean;
+  supportEmail: string;
+  supportPhone: string;
+  commercialRegistrySync: boolean;
+  paypalMode: 'sandbox' | 'live';
+  updatedAt?: string;
+}
+
+export interface EmailTemplate {
+  id: string;
+  key: string;
+  name: string;
+  nameBg: string;
+  subject: string;
+  subjectBg: string;
+  category: 'AUTH' | 'BOOKING' | 'ESCROW' | 'OFFER';
+  body: string;
+  bodyBg: string;
+  variables: string[];
+  updatedAt: string;
 }
