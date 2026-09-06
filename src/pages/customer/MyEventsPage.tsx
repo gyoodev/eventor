@@ -5,6 +5,7 @@ import { CustomerEvent } from '../../types';
 import { EventWizardModal } from '../../components/events/EventWizardModal';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { CitySelect } from '../../components/common/CitySelect';
 
 export const MyEventsPage: React.FC = () => {
   const { language } = useTranslation();
@@ -193,13 +194,13 @@ export const MyEventsPage: React.FC = () => {
                     </div>
                     <div className="col-6">
                       <label className="form-label small fw-bold text-muted">
-                        {isBg ? 'Град' : 'City'}
+                        {isBg ? 'Град / Област' : 'City / Region'}
                       </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3"
+                      <CitySelect
+                        className="form-select rounded-3"
                         value={editCity}
-                        onChange={(e) => setEditCity(e.target.value)}
+                        onChange={(val) => setEditCity(val)}
+                        language={language}
                         required
                       />
                     </div>

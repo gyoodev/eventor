@@ -4,6 +4,7 @@ import { storage } from '../../services/storageService';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { Role } from '../../types';
+import { CitySelect } from '../../components/common/CitySelect';
 
 const GoogleIcon: React.FC<{ size?: number }> = ({ size = 20 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" style={{ display: 'block', flexShrink: 0 }}>
@@ -492,16 +493,14 @@ export const RegisterPage: React.FC = () => {
                 <div className="row g-2 mb-3">
                   <div className="col-6">
                     <label className="form-label fw-semibold small text-muted">
-                      {language === 'bg' ? 'Град' : 'City'}
+                      {language === 'bg' ? 'Град / Област' : 'City / Region'}
                     </label>
-                    <select className="form-select rounded-3" value={city} onChange={(e) => setCity(e.target.value)}>
-                      <option value="Sofia">София / Sofia</option>
-                      <option value="Plovdiv">Пловдив / Plovdiv</option>
-                      <option value="Varna">Варна / Varna</option>
-                      <option value="Burgas">Бургас / Burgas</option>
-                      <option value="Ruse">Русе / Ruse</option>
-                      <option value="Veliko Tarnovo">Велико Търново</option>
-                    </select>
+                    <CitySelect
+                      className="form-select rounded-3"
+                      value={city}
+                      onChange={(val) => setCity(val)}
+                      language={language}
+                    />
                   </div>
                   <div className="col-6">
                     <label className="form-label fw-semibold small text-muted">

@@ -12,6 +12,7 @@ import { useToast } from '../../components/common/ToastContext';
 import { EventWizardModal } from '../../components/events/EventWizardModal';
 import { BusinessOffer, CustomerEvent, EventType } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { CitySelect } from '../../components/common/CitySelect';
 
 export const EventWorkspacePage: React.FC = () => {
   const { language } = useTranslation();
@@ -405,12 +406,11 @@ export const EventWorkspacePage: React.FC = () => {
                       <label className="form-label small fw-semibold text-dark">
                         {isBg ? 'Град / Населено място' : 'City / Location'}
                       </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3"
+                      <CitySelect
+                        className="form-select rounded-3"
                         value={editCity}
-                        onChange={(e) => setEditCity(e.target.value)}
-                        placeholder="София, Пловдив, Варна..."
+                        onChange={(val) => setEditCity(val)}
+                        language={language}
                         required
                       />
                     </div>

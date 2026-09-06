@@ -328,7 +328,7 @@ export interface VerificationApplication {
   eventsCompleted?: number;
   documents?: string[];
   status: VerificationStatus;
-  createdAt: string;
+  createdAt?: string;
   submittedAt?: string;
   notes?: string;
 }
@@ -396,4 +396,23 @@ export interface EmailTemplate {
   bodyBg: string;
   variables: string[];
   updatedAt: string;
+}
+
+export interface BulgarianProvince {
+  id: string;
+  nameBg: string;
+  nameEn: string;
+  centerCityId: string;
+}
+
+export interface BulgarianCity {
+  id: string;
+  nameBg: string;
+  nameEn: string;
+  provinceId: string;
+  provinceNameBg: string;
+  provinceNameEn: string;
+  isProvinceCenter?: boolean;
+  isPopular?: boolean;
+  postalCode?: string;
 }

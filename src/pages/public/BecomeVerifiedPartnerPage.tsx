@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { storage } from '../../services/storageService';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { useToast } from '../../components/common/ToastContext';
+import { CitySelect } from '../../components/common/CitySelect';
 
 export const BecomeVerifiedPartnerPage: React.FC = () => {
   const { language } = useTranslation();
@@ -347,14 +348,13 @@ export const BecomeVerifiedPartnerPage: React.FC = () => {
 
                     <div className="col-md-4 col-12">
                       <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Град / Регион *' : 'City / Region *'}
+                        {isBg ? 'Град / Област *' : 'City / Region *'}
                       </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3"
+                      <CitySelect
+                        className="form-select rounded-3"
                         value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                        placeholder={isBg ? 'София, Пловдив, Варна...' : 'Sofia, Plovdiv...'}
+                        onChange={(val) => setCity(val)}
+                        language={language}
                         required
                       />
                     </div>

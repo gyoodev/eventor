@@ -5,6 +5,7 @@ import { storage } from '../../services/storageService';
 import { useToast } from '../common/ToastContext';
 import { EventType, CustomerEvent } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { CitySelect } from '../common/CitySelect';
 
 interface EventWizardModalProps {
   isOpen: boolean;
@@ -318,18 +319,12 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
                       <label className="form-label fw-bold small text-muted">
                         {language === 'bg' ? 'Град / Област' : 'City / Region'}
                       </label>
-                      <select
+                      <CitySelect
                         className="form-select form-select-lg rounded-3"
                         value={city}
-                        onChange={(e) => setCity(e.target.value)}
-                      >
-                        <option value="Sofia">{language === 'bg' ? 'София' : 'Sofia'}</option>
-                        <option value="Plovdiv">{language === 'bg' ? 'Пловдив' : 'Plovdiv'}</option>
-                        <option value="Varna">{language === 'bg' ? 'Варна' : 'Varna'}</option>
-                        <option value="Burgas">{language === 'bg' ? 'Бургас' : 'Burgas'}</option>
-                        <option value="Ruse">{language === 'bg' ? 'Русе' : 'Ruse'}</option>
-                        <option value="Veliko Tarnovo">{language === 'bg' ? 'Велико Търново' : 'Veliko Tarnovo'}</option>
-                      </select>
+                        onChange={(val) => setCity(val)}
+                        language={language}
+                      />
                     </div>
 
                     <div className="col-md-6">

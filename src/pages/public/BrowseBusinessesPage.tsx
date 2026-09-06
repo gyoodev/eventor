@@ -6,6 +6,7 @@ import { FilterPanel, FilterState } from '../../components/marketplace/FilterPan
 import { EmptyState } from '../../components/common/EmptyState';
 import { RequestQuoteModal } from '../../components/marketplace/RequestQuoteModal';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { getCityDisplayName } from '../../data/bulgariaLocations';
 
 const getCategoryDisplayName = (name: string, lang: string) => {
   if (lang !== 'bg') return name;
@@ -25,19 +26,6 @@ const getCategoryDisplayName = (name: string, lang: string) => {
     Decoration: 'Декорация и Цветя',
   };
   return map[name] || name;
-};
-
-const getCityDisplayName = (cityName: string, lang: string) => {
-  if (lang !== 'bg') return cityName;
-  const map: Record<string, string> = {
-    Sofia: 'София',
-    Plovdiv: 'Пловдив',
-    Varna: 'Варна',
-    Burgas: 'Бургас',
-    Ruse: 'Русе',
-    'Veliko Tarnovo': 'Велико Търново',
-  };
-  return map[cityName] || cityName;
 };
 
 export const BrowseBusinessesPage: React.FC = () => {

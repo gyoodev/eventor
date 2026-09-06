@@ -225,7 +225,9 @@ export const Footer: React.FC = () => {
                 { name: language === 'bg' ? 'Варна' : 'Varna', param: 'Varna' },
                 { name: language === 'bg' ? 'Бургас' : 'Burgas', param: 'Burgas' },
                 { name: language === 'bg' ? 'Русе' : 'Ruse', param: 'Ruse' },
+                { name: language === 'bg' ? 'Стара Загора' : 'Stara Zagora', param: 'Stara Zagora' },
                 { name: language === 'bg' ? 'Велико Търново' : 'Veliko Tarnovo', param: 'Veliko Tarnovo' },
+                { name: language === 'bg' ? 'Банско & Боровец' : 'Bansko & Borovets', param: 'Bansko' },
               ].map((loc) => (
                 <li key={loc.param}>
                   <Link
@@ -237,6 +239,16 @@ export const Footer: React.FC = () => {
                   </Link>
                 </li>
               ))}
+              <li className="pt-1">
+                <Link
+                  to="/businesses"
+                  className="text-cyan text-decoration-none hover-cyan transition-all d-inline-flex align-items-center gap-1.5 fw-semibold"
+                  style={{ fontSize: '0.8rem' }}
+                >
+                  <i className="bi bi-pin-map-fill fs-8"></i>
+                  <span>{language === 'bg' ? 'Всички 28 области →' : 'All 28 Provinces →'}</span>
+                </Link>
+              </li>
             </ul>
           </div>
 

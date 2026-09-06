@@ -6,6 +6,8 @@ import { RequestQuoteModal } from '../../components/marketplace/RequestQuoteModa
 import { RatingStars } from '../../components/common/RatingStars';
 import { Category, Business } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { CitySelect } from '../../components/common/CitySelect';
+import { getCityDisplayName } from '../../data/bulgariaLocations';
 
 const getCategoryDisplayName = (name: string, lang: string) => {
   if (lang !== 'bg') return name;
@@ -25,19 +27,6 @@ const getCategoryDisplayName = (name: string, lang: string) => {
     Decoration: 'Декорация и Цветя',
   };
   return map[name] || name;
-};
-
-const getCityDisplayName = (cityName: string, lang: string) => {
-  if (lang !== 'bg') return cityName;
-  const map: Record<string, string> = {
-    Sofia: 'София',
-    Plovdiv: 'Пловдив',
-    Varna: 'Варна',
-    Burgas: 'Бургас',
-    Ruse: 'Русе',
-    'Veliko Tarnovo': 'Велико Търново',
-  };
-  return map[cityName] || cityName;
 };
 
 export const CategoryDetailPage: React.FC = () => {
@@ -149,18 +138,15 @@ export const CategoryDetailPage: React.FC = () => {
                 </span>
               </button>
 
-              <select
+              <CitySelect
                 className="form-select rounded-pill px-3 py-2 fw-semibold text-dark shadow-xs"
-                style={{ width: 180 }}
+                style={{ width: 200 }}
                 value={selectedCity}
-                onChange={(e) => setSelectedCity(e.target.value)}
-              >
-                <option value="">{language === 'bg' ? 'Всички градове' : 'All Locations'}</option>
-                <option value="Sofia">{language === 'bg' ? 'София' : 'Sofia'}</option>
-                <option value="Plovdiv">{language === 'bg' ? 'Пловдив' : 'Plovdiv'}</option>
-                <option value="Varna">{language === 'bg' ? 'Варна' : 'Varna'}</option>
-                <option value="Burgas">{language === 'bg' ? 'Бургас' : 'Burgas'}</option>
-              </select>
+                onChange={(val) => setSelectedCity(val)}
+                language={language}
+                includeAllOption={true}
+                allOptionLabel={language === 'bg' ? 'Всички градове' : 'All Locations'}
+              />
             </div>
           </div>
         </div>

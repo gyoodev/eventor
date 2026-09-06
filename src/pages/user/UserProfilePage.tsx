@@ -5,6 +5,7 @@ import { User, Booking, CustomerEvent, CustomerRequest } from '../../types';
 import { EventWizardModal } from '../../components/events/EventWizardModal';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { CitySelect } from '../../components/common/CitySelect';
 
 const AVATAR_PRESETS = [
   'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=250&auto=format&fit=crop&q=80',
@@ -456,19 +457,12 @@ export const UserProfilePage: React.FC = () => {
                         <span className="input-group-text bg-light border-end-0 text-muted">
                           <i className="bi bi-geo-alt"></i>
                         </span>
-                        <select
+                        <CitySelect
                           className="form-select border-start-0"
                           value={city}
-                          onChange={(e) => setCity(e.target.value)}
-                        >
-                          <option value="Sofia">{isBg ? 'София' : 'Sofia'}</option>
-                          <option value="Plovdiv">{isBg ? 'Пловдив' : 'Plovdiv'}</option>
-                          <option value="Varna">{isBg ? 'Варна' : 'Varna'}</option>
-                          <option value="Burgas">{isBg ? 'Бургас' : 'Burgas'}</option>
-                          <option value="Ruse">{isBg ? 'Русе' : 'Ruse'}</option>
-                          <option value="Stara Zagora">{isBg ? 'Стара Загора' : 'Stara Zagora'}</option>
-                          <option value="Bansko">{isBg ? 'Банско' : 'Bansko'}</option>
-                        </select>
+                          onChange={(val) => setCity(val)}
+                          language={language}
+                        />
                       </div>
                     </div>
 

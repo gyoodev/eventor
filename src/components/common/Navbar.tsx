@@ -243,6 +243,17 @@ export const Navbar: React.FC = () => {
                                 <span className="badge bg-light text-muted" style={{ fontSize: '0.68rem' }}>{city.count}</span>
                               </Link>
                             ))}
+                            <Link
+                              to="/businesses"
+                              className="d-flex align-items-center justify-content-between p-1.5 px-2 rounded-2 text-decoration-none text-primary hover-bg-light small fw-semibold"
+                              style={{ fontSize: '0.78rem' }}
+                              onClick={() => setOpenGroup(null)}
+                            >
+                              <span className="d-flex align-items-center gap-1.5">
+                                <i className="bi bi-pin-map-fill fs-8"></i>
+                                <span>{language === 'bg' ? 'Всички 28 области →' : 'All 28 Provinces →'}</span>
+                              </span>
+                            </Link>
                           </div>
                         </div>
 

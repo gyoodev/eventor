@@ -4,6 +4,7 @@ import { CustomerRequest } from '../../types';
 import { SendOfferModal } from '../../components/business/SendOfferModal';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { useToast } from '../../components/common/ToastContext';
+import { getCityDisplayName } from '../../data/bulgariaLocations';
 
 export const BusinessLeadsPage: React.FC = () => {
   const { language } = useTranslation();
@@ -147,7 +148,7 @@ export const BusinessLeadsPage: React.FC = () => {
                 <option value="ALL">{isBg ? 'Всички градове' : 'All Cities'}</option>
                 {uniqueCities.map((city) => (
                   <option key={city} value={city}>
-                    {city}
+                    {getCityDisplayName(city, language)}
                   </option>
                 ))}
               </select>

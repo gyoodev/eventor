@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { storage } from '../../services/storageService';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { CitySelect } from '../common/CitySelect';
 
 interface SearchBarProps {
   initialCategory?: string;
@@ -100,19 +101,14 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             </label>
             <div className="d-flex align-items-center gap-2">
               <i className="bi bi-geo-alt text-danger"></i>
-              <select
+              <CitySelect
                 className="form-select form-select-sm border-0 shadow-none p-0 fw-semibold text-dark"
                 value={city}
-                onChange={(e) => setCity(e.target.value)}
-              >
-                <option value="">{language === 'bg' ? 'Цяла България' : 'All Bulgaria'}</option>
-                <option value="Sofia">{language === 'bg' ? 'София' : 'Sofia'}</option>
-                <option value="Plovdiv">{language === 'bg' ? 'Пловдив' : 'Plovdiv'}</option>
-                <option value="Varna">{language === 'bg' ? 'Варна' : 'Varna'}</option>
-                <option value="Burgas">{language === 'bg' ? 'Бургас' : 'Burgas'}</option>
-                <option value="Ruse">{language === 'bg' ? 'Русе' : 'Ruse'}</option>
-                <option value="Veliko Tarnovo">{language === 'bg' ? 'Велико Търново' : 'Veliko Tarnovo'}</option>
-              </select>
+                onChange={(val) => setCity(val)}
+                language={language}
+                includeAllOption={true}
+                allOptionLabel={language === 'bg' ? 'Цяла България' : 'All Bulgaria'}
+              />
             </div>
           </div>
         </div>

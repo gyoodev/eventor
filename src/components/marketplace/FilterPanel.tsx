@@ -1,6 +1,7 @@
 import React from 'react';
 import { storage } from '../../services/storageService';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { CitySelect } from '../common/CitySelect';
 
 export interface FilterState {
   category: string;
@@ -93,19 +94,14 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         <label className="form-label fw-bold small text-uppercase text-muted" style={{ fontSize: '0.75rem' }}>
           {language === 'bg' ? 'Локация / Град' : 'Location / City'}
         </label>
-        <select
+        <CitySelect
           className="form-select rounded-3 border-light-subtle shadow-none"
           value={filters.city}
-          onChange={(e) => onChange({ ...filters, city: e.target.value })}
-        >
-          <option value="">{language === 'bg' ? 'Цяла България' : 'All Bulgaria'}</option>
-          <option value="Sofia">{language === 'bg' ? 'София' : 'Sofia'}</option>
-          <option value="Plovdiv">{language === 'bg' ? 'Пловдив' : 'Plovdiv'}</option>
-          <option value="Varna">{language === 'bg' ? 'Варна' : 'Varna'}</option>
-          <option value="Burgas">{language === 'bg' ? 'Бургас' : 'Burgas'}</option>
-          <option value="Ruse">{language === 'bg' ? 'Русе' : 'Ruse'}</option>
-          <option value="Veliko Tarnovo">{language === 'bg' ? 'Велико Търново' : 'Veliko Tarnovo'}</option>
-        </select>
+          onChange={(val) => onChange({ ...filters, city: val })}
+          language={language}
+          includeAllOption={true}
+          allOptionLabel={language === 'bg' ? 'Цяла България (Всички градове)' : 'All Bulgaria (All Cities)'}
+        />
       </div>
 
       {/* Event Type */}

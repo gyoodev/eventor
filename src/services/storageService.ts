@@ -1133,13 +1133,15 @@ class StorageService {
   }
 
   public submitVerificationApplication(
-    app: Omit<VerificationApplication, 'id' | 'status' | 'submittedAt'>
+    app: Omit<VerificationApplication, 'id' | 'status' | 'submittedAt' | 'createdAt'>
   ): VerificationApplication {
+    const today = new Date().toISOString().split('T')[0];
     const newApp: VerificationApplication = {
       ...app,
       id: `verif-${Date.now()}`,
       status: 'PENDING',
-      submittedAt: new Date().toISOString().split('T')[0],
+      createdAt: today,
+      submittedAt: today,
     };
     const list = this.getVerifications();
     list.unshift(newApp);
