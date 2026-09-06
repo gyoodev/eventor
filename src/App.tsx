@@ -101,8 +101,11 @@ export const App: React.FC = () => {
                 <Route path="/event/" element={<MyEventsPage />} />
                 <Route path="/events/new" element={<EventWorkspacePage />} />
                 <Route path="/event/:id" element={<EventWorkspacePage />} />
-                <Route path="/events/:id" element={<EventWorkspacePage />} />
                 <Route path="/requests" element={<CustomerRequestsPage />} />
+                <Route path="/requests/" element={<CustomerRequestsPage />} />
+                <Route path="/my-requests" element={<CustomerRequestsPage />} />
+                <Route path="/my-requests/" element={<CustomerRequestsPage />} />
+                <Route path="/customer/requests" element={<CustomerRequestsPage />} />
                 <Route path="/offers" element={<CustomerOffersPage />} />
                 <Route path="/bookings" element={<CustomerBookingsPage />} />
                 <Route path="/messages" element={<MessagesPage />} />

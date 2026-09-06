@@ -17,6 +17,7 @@ import {
   PlatformSettings,
   EmailTemplate,
   NavMenuItem,
+  RequestStatus,
 } from '../types';
 import {
   CATEGORIES,
@@ -880,10 +881,51 @@ class StorageService {
     return newReq;
   }
 
+  public getUserRequests(userId?: string, userEmail?: string): CustomerRequest[] {
+    const all = this.getRequests();
+    if (!userId && !userEmail) return all;
+    const filtered = all.filter(
+      (r) =>
+        (userId && r.customerId === userId) ||
+        (userEmail && r.customerEmail?.toLowerCase() === userEmail.toLowerCase())
+    );
+    return filtered.length > 0 ? filtered : all;
+  }
+
+  public deleteRequest(requestId: string) {
+    const list = this.getRequests().filter((r) => r.id !== requestId);
+    localStorage.setItem('ep_requests', JSON.stringify(list));
+    const offers = this.getOffers().filter((o) => o.requestId !== requestId);
+    localStorage.setItem('ep_offers', JSON.stringify(offers));
+    this.notify();
+  }
+
+  public updateRequestStatus(requestId: string, status: RequestStatus) {
+    const list = this.getRequests();
+    const target = list.find((r) => r.id === requestId);
+    if (target) {
+      target.status = status;
+      localStorage.setItem('ep_requests', JSON.stringify(list));
+      syncDocToFirestore('requests', target.id, target);
+      this.notify();
+    }
+  }
+
+  public getRequestOffers(requestId: string): BusinessOffer[] {
+    return this.getOffers().filter((o) => o.requestId === requestId);
+  }
+
   // --- Offers ---
   public getOffers(): BusinessOffer[] {
     const raw = localStorage.getItem('ep_offers');
-    return raw ? JSON.parse(raw) : [];
+    if (raw !== null) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {}
+    }
+    localStorage.setItem('ep_offers', JSON.stringify(DEFAULT_INITIAL_OFFERS));
+    return DEFAULT_INITIAL_OFFERS;
   }
 
   public async fetchOffers(): Promise<BusinessOffer[]> {
@@ -1620,6 +1662,153 @@ export const DEFAULT_INITIAL_REQUESTS: CustomerRequest[] = [
     status: 'Published',
     createdAt: '2026-09-05',
     offersCount: 1,
+  },
+];
+
+export const DEFAULT_INITIAL_OFFERS: BusinessOffer[] = [
+  {
+    id: 'off-photo-1',
+    requestId: 'req-photo-sofia',
+    requestEventTitle: 'Сватбено тържество в София',
+    requestCity: 'София',
+    requestDate: '2026-09-18',
+    requestCategory: 'Фотография',
+    businessId: 'biz-photo-lumina',
+    businessName: 'Lumina Wedding Photography',
+    businessSlug: 'lumina-photo',
+    businessLogo: 'https://images.unsplash.com/photo-1537633552985-df8429e8048b?w=200&auto=format&fit=crop&q=80',
+    businessRating: 4.95,
+    businessReviewCount: 48,
+    businessVerified: true,
+    responseTimeMin: 25,
+    price: 1850,
+    durationHours: 10,
+    description: 'Пълен сватбен пакет с 2 професионални фотографа, дрон видео и фото сесия по време на ритуала, луксозна фотокнига 30x30 см и онлайн галерия за гостите в рамките на 14 дни.',
+    includedServices: ['2 фотографа', 'Дрон кадри', 'Фотокнига 30x30', 'Обработка на 600+ кадъра'],
+    validUntil: '2026-09-25',
+    paymentTerms: '20% ескроу капаро при резервация, 80% след предаване на готовите материали',
+    status: 'Pending',
+    createdAt: '2026-09-02',
+  },
+  {
+    id: 'off-photo-2',
+    requestId: 'req-photo-sofia',
+    requestEventTitle: 'Сватбено тържество в София',
+    requestCity: 'София',
+    requestDate: '2026-09-18',
+    requestCategory: 'Фотография',
+    businessId: 'biz-photo-artvision',
+    businessName: 'ArtVision Studio Sofia',
+    businessSlug: 'artvision-sofia',
+    businessLogo: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=200&auto=format&fit=crop&q=80',
+    businessRating: 4.88,
+    businessReviewCount: 32,
+    businessVerified: true,
+    responseTimeMin: 40,
+    price: 2200,
+    durationHours: 12,
+    description: 'Премиум авторска фотография от подготвянето до последния танц. Включва 600+ обработени кадъра, кратка фотосесия в планината или парк, дрон кадри и подарък 2 мини книги за родителите.',
+    includedServices: ['12 часа присъствие', '2 мини фотокниги', 'Дрон сесия', 'Сватбен тийзър до 48 часа'],
+    validUntil: '2026-09-30',
+    paymentTerms: '15% ескроу капаро, 85% при финално одобрение',
+    status: 'Pending',
+    createdAt: '2026-09-02',
+  },
+  {
+    id: 'off-dj-1',
+    requestId: 'req-dj-plovdiv',
+    requestEventTitle: 'Юбилей 50 години в Пловдив',
+    requestCity: 'Пловдив',
+    requestDate: '2026-10-10',
+    requestCategory: 'DJ и Музика',
+    businessId: 'biz-dj-pulse',
+    businessName: 'DJ Pulse Sound & Light',
+    businessSlug: 'dj-pulse-plovdiv',
+    businessLogo: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=200&auto=format&fit=crop&q=80',
+    businessRating: 4.92,
+    businessReviewCount: 56,
+    businessVerified: true,
+    responseTimeMin: 15,
+    price: 950,
+    durationHours: 8,
+    description: 'Озвучаване с висок клас RCF колони, 2 безжични микрофона Shure, интелигентни LED прожектори и предварително съгласуван плейлист за незабравим юбилеен купон.',
+    includedServices: ['RCF озвучаване', '2 микрофона Shure', 'LED диско светлини', 'Предварителен музикален списък'],
+    validUntil: '2026-10-01',
+    paymentTerms: '20% ескроу капаро, остатъкът в деня на събитието',
+    status: 'Pending',
+    createdAt: '2026-09-04',
+  },
+  {
+    id: 'off-dj-2',
+    requestId: 'req-dj-plovdiv',
+    requestEventTitle: 'Юбилей 50 години в Пловдив',
+    requestCity: 'Пловдив',
+    requestDate: '2026-10-10',
+    requestCategory: 'DJ и Музика',
+    businessId: 'biz-dj-groove',
+    businessName: 'Groove Masters Entertainment',
+    businessSlug: 'groove-masters',
+    businessLogo: 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=200&auto=format&fit=crop&q=80',
+    businessRating: 4.85,
+    businessReviewCount: 29,
+    businessVerified: true,
+    responseTimeMin: 30,
+    price: 1100,
+    durationHours: 9,
+    description: 'DJ и водещ на вечерта с богат репертоар от златни хитове, пушек машина и амбиентно осветление за залата. Без оскъпяване при удължаване с 1 час.',
+    includedServices: ['DJ + Водещ', 'Пушек машина', 'Амбиентно осветление', '9 часа музикален сет'],
+    validUntil: '2026-10-05',
+    paymentTerms: '25% ескроу капаро, остатъкът след събитието',
+    status: 'Pending',
+    createdAt: '2026-09-04',
+  },
+  {
+    id: 'off-catering-1',
+    requestId: 'req-catering-varna',
+    requestEventTitle: 'Корпоративен банкет във Варна',
+    requestCity: 'Варна',
+    requestDate: '2026-11-20',
+    requestCategory: 'Кетъринг',
+    businessId: 'biz-cater-royal',
+    businessName: 'Royal Black Sea Catering',
+    businessSlug: 'royal-catering-varna',
+    businessLogo: 'https://images.unsplash.com/photo-1555244162-803834f70033?w=200&auto=format&fit=crop&q=80',
+    businessRating: 4.97,
+    businessReviewCount: 64,
+    businessVerified: true,
+    responseTimeMin: 20,
+    price: 4300,
+    durationHours: 6,
+    description: 'Изискан 4-степенен коктейлен блок за 150 гости с авторски морски и месни хапки, шоу кукинг станция, сервитьори в униформи и пълно ресторантско оборудване.',
+    includedServices: ['Кетъринг меню за 150 гости', '4 сервитьори', 'Шоу кукинг', 'Ресторантски инвентар'],
+    validUntil: '2026-11-01',
+    paymentTerms: '30% депозит при резервация, 70% 3 дни преди банкета',
+    status: 'Pending',
+    createdAt: '2026-09-05',
+  },
+  {
+    id: 'off-decor-1',
+    requestId: 'req-decor-burgas',
+    requestEventTitle: 'Морска сватбена украса в Созопол',
+    requestCity: 'Бургас',
+    requestDate: '2026-09-25',
+    requestCategory: 'Декорация',
+    businessId: 'biz-decor-boho',
+    businessName: 'Boho Coast Event Decor',
+    businessSlug: 'boho-coast-decor',
+    businessLogo: 'https://images.unsplash.com/photo-1478146896981-b80fe463b330?w=200&auto=format&fit=crop&q=80',
+    businessRating: 4.91,
+    businessReviewCount: 38,
+    businessVerified: true,
+    responseTimeMin: 35,
+    price: 1750,
+    durationHours: 8,
+    description: 'Естествени пампаски треви и свежи евкалиптови клонки, шестоъгълна дървена арка на плажа, украса на 10 маси със стъклени свещници и луксозни текстилни салфетки.',
+    includedServices: ['Шестоъгълна арка', 'Декорация на 10 маси', 'Текстилни салфетки', 'Монтаж и демонтаж'],
+    validUntil: '2026-09-20',
+    paymentTerms: '20% ескроу капаро, остатъкът в деня на събитието',
+    status: 'Pending',
+    createdAt: '2026-09-06',
   },
 ];
 

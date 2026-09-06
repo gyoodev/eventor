@@ -341,6 +341,17 @@ export const UserProfilePage: React.FC = () => {
                 </button>
               </li>
               <li className="nav-item">
+                <Link
+                  to="/requests"
+                  className="btn btn-sm rounded-pill px-3 fw-semibold btn-light text-secondary text-decoration-none hover-primary"
+                >
+                  <i className="bi bi-send-check me-1.5 text-primary"></i> {language === 'bg' ? 'Моите запитвания' : 'My Requests'}
+                  {requests.length > 0 && (
+                    <span className="badge bg-secondary bg-opacity-15 text-secondary ms-1.5 rounded-pill px-2">{requests.length}</span>
+                  )}
+                </Link>
+              </li>
+              <li className="nav-item">
                 <button
                   className={`btn btn-sm rounded-pill px-3 fw-semibold ${
                     activeTab === 'security' ? 'btn-primary shadow-xs' : 'btn-light text-secondary'
@@ -644,12 +655,19 @@ export const UserProfilePage: React.FC = () => {
                     </div>
                   </div>
                   <div className="col-sm-6 col-xl-3 col-6">
-                    <div className="p-3 bg-white rounded-4 border shadow-xs text-center">
-                      <div className="display-6 fw-extrabold text-secondary mb-1">{requests.length}</div>
+                    <Link
+                      to="/requests"
+                      className="p-3 bg-white rounded-4 border shadow-xs text-center d-block text-decoration-none transition-all hover-shadow"
+                      title={isBg ? 'Преглед на всички изпратени запитвания' : 'View all service requests'}
+                    >
+                      <div className="display-6 fw-extrabold text-secondary mb-1 d-flex align-items-center justify-content-center gap-1">
+                        <span>{requests.length}</span>
+                        <i className="bi bi-arrow-up-right fs-6 text-muted"></i>
+                      </div>
                       <div className="text-muted small fw-semibold">
                         {isBg ? 'Изпратени запитвания' : 'Service Requests'}
                       </div>
-                    </div>
+                    </Link>
                   </div>
                   <div className="col-sm-6 col-xl-3 col-6">
                     <div className="p-3 bg-white rounded-4 border shadow-xs text-center">
@@ -667,6 +685,61 @@ export const UserProfilePage: React.FC = () => {
                       </div>
                     </div>
                   </div>
+                </div>
+
+                {/* Sent Requests Feed */}
+                <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
+                  <div className="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                      <h5 className="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                        <i className="bi bi-send-check text-primary"></i>
+                        <span>{isBg ? 'Моите изпратени запитвания' : 'My Service Requests'}</span>
+                      </h5>
+                    </div>
+                    <Link to="/requests" className="text-primary small text-decoration-none fw-semibold">
+                      {isBg ? `Виж всички (${requests.length}) →` : `View All (${requests.length}) →`}
+                    </Link>
+                  </div>
+
+                  {requests.length === 0 ? (
+                    <div className="p-4 text-center text-muted small">
+                      {isBg ? 'Все още нямате изпратени запитвания за услуги.' : 'No service requests submitted yet.'}
+                    </div>
+                  ) : (
+                    <div className="d-flex flex-column gap-3">
+                      {requests.slice(0, 3).map((req) => (
+                        <div key={req.id} className="p-3 bg-light rounded-4 border d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                          <div>
+                            <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
+                              <span className="badge bg-primary rounded-pill px-2.5 py-0.5 small">
+                                {req.categoryName}
+                              </span>
+                              <span className="badge bg-white text-secondary border rounded-pill px-2.5 py-0.5 small">
+                                {req.status === 'Published'
+                                  ? (isBg ? 'Публикувано' : 'Published')
+                                  : req.status === 'Offers Received'
+                                  ? (isBg ? 'Получени оферти' : 'Offers Received')
+                                  : req.status}
+                              </span>
+                              <span className="text-muted small">
+                                <i className="bi bi-calendar3 me-1"></i>{req.date}
+                              </span>
+                            </div>
+                            <div className="fw-bold text-dark">{req.eventTitle}</div>
+                            <div className="text-muted small">
+                              📍 {req.city} • {req.guestCount} {isBg ? 'гости' : 'guests'} • {isBg ? 'Бюджет' : 'Budget'}: €{req.budgetMin} – €{req.budgetMax}
+                            </div>
+                          </div>
+                          <div className="text-md-end flex-shrink-0">
+                            <Link to="/requests" className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold d-inline-flex align-items-center gap-1.5">
+                              <i className="bi bi-tag-fill text-warning"></i>
+                              <span>{isBg ? `Оферти (${req.offersCount}) →` : `Offers (${req.offersCount}) →`}</span>
+                            </Link>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Confirmed Bookings Feed */}
@@ -1000,8 +1073,8 @@ export const UserProfilePage: React.FC = () => {
                   <span className="badge bg-success bg-opacity-10 text-success">{isBg ? '✓ Потвърден' : '✓ Verified'}</span>
                 </div>
                 <div className="d-flex justify-content-between align-items-center p-2 bg-light rounded-3">
-                  <span className="text-secondary">{isBg ? 'PayPal ескроу защита' : 'Payment Escrow Ready'}</span>
-                  <span className="badge bg-primary bg-opacity-10 text-primary">PayPal Partner</span>
+                  <span className="text-secondary">{isBg ? 'Сигурна ескроу защита' : 'Secure Escrow Protection'}</span>
+                  <span className="badge bg-success bg-opacity-10 text-success">{isBg ? '✓ Защитено' : '✓ Protected'}</span>
                 </div>
               </div>
             </div>

@@ -335,34 +335,54 @@ export const Footer: React.FC = () => {
 
         {/* 4. Trust and Security Guarantees Bar */}
         <div
-          className="p-3 rounded-4 mb-4"
+          className="p-3.5 rounded-4 mb-4"
           style={{
             background: 'rgba(255, 255, 255, 0.05)',
             border: '1px solid rgba(255, 255, 255, 0.1)',
           }}
         >
-          <div className="row align-items-center g-3 text-center text-md-start">
-            <div className="col-md-4 d-flex align-items-center justify-content-center justify-content-md-start gap-2.5">
-              <i className="bi bi-shield-lock-fill text-secondary fs-4"></i>
+          <div className="row align-items-center g-3 text-center text-lg-start">
+            {/* 1. Secure Payment Methods */}
+            <div className="col-12 col-md-6 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-start gap-2.5">
+              <i className="bi bi-shield-lock-fill text-cyan fs-4 flex-shrink-0"></i>
               <div>
-                <div className="fw-bold text-white small">{t('footer.securityBadge')}</div>
+                <div className="fw-bold text-white small">
+                  {language === 'bg' ? 'Сигурни методи за плащане' : 'Secure Payment Methods'}
+                </div>
                 <div style={{ fontSize: '0.74rem', color: '#CBD5E1' }}>
-                  {language === 'bg' ? '256-битово SSL криптиране & Ескроу' : '256-bit SSL & Escrow Protection'}
+                  {language === 'bg' ? 'Високо ниво на системна защита' : 'High-grade system encryption'}
                 </div>
               </div>
             </div>
 
-            <div className="col-md-4 d-flex align-items-center justify-content-center justify-content-md-start gap-2.5">
-              <i className="bi bi-patch-check-fill text-info fs-4"></i>
+            {/* 2. Privacy & Confidentiality */}
+            <div className="col-12 col-md-6 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-start gap-2.5">
+              <i className="bi bi-lock-fill text-info fs-4 flex-shrink-0"></i>
               <div>
-                <div className="fw-bold text-white small">{t('footer.verifiedBadge')}</div>
+                <div className="fw-bold text-white small">
+                  {language === 'bg' ? 'Поверителност и конфиденциалност' : 'Privacy & Confidentiality'}
+                </div>
                 <div style={{ fontSize: '0.74rem', color: '#CBD5E1' }}>
-                  {language === 'bg' ? 'Ръчно одобрени фирмени профили' : 'Manually approved local vendors'}
+                  {language === 'bg' ? 'Между бизнеса и клиента' : 'Between businesses and clients'}
                 </div>
               </div>
             </div>
 
-            <div className="col-md-4 d-flex align-items-center justify-content-center justify-content-md-end gap-3">
+            {/* 3. 100% Verified Providers */}
+            <div className="col-12 col-md-6 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-start gap-2.5">
+              <i className="bi bi-patch-check-fill text-warning fs-4 flex-shrink-0"></i>
+              <div>
+                <div className="fw-bold text-white small">
+                  {language === 'bg' ? '100% Проверени изпълнители' : '100% Verified Providers'}
+                </div>
+                <div style={{ fontSize: '0.74rem', color: '#CBD5E1' }}>
+                  {language === 'bg' ? 'Ръчно одобрени фирмени профили' : 'Manually approved vendor profiles'}
+                </div>
+              </div>
+            </div>
+
+            {/* 4. Language Switcher */}
+            <div className="col-12 col-md-6 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-end gap-2">
               <span className="small fw-medium" style={{ color: '#E2E8F0' }}>{language === 'bg' ? 'Избор на език:' : 'Language:'}</span>
               <LanguageSwitcher variant="light" />
             </div>

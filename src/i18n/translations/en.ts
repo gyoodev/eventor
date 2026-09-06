@@ -96,7 +96,7 @@ export const en: TranslationDictionary = {
     quickLinks: 'Quick Links',
     privacyPolicy: 'Privacy Policy',
     termsOfService: 'Terms of Service',
-    securityBadge: 'PayPal Secured Payments',
+    securityBadge: 'Secure Payment Methods',
     verifiedBadge: '100% Verified Providers',
     operationalStatus: 'All Systems Operational',
     newsletterTitle: 'Stay Updated with Event Trends',
