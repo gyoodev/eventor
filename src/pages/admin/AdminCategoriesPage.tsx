@@ -11,6 +11,7 @@ export const AdminCategoriesPage: React.FC = () => {
 
   const [categories, setCategories] = useState<Category[]>(() => storage.getCategories());
   const [isAdding, setIsAdding] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [name, setName] = useState('');
   const [slug, setSlug] = useState('');
   const [icon, setIcon] = useState('bi-stars');
@@ -59,6 +60,7 @@ export const AdminCategoriesPage: React.FC = () => {
     };
 
     storage.saveCategory(newCat);
+    storage.logAdminAction('CATEGORY_CREATE', newCat.name, 'SUCCESS', { slug: newCat.slug, id: newCat.id });
     showToast(
       isBg
         ? `Категорията "${name}" беше създадена и синхронизирана с Firestore!`
@@ -69,6 +71,43 @@ export const AdminCategoriesPage: React.FC = () => {
     setName('');
     setSlug('');
     setDescription('');
+  };
+
+  const handleSaveCategoryEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCategory) return;
+    if (!editingCategory.name.trim()) {
+      showToast(isBg ? 'Заглавието не може да бъде празно' : 'Title cannot be empty', 'danger');
+      return;
+    }
+
+    storage.saveCategory(editingCategory);
+    storage.logAdminAction('CATEGORY_UPDATE', editingCategory.name, 'SUCCESS', {
+      id: editingCategory.id,
+      slug: editingCategory.slug,
+      itemCount: editingCategory.itemCount,
+    });
+    showToast(
+      isBg
+        ? `Категорията "${editingCategory.name}" беше успешно обновена!`
+        : `Category "${editingCategory.name}" was updated successfully!`,
+      'success'
+    );
+    setEditingCategory(null);
+  };
+
+  const handleDeleteCategory = (cat: Category) => {
+    if (
+      window.confirm(
+        isBg
+          ? `Сигурни ли сте, че искате да изтриете категорията "${cat.name}"?`
+          : `Are you sure you want to delete category "${cat.name}"?`
+      )
+    ) {
+      storage.deleteCategory(cat.id);
+      storage.logAdminAction('CATEGORY_DELETE', cat.name, 'SUCCESS', { categoryId: cat.id, slug: cat.slug });
+      showToast(isBg ? `Категорията "${cat.name}" беше изтрита.` : `Category "${cat.name}" was deleted.`, 'info');
+    }
   };
 
   return (
@@ -180,19 +219,51 @@ export const AdminCategoriesPage: React.FC = () => {
             <div className="row g-3">
               {categories.map((c) => (
                 <div className="col-md-4 col-sm-6 col-12" key={c.id}>
-                  <div className="card border-0 rounded-4 shadow-sm bg-white overflow-hidden h-100">
-                    <img src={c.image} alt={c.name} style={{ height: 130, objectFit: 'cover' }} />
-                    <div className="p-3">
+                  <div className="card border-0 rounded-4 shadow-sm bg-white overflow-hidden h-100 d-flex flex-column">
+                    <div className="position-relative">
+                      <img src={c.image} alt={c.name} style={{ height: 130, width: '100%', objectFit: 'cover' }} />
+                      <div className="position-absolute top-0 end-0 p-2 d-flex gap-1">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-light rounded-circle p-1.5 shadow-sm d-flex align-items-center justify-content-center"
+                          style={{ width: 32, height: 32 }}
+                          title={isBg ? 'Редактирай категория' : 'Edit Category'}
+                          onClick={() => setEditingCategory({ ...c })}
+                        >
+                          <i className="bi bi-pencil text-primary"></i>
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-light rounded-circle p-1.5 shadow-sm d-flex align-items-center justify-content-center"
+                          style={{ width: 32, height: 32 }}
+                          title={isBg ? 'Изтрий категория' : 'Delete Category'}
+                          onClick={() => handleDeleteCategory(c)}
+                        >
+                          <i className="bi bi-trash text-danger"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="p-3 d-flex flex-column flex-grow-1">
                       <div className="d-flex align-items-center gap-2 mb-1">
                         <i className={`bi ${c.icon} text-primary fs-5`}></i>
                         <h6 className="fw-bold text-dark mb-0">{getCategoryDisplayName(c.name)}</h6>
                       </div>
-                      <p className="text-secondary small mb-2 line-clamp-2" style={{ fontSize: '0.8rem' }}>
+                      <p className="text-secondary small mb-3 line-clamp-2 flex-grow-1" style={{ fontSize: '0.8rem' }}>
                         {c.description}
                       </p>
                       <div className="d-flex justify-content-between align-items-center text-muted small border-top pt-2">
                         <span>{c.itemCount || 10}+ {isBg ? 'изпълнители' : 'providers'}</span>
-                        <span className="font-monospace text-primary small">/{c.slug}</span>
+                        <div className="d-flex align-items-center gap-2">
+                          <span className="font-monospace text-primary small">/{c.slug}</span>
+                          <button
+                            type="button"
+                            className="btn btn-link p-0 text-decoration-none small text-primary fw-semibold"
+                            onClick={() => setEditingCategory({ ...c })}
+                          >
+                            {isBg ? 'Редакция' : 'Edit'}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -202,6 +273,139 @@ export const AdminCategoriesPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Edit Category Modal */}
+      {editingCategory && (
+        <div
+          className="modal fade show d-block"
+          tabIndex={-1}
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(6px)', zIndex: 1080 }}
+          onClick={() => setEditingCategory(null)}
+        >
+          <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-content rounded-4 border-0 shadow-xl overflow-hidden">
+              <div className="modal-header border-bottom bg-light px-4 py-3">
+                <h5 className="modal-title fw-bold text-dark d-flex align-items-center gap-2">
+                  <i className="bi bi-tags text-primary"></i>
+                  {isBg ? 'Редактиране на категория' : 'Edit Category CMS'}
+                </h5>
+                <button type="button" className="btn-close" onClick={() => setEditingCategory(null)}></button>
+              </div>
+
+              <form onSubmit={handleSaveCategoryEdit}>
+                <div className="modal-body p-4">
+                  <div className="row g-3">
+                    <div className="col-md-6 col-12">
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Заглавие на категорията' : 'Category Title'}
+                      </label>
+                      <input
+                        type="text"
+                        className="form-control rounded-3"
+                        value={editingCategory.name}
+                        onChange={(e) => setEditingCategory({ ...editingCategory, name: e.target.value })}
+                        required
+                      />
+                    </div>
+
+                    <div className="col-md-6 col-12">
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'URL слуг' : 'URL Slug'}
+                      </label>
+                      <input
+                        type="text"
+                        className="form-control rounded-3 font-monospace small"
+                        value={editingCategory.slug}
+                        onChange={(e) => setEditingCategory({ ...editingCategory, slug: e.target.value })}
+                        required
+                      />
+                    </div>
+
+                    <div className="col-md-6 col-12">
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Икона (Bootstrap Icon)' : 'Bootstrap Icon Class'}
+                      </label>
+                      <div className="input-group">
+                        <span className="input-group-text bg-light">
+                          <i className={`bi ${editingCategory.icon}`}></i>
+                        </span>
+                        <input
+                          type="text"
+                          className="form-control rounded-end-3 font-monospace small"
+                          value={editingCategory.icon}
+                          onChange={(e) => setEditingCategory({ ...editingCategory, icon: e.target.value })}
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div className="col-md-6 col-12">
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Брой изпълнители' : 'Listed Providers Count'}
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        className="form-control rounded-3"
+                        value={editingCategory.itemCount || 10}
+                        onChange={(e) => setEditingCategory({ ...editingCategory, itemCount: parseInt(e.target.value, 10) || 0 })}
+                      />
+                    </div>
+
+                    <div className="col-12">
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'URL на корица (Cover Photo)' : 'Cover Image URL'}
+                      </label>
+                      <input
+                        type="url"
+                        className="form-control rounded-3 font-monospace small"
+                        value={editingCategory.image}
+                        onChange={(e) => setEditingCategory({ ...editingCategory, image: e.target.value })}
+                        required
+                      />
+                      {editingCategory.image && (
+                        <img
+                          src={editingCategory.image}
+                          alt="Cover preview"
+                          className="mt-2 rounded-3 object-fit-cover w-100"
+                          style={{ height: '90px' }}
+                        />
+                      )}
+                    </div>
+
+                    <div className="col-12">
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Описание на категорията' : 'Editorial Description'}
+                      </label>
+                      <textarea
+                        className="form-control rounded-3"
+                        rows={3}
+                        value={editingCategory.description}
+                        onChange={(e) => setEditingCategory({ ...editingCategory, description: e.target.value })}
+                        required
+                      ></textarea>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="modal-footer border-top bg-light px-4 py-3">
+                  <button
+                    type="button"
+                    className="btn btn-secondary rounded-pill px-4"
+                    onClick={() => setEditingCategory(null)}
+                  >
+                    {isBg ? 'Отказ' : 'Cancel'}
+                  </button>
+                  <button type="submit" className="btn btn-primary rounded-pill px-4 fw-semibold shadow-xs">
+                    <i className="bi bi-check2 me-1"></i>
+                    {isBg ? 'Запази промените' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

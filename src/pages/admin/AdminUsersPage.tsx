@@ -11,6 +11,7 @@ export const AdminUsersPage: React.FC = () => {
   const [users, setUsers] = useState<User[]>(storage.getUsers());
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
+  const [editingUser, setEditingUser] = useState<User | null>(null);
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -29,10 +30,49 @@ export const AdminUsersPage: React.FC = () => {
   });
 
   const handleToggleSuspend = (email: string) => {
+    storage.logAdminAction('USER_SUSPEND_TOGGLE', email, 'SUCCESS');
     showToast(
       isBg ? `Статусът на профила за ${email} беше обновен` : `Account status updated for ${email}`,
       'info'
     );
+  };
+
+  const handleDeleteUser = (u: User) => {
+    if (
+      window.confirm(
+        isBg
+          ? `Сигурни ли сте, че искате да изтриете потребителя "${u.name}" (${u.email})?`
+          : `Are you sure you want to permanently delete user "${u.name}" (${u.email})?`
+      )
+    ) {
+      storage.deleteUser(u.id);
+      storage.logAdminAction('USER_DELETE', u.email, 'SUCCESS', { userId: u.id, role: u.role });
+      showToast(isBg ? `Потребителят ${u.email} беше изтрит.` : `User ${u.email} was deleted.`, 'info');
+    }
+  };
+
+  const handleSaveUserEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUser) return;
+    if (!editingUser.name.trim() || !editingUser.email.trim()) {
+      showToast(isBg ? 'Името и имейлът са задължителни.' : 'Name and email are required.', 'danger');
+      return;
+    }
+
+    storage.updateUser(editingUser);
+    storage.logAdminAction(
+      'USER_EDIT',
+      editingUser.email,
+      'SUCCESS',
+      { name: editingUser.name, role: editingUser.role, city: editingUser.city, phone: editingUser.phone }
+    );
+    showToast(
+      isBg
+        ? `Профилът на ${editingUser.name} беше успешно обновен!`
+        : `User profile for ${editingUser.name} updated successfully!`,
+      'success'
+    );
+    setEditingUser(null);
   };
 
   const getRoleBadge = (role: string) => {
@@ -148,30 +188,50 @@ export const AdminUsersPage: React.FC = () => {
                               </span>
                             </td>
                             <td>
-                              <div className="dropdown">
-                                <button className="btn btn-light btn-sm border rounded-pill px-3 dropdown-toggle" data-bs-toggle="dropdown">
-                                  {isBg ? 'Управление' : 'Manage'}
+                              <div className="d-flex align-items-center gap-1">
+                                <button
+                                  type="button"
+                                  className="btn btn-outline-primary btn-sm rounded-pill px-2.5 d-inline-flex align-items-center gap-1"
+                                  onClick={() => setEditingUser({ ...u })}
+                                  title={isBg ? 'Редактирай данни' : 'Edit User'}
+                                >
+                                  <i className="bi bi-pencil-square"></i>
+                                  <span className="small">{isBg ? 'Редактирай' : 'Edit'}</span>
                                 </button>
-                                <ul className="dropdown-menu border-0 shadow-lg rounded-3 p-1">
-                                  <li>
-                                    <button className="dropdown-item small" onClick={() => handleToggleSuspend(u.email)}>
-                                      <i className="bi bi-pause-circle me-1"></i> {isBg ? 'Блокирай профила' : 'Suspend Account'}
-                                    </button>
-                                  </li>
-                                  <li>
-                                    <button
-                                      className="dropdown-item small text-primary"
-                                      onClick={() =>
-                                        showToast(
-                                          isBg ? `Линк за нова парола е изпратен на ${u.email}` : `Password reset link sent to ${u.email}`,
-                                          'success'
-                                        )
-                                      }
-                                    >
-                                      <i className="bi bi-key me-1"></i> {isBg ? 'Изпрати нова парола' : 'Send Password Reset'}
-                                    </button>
-                                  </li>
-                                </ul>
+                                <div className="dropdown">
+                                  <button className="btn btn-light btn-sm border rounded-pill px-2.5 dropdown-toggle" data-bs-toggle="dropdown">
+                                    <i className="bi bi-three-dots-vertical"></i>
+                                  </button>
+                                  <ul className="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-3 p-1">
+                                    <li>
+                                      <button className="dropdown-item small" onClick={() => handleToggleSuspend(u.email)}>
+                                        <i className="bi bi-pause-circle me-1.5"></i> {isBg ? 'Блокирай профила' : 'Suspend Account'}
+                                      </button>
+                                    </li>
+                                    <li>
+                                      <button
+                                        className="dropdown-item small text-primary"
+                                        onClick={() =>
+                                          showToast(
+                                            isBg ? `Линк за нова парола е изпратен на ${u.email}` : `Password reset link sent to ${u.email}`,
+                                            'success'
+                                          )
+                                        }
+                                      >
+                                        <i className="bi bi-key me-1.5"></i> {isBg ? 'Изпрати нова парола' : 'Send Password Reset'}
+                                      </button>
+                                    </li>
+                                    <li><hr className="dropdown-divider my-1" /></li>
+                                    <li>
+                                      <button
+                                        className="dropdown-item small text-danger"
+                                        onClick={() => handleDeleteUser(u)}
+                                      >
+                                        <i className="bi bi-trash me-1.5"></i> {isBg ? 'Изтрий профила' : 'Delete Account'}
+                                      </button>
+                                    </li>
+                                  </ul>
+                                </div>
                               </div>
                             </td>
                           </tr>
@@ -185,6 +245,136 @@ export const AdminUsersPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Edit User Modal */}
+      {editingUser && (
+        <div
+          className="modal fade show d-block"
+          tabIndex={-1}
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(6px)', zIndex: 1080 }}
+          onClick={() => setEditingUser(null)}
+        >
+          <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-content rounded-4 border-0 shadow-xl overflow-hidden">
+              <div className="modal-header border-bottom bg-light px-4 py-3">
+                <h5 className="modal-title fw-bold text-dark d-flex align-items-center gap-2">
+                  <i className="bi bi-person-gear text-primary"></i>
+                  {isBg ? 'Редактиране на потребител' : 'Edit User Data'}
+                </h5>
+                <button type="button" className="btn-close" onClick={() => setEditingUser(null)}></button>
+              </div>
+              <form onSubmit={handleSaveUserEdit}>
+                <div className="modal-body p-4">
+                  <div className="row g-3">
+                    <div className="col-12 text-center mb-2">
+                      <img
+                        src={editingUser.avatar}
+                        alt=""
+                        className="rounded-circle object-fit-cover shadow-sm border border-3 border-light mb-2"
+                        style={{ width: 72, height: 72 }}
+                      />
+                      <div className="font-monospace text-muted small">ID: {editingUser.id}</div>
+                    </div>
+
+                    <div className="col-md-6 col-12">
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Име и фамилия' : 'Full Name'}
+                      </label>
+                      <input
+                        type="text"
+                        className="form-control rounded-3"
+                        value={editingUser.name}
+                        onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })}
+                        required
+                      />
+                    </div>
+
+                    <div className="col-md-6 col-12">
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Имейл адрес' : 'Email Address'}
+                      </label>
+                      <input
+                        type="email"
+                        className="form-control rounded-3"
+                        value={editingUser.email}
+                        onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
+                        required
+                      />
+                    </div>
+
+                    <div className="col-md-6 col-12">
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Роля / Права за достъп' : 'Account Role'}
+                      </label>
+                      <select
+                        className="form-select rounded-3"
+                        value={editingUser.role}
+                        onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value as any })}
+                      >
+                        <option value="CUSTOMER">{isBg ? 'Клиент (Customer)' : 'Customer'}</option>
+                        <option value="BUSINESS_OWNER">{isBg ? 'Бизнес профил (Vendor/Pro)' : 'Business Owner'}</option>
+                        <option value="ADMIN">{isBg ? 'Администратор (Platform Admin)' : 'Administrator'}</option>
+                      </select>
+                    </div>
+
+                    <div className="col-md-6 col-12">
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Град' : 'City'}
+                      </label>
+                      <input
+                        type="text"
+                        className="form-control rounded-3"
+                        value={editingUser.city || ''}
+                        onChange={(e) => setEditingUser({ ...editingUser, city: e.target.value })}
+                        placeholder="София, Пловдив, Варна..."
+                      />
+                    </div>
+
+                    <div className="col-12">
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'Телефонен номер' : 'Phone Number'}
+                      </label>
+                      <input
+                        type="tel"
+                        className="form-control rounded-3"
+                        value={editingUser.phone || ''}
+                        onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })}
+                        placeholder="+359 88 123 4567"
+                      />
+                    </div>
+
+                    <div className="col-12">
+                      <label className="form-label small fw-semibold text-dark">
+                        {isBg ? 'URL на аватар' : 'Avatar Photo URL'}
+                      </label>
+                      <input
+                        type="url"
+                        className="form-control rounded-3 font-monospace small"
+                        value={editingUser.avatar}
+                        onChange={(e) => setEditingUser({ ...editingUser, avatar: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="modal-footer border-top bg-light px-4 py-3">
+                  <button
+                    type="button"
+                    className="btn btn-secondary rounded-pill px-4"
+                    onClick={() => setEditingUser(null)}
+                  >
+                    {isBg ? 'Отказ' : 'Cancel'}
+                  </button>
+                  <button type="submit" className="btn btn-primary rounded-pill px-4 fw-semibold shadow-xs">
+                    <i className="bi bi-check2 me-1"></i>
+                    {isBg ? 'Запази промените' : 'Save Changes'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

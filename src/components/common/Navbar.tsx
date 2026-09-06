@@ -651,6 +651,9 @@ export const Navbar: React.FC = () => {
                         {/* Navigation Items by Role */}
                         {currentUser.role === 'CUSTOMER' && (
                           <>
+                            <Link to="/my-events" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-calendar-check text-primary"></i> <span>{language === 'bg' ? 'Моите събития' : 'My Events'}</span>
+                            </Link>
                             <Link to="/messages" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
                               <i className="bi bi-chat-dots text-primary"></i> <span>{t('nav.messages')}</span>
                             </Link>
@@ -698,7 +701,10 @@ export const Navbar: React.FC = () => {
                               <i className="bi bi-shield-check text-danger"></i> <span>{t('nav.adminPanel')}</span>
                             </Link>
                             <Link to="/admin/users" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-people text-danger"></i> <span>User Directory</span>
+                              <i className="bi bi-people text-danger"></i> <span>{language === 'bg' ? 'Потребители' : 'User Directory'}</span>
+                            </Link>
+                            <Link to="/admin/settings" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
+                              <i className="bi bi-gear text-danger"></i> <span>{language === 'bg' ? 'Настройки' : 'Platform Settings'}</span>
                             </Link>
                           </>
                         )}

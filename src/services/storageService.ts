@@ -1203,9 +1203,16 @@ class StorageService {
     action: string,
     target: string,
     status: 'SUCCESS' | 'WARNING' | 'ERROR' = 'SUCCESS',
-    details?: string
+    details?: string | any
   ): void {
     const current = this.getCurrentUser();
+    const detailsStr =
+      details === undefined
+        ? undefined
+        : typeof details === 'string'
+        ? details
+        : JSON.stringify(details);
+
     const log: AuditLogItem = {
       id: `log-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
@@ -1214,7 +1221,7 @@ class StorageService {
       action,
       target,
       status,
-      details,
+      details: detailsStr,
     };
     this.saveAuditLog(log);
   }

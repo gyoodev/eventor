@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { storage } from '../../services/storageService';
 import { User, Booking, CustomerEvent, CustomerRequest } from '../../types';
+import { EventWizardModal } from '../../components/events/EventWizardModal';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -17,6 +18,7 @@ const AVATAR_PRESETS = [
 export const UserProfilePage: React.FC = () => {
   const { t, language } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [currentUser, setCurrentUser] = useState<User>(() => storage.getCurrentUser() || {
     id: 'guest',
     name: 'Guest User',
@@ -26,6 +28,7 @@ export const UserProfilePage: React.FC = () => {
     city: 'Sofia',
   });
   const { showToast } = useToast();
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
 
   useEffect(() => {
     if (!storage.isLoggedIn()) {
@@ -41,8 +44,9 @@ export const UserProfilePage: React.FC = () => {
 
   const isBg = language === 'bg';
 
-  // Active Tab: 'personal' | 'activity' | 'security' | 'preferences'
-  const [activeTab, setActiveTab] = useState<'personal' | 'activity' | 'security' | 'preferences'>('personal');
+  // Active Tab: 'personal' | 'events' | 'activity' | 'security' | 'preferences'
+  const initialTab = (searchParams.get('tab') as any) || 'personal';
+  const [activeTab, setActiveTab] = useState<'personal' | 'events' | 'activity' | 'security' | 'preferences'>(initialTab);
 
   // Form Fields
   const [name, setName] = useState(currentUser.name);
@@ -181,6 +185,7 @@ export const UserProfilePage: React.FC = () => {
 
   return (
     <div className="py-5 bg-light" style={{ minHeight: '90vh' }}>
+      <EventWizardModal isOpen={isWizardOpen} onClose={() => setIsWizardOpen(false)} />
       <div className="container">
         {/* 1. Hero Cover & Profile Header Card */}
         <div className="card border-0 rounded-4 shadow-sm overflow-hidden mb-4 bg-white">
@@ -309,6 +314,19 @@ export const UserProfilePage: React.FC = () => {
                   onClick={() => setActiveTab('personal')}
                 >
                   <i className="bi bi-person-lines-fill me-1.5"></i> {language === 'bg' ? 'Лични данни' : 'Personal Details'}
+                </button>
+              </li>
+              <li className="nav-item">
+                <button
+                  className={`btn btn-sm rounded-pill px-3 fw-semibold ${
+                    activeTab === 'events' ? 'btn-primary shadow-xs' : 'btn-light text-secondary'
+                  }`}
+                  onClick={() => setActiveTab('events')}
+                >
+                  <i className="bi bi-calendar-event me-1.5"></i> {language === 'bg' ? 'Моите събития' : 'My Events'}
+                  {events.length > 0 && (
+                    <span className="badge bg-white text-primary ms-1.5 rounded-pill px-2">{events.length}</span>
+                  )}
                 </button>
               </li>
               <li className="nav-item">
@@ -511,6 +529,110 @@ export const UserProfilePage: React.FC = () => {
                     </button>
                   </div>
                 </form>
+              </div>
+            )}
+
+            {/* TAB: MY EVENTS */}
+            {activeTab === 'events' && (
+              <div className="d-flex flex-column gap-4">
+                <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
+                  <div className="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+                    <div>
+                      <h5 className="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
+                        <i className="bi bi-calendar-check text-primary"></i>
+                        {isBg ? 'Управление на моите събития' : 'Manage My Events'}
+                      </h5>
+                      <p className="text-muted small mb-0">
+                        {isBg
+                          ? 'Преглеждайте, управлявайте и организирайте вашите лични и корпоративни тържества.'
+                          : 'Plan, organize, and manage your upcoming celebrations and milestones.'}
+                      </p>
+                    </div>
+                    <div className="d-flex gap-2">
+                      <Link to="/my-events" className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                        <i className="bi bi-box-arrow-up-right me-1"></i> {isBg ? 'Пълен изглед' : 'Full Workspace'}
+                      </Link>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm rounded-pill px-3 fw-semibold shadow-xs"
+                        onClick={() => setIsWizardOpen(true)}
+                      >
+                        <i className="bi bi-plus-lg me-1"></i> {isBg ? 'Ново събитие' : 'New Event'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {events.length === 0 ? (
+                    <div className="text-center py-5 border rounded-4 bg-light bg-opacity-50">
+                      <div className="rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center p-3 mb-3" style={{ width: '64px', height: '64px' }}>
+                        <i className="bi bi-calendar-plus fs-2"></i>
+                      </div>
+                      <h6 className="fw-bold text-dark mb-1">
+                        {isBg ? 'Все още нямате планирани събития' : 'No Events Planned Yet'}
+                      </h6>
+                      <p className="text-muted small mb-3 max-w-md mx-auto" style={{ maxWidth: '420px' }}>
+                        {isBg
+                          ? 'Създайте вашето събитие, за да изпращате лесно запитвания до фотографи, зали, DJ и декоратори.'
+                          : 'Create your event to streamline quotes and bookings with verified vendors.'}
+                      </p>
+                      <button
+                        type="button"
+                        className="btn btn-primary rounded-pill px-4 py-2 fw-semibold shadow-xs"
+                        onClick={() => setIsWizardOpen(true)}
+                      >
+                        <i className="bi bi-stars me-1.5"></i>
+                        {isBg ? 'Създай първото си събитие' : 'Create Your First Event'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="row g-3">
+                      {events.map((ev) => (
+                        <div className="col-12" key={ev.id}>
+                          <div className="card border rounded-4 p-3 hover-shadow transition-all bg-white">
+                            <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                              <div>
+                                <div className="d-flex align-items-center gap-2 mb-1">
+                                  <span className="badge bg-primary bg-opacity-10 text-primary rounded-pill px-2.5 py-1 fw-semibold small">
+                                    {ev.type}
+                                  </span>
+                                  <h6 className="fw-bold text-dark mb-0">{ev.title}</h6>
+                                </div>
+                                <div className="d-flex flex-wrap gap-3 text-muted small mt-2">
+                                  <span><i className="bi bi-calendar3 me-1 text-primary"></i> {ev.date}</span>
+                                  <span><i className="bi bi-geo-alt me-1 text-danger"></i> {ev.location}</span>
+                                  <span><i className="bi bi-people me-1 text-info"></i> {ev.guestCount} {isBg ? 'гости' : 'guests'}</span>
+                                  <span><i className="bi bi-wallet2 me-1 text-success"></i> {ev.budget.toLocaleString()} {ev.currency}</span>
+                                </div>
+                              </div>
+                              <div className="d-flex align-items-center gap-2">
+                                <Link
+                                  to={`/events/${ev.id}`}
+                                  className="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold"
+                                >
+                                  <i className="bi bi-kanban me-1"></i> {isBg ? 'Табло' : 'Workspace'}
+                                </Link>
+                                <button
+                                  type="button"
+                                  className="btn btn-outline-danger btn-sm rounded-pill px-2.5"
+                                  title={isBg ? 'Изтрий' : 'Delete'}
+                                  onClick={() => {
+                                    if (window.confirm(isBg ? 'Сигурни ли сте, че искате да изтриете това събитие?' : 'Are you sure you want to delete this event?')) {
+                                      storage.deleteEvent(ev.id);
+                                      setEvents(storage.getEvents());
+                                      showToast(isBg ? 'Събитието е изтрито.' : 'Event deleted.', 'info');
+                                    }
+                                  }}
+                                >
+                                  <i className="bi bi-trash"></i>
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -977,6 +1099,17 @@ export const UserProfilePage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Event Wizard Modal */}
+      <EventWizardModal
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        onCreated={(newEvent: CustomerEvent) => {
+          setIsWizardOpen(false);
+          setEvents(storage.getEvents());
+          showToast(isBg ? `Събитието "${newEvent.title}" е създадено успешно!` : `Event "${newEvent.title}" created successfully!`, 'success');
+        }}
+      />
     </div>
   );
 };

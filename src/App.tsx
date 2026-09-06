@@ -24,6 +24,7 @@ import { CustomerBookingsPage } from './pages/customer/CustomerBookingsPage';
 import { MessagesPage } from './pages/customer/MessagesPage';
 import { FavoritesPage } from './pages/customer/FavoritesPage';
 import { CustomerReviewsPage } from './pages/customer/CustomerReviewsPage';
+import { MyEventsPage } from './pages/customer/MyEventsPage';
 
 // Business Pages
 import { BusinessDashboardPage } from './pages/business/BusinessDashboardPage';
@@ -38,10 +39,14 @@ import { BusinessSettingsPage } from './pages/business/BusinessSettingsPage';
 // Admin Pages
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminUsersPage } from './pages/admin/AdminUsersPage';
+import { AdminBusinessesPage } from './pages/admin/AdminBusinessesPage';
 import { AdminVerificationsPage } from './pages/admin/AdminVerificationsPage';
+import { AdminEventsPage } from './pages/admin/AdminEventsPage';
 import { AdminCategoriesPage } from './pages/admin/AdminCategoriesPage';
 import { AdminPromotionsPage } from './pages/admin/AdminPromotionsPage';
 import { AdminSubscriptionsPage } from './pages/admin/AdminSubscriptionsPage';
+import { AdminEmailsPage } from './pages/admin/AdminEmailsPage';
+import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 import { AdminLogsPage } from './pages/admin/AdminLogsPage';
 
 // Scroll to top on navigation helper
@@ -79,8 +84,11 @@ export const App: React.FC = () => {
 
                 {/* Customer Routes */}
                 <Route path="/dashboard" element={<CustomerDashboardPage />} />
+                <Route path="/my-events" element={<MyEventsPage />} />
+                <Route path="/events" element={<MyEventsPage />} />
                 <Route path="/events/new" element={<EventWorkspacePage />} />
                 <Route path="/event/:id" element={<EventWorkspacePage />} />
+                <Route path="/events/:id" element={<EventWorkspacePage />} />
                 <Route path="/requests" element={<CustomerRequestsPage />} />
                 <Route path="/offers" element={<CustomerOffersPage />} />
                 <Route path="/bookings" element={<CustomerBookingsPage />} />
@@ -101,10 +109,15 @@ export const App: React.FC = () => {
                 {/* Admin Routes */}
                 <Route path="/admin" element={<AdminDashboardPage />} />
                 <Route path="/admin/users" element={<AdminUsersPage />} />
+                <Route path="/admin/businesses" element={<AdminBusinessesPage />} />
                 <Route path="/admin/verifications" element={<AdminVerificationsPage />} />
+                <Route path="/admin/events" element={<AdminEventsPage />} />
                 <Route path="/admin/categories" element={<AdminCategoriesPage />} />
                 <Route path="/admin/promotions" element={<AdminPromotionsPage />} />
                 <Route path="/admin/subscriptions" element={<AdminSubscriptionsPage />} />
+                <Route path="/admin/emails" element={<AdminEmailsPage />} />
+                <Route path="/admin/settings" element={<AdminSettingsPage />} />
+                <Route path="/admin/audit" element={<AdminLogsPage />} />
                 <Route path="/admin/logs" element={<AdminLogsPage />} />
 
                 {/* Fallback 404 */}

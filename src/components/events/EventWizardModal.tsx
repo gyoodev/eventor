@@ -9,9 +9,10 @@ import { useTranslation } from '../../i18n/LanguageContext';
 interface EventWizardModalProps {
   isOpen: boolean;
   onClose: () => void;
+  onCreated?: (event: CustomerEvent) => void;
 }
 
-export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onClose }) => {
+export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onClose, onCreated }) => {
   const { language } = useTranslation();
   const [step, setStep] = useState(1);
   const navigate = useNavigate();
@@ -114,6 +115,9 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
         : `Event "${newEvent.title}" created successfully!`,
       'success'
     );
+    if (onCreated) {
+      onCreated(newEvent);
+    }
     onClose();
     navigate(`/events/${newEvent.id}`);
   };

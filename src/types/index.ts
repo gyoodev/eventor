@@ -4,6 +4,7 @@ export type EventType =
   | 'Wedding'
   | 'Birthday'
   | 'Corporate Event'
+  | 'Corporate'
   | 'Party'
   | 'Baptism'
   | 'Anniversary'
@@ -140,9 +141,12 @@ export interface CustomerEvent {
   customerId: string;
   title: string;
   eventType: EventType;
+  type?: EventType;
   date: string; // YYYY-MM-DD
   time?: string;
   city: string;
+  location?: string;
+  currency?: string;
   venueName?: string;
   guestCount: number;
   budget: number;
@@ -341,6 +345,12 @@ export interface PlatformSettings {
   commercialRegistrySync: boolean;
   paypalMode: 'sandbox' | 'live';
   updatedAt?: string;
+  platformFeePercentage?: number;
+  escrowReleaseDays?: number;
+  defaultCurrency?: string;
+  enableRealtimeSync?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export interface EmailTemplate {
