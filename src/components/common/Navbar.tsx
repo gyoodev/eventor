@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { storage } from '../../services/storageService';
-import { User, NotificationItem, Category, Business } from '../../types';
+import { User, NotificationItem, Category, Business, NavMenuItem } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 
@@ -12,6 +12,7 @@ export const Navbar: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<User | null>(storage.getCurrentUser());
   const [notifications, setNotifications] = useState<NotificationItem[]>(storage.getNotifications());
   const [categories, setCategories] = useState<Category[]>(() => storage.getCategories());
+  const [navMenu, setNavMenu] = useState<NavMenuItem[]>(() => storage.getNavigationMenu());
   const [businesses, setBusinesses] = useState<Business[]>(() => storage.getBusinesses());
   const [openGroup, setOpenGroup] = useState<OpenGroup>(null);
   const [showNotifs, setShowNotifs] = useState(false);
@@ -32,6 +33,7 @@ export const Navbar: React.FC = () => {
       setCurrentUser(storage.getCurrentUser());
       setNotifications(storage.getNotifications());
       setCategories(storage.getCategories());
+      setNavMenu(storage.getNavigationMenu());
       setBusinesses(storage.getBusinesses());
     });
   }, []);
@@ -114,11 +116,17 @@ export const Navbar: React.FC = () => {
     setShowUserMenu(false);
   };
 
+  // Dynamic nav items from CMS
+  const planningItems = navMenu.filter((i) => i.group === 'planning' && i.isActive);
+  const businessItems = navMenu.filter((i) => i.group === 'business' && i.isActive);
+
   // Filter categories and businesses for Spotlight
   const filteredCategories = categories.filter(
     (c) =>
       c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      c.description.toLowerCase().includes(searchQuery.toLowerCase())
+      (c.nameBg && c.nameBg.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      c.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (c.descriptionBg && c.descriptionBg.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
   const filteredBusinesses = businesses.filter(
@@ -171,53 +179,41 @@ export const Navbar: React.FC = () => {
                             className="small text-primary text-decoration-none fw-semibold"
                             onClick={() => setOpenGroup(null)}
                           >
-                            {language === 'bg' ? 'Всички (8)' : 'View All (8)'} →
+                            {language === 'bg' ? `Всички (${categories.length})` : `View All (${categories.length})`} →
                           </Link>
                         </div>
                         <div className="d-flex flex-column gap-1">
-                          {categories.slice(0, 5).map((cat) => (
-                            <Link
-                              key={cat.id}
-                              to={`/category/${cat.slug}`}
-                              className="category-flyout-item"
-                              onClick={() => setOpenGroup(null)}
-                            >
-                              <div
-                                className="cat-icon-tile shadow-xs"
-                                style={{
-                                  background: cat.name.includes('Phot')
-                                    ? '#E0F4FB'
-                                    : cat.name.includes('DJ')
-                                    ? '#E6FDFB'
-                                    : cat.name.includes('Ven')
-                                    ? '#FEF3C7'
-                                    : cat.name.includes('Cat')
-                                    ? '#D1FAE5'
-                                    : '#F1F5F9',
-                                  color: cat.name.includes('Phot')
-                                    ? '#0D8DB8'
-                                    : cat.name.includes('DJ')
-                                    ? '#134576'
-                                    : cat.name.includes('Ven')
-                                    ? '#D97706'
-                                    : cat.name.includes('Cat')
-                                    ? '#059669'
-                                    : '#475569',
-                                }}
+                          {categories.slice(0, 6).map((cat) => {
+                            const catName = language === 'bg' ? (cat.nameBg || cat.name) : (cat.nameEn || cat.name);
+                            const catDesc = language === 'bg' ? (cat.descriptionBg || cat.description) : (cat.descriptionEn || cat.description);
+                            return (
+                              <Link
+                                key={cat.id}
+                                to={`/category/${cat.slug}`}
+                                className="category-flyout-item"
+                                onClick={() => setOpenGroup(null)}
                               >
-                                <i className={`bi ${cat.icon}`}></i>
-                              </div>
-                              <div className="flex-grow-1 overflow-hidden">
-                                <div className="fw-bold text-dark text-truncate" style={{ fontSize: '0.86rem' }}>
-                                  {cat.name}
+                                <div
+                                  className="cat-icon-tile shadow-xs"
+                                  style={{
+                                    background: '#F0F9FF',
+                                    color: '#0D8DB8',
+                                  }}
+                                >
+                                  <i className={`bi ${cat.icon}`}></i>
                                 </div>
-                                <div className="text-muted small text-truncate" style={{ fontSize: '0.73rem' }}>
-                                  {cat.description}
+                                <div className="flex-grow-1 overflow-hidden">
+                                  <div className="fw-bold text-dark text-truncate" style={{ fontSize: '0.86rem' }}>
+                                    {catName}
+                                  </div>
+                                  <div className="text-muted small text-truncate" style={{ fontSize: '0.73rem' }}>
+                                    {catDesc}
+                                  </div>
                                 </div>
-                              </div>
-                              <i className="bi bi-chevron-right text-muted opacity-50 small"></i>
-                            </Link>
-                          ))}
+                                <i className="bi bi-chevron-right text-muted opacity-50 small"></i>
+                              </Link>
+                            );
+                          })}
                         </div>
                       </div>
 
@@ -295,69 +291,31 @@ export const Navbar: React.FC = () => {
                 {openGroup === 'planning' && (
                   <div className="nav-dropdown-card">
                     <div className="d-flex flex-column gap-1">
-                      <Link
-                        to="/events/new"
-                        className="nav-group-item"
-                        onClick={() => setOpenGroup(null)}
-                      >
-                        <div className="nav-group-icon bg-primary bg-opacity-10 text-primary">
-                          <i className="bi bi-plus-circle-fill"></i>
-                        </div>
-                        <div>
-                          <div className="fw-bold text-dark small">{t('nav.createEvent')}</div>
-                          <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                            {language === 'bg' ? 'Интуитивен асистент за организиране' : 'Step-by-step event wizard'}
+                      {planningItems.map((item) => (
+                        <Link
+                          key={item.id}
+                          to={item.path}
+                          className="nav-group-item"
+                          onClick={() => setOpenGroup(null)}
+                        >
+                          <div className="nav-group-icon bg-primary bg-opacity-10 text-primary">
+                            <i className={`bi ${item.icon}`}></i>
                           </div>
-                        </div>
-                      </Link>
-
-                      <Link
-                        to="/how-it-works"
-                        className="nav-group-item"
-                        onClick={() => setOpenGroup(null)}
-                      >
-                        <div className="nav-group-icon bg-info bg-opacity-10 text-info">
-                          <i className="bi bi-lightbulb-fill"></i>
-                        </div>
-                        <div>
-                          <div className="fw-bold text-dark small">{t('nav.howItWorks')}</div>
-                          <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                            {language === 'bg' ? '3 лесни стъпки към успешно събитие' : '3 simple steps to celebration'}
+                          <div className="flex-grow-1">
+                            <div className="fw-bold text-dark small d-flex align-items-center gap-1.5">
+                              <span>{language === 'bg' ? item.labelBg : (item.labelEn || item.labelBg)}</span>
+                              {item.badge && (
+                                <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>
+                                  {item.badge}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                              {language === 'bg' ? item.subtextBg : (item.subtextEn || item.subtextBg)}
+                            </div>
                           </div>
-                        </div>
-                      </Link>
-
-                      <Link
-                        to="/faq"
-                        className="nav-group-item"
-                        onClick={() => setOpenGroup(null)}
-                      >
-                        <div className="nav-group-icon bg-success bg-opacity-10 text-success">
-                          <i className="bi bi-calculator-fill"></i>
-                        </div>
-                        <div>
-                          <div className="fw-bold text-dark small">{t('nav.planningTools')}</div>
-                          <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                            {language === 'bg' ? 'Калкулатор за бюджет и график' : 'Budget tracker & timeline guide'}
-                          </div>
-                        </div>
-                      </Link>
-
-                      <Link
-                        to="/faq"
-                        className="nav-group-item"
-                        onClick={() => setOpenGroup(null)}
-                      >
-                        <div className="nav-group-icon bg-warning bg-opacity-10 text-warning">
-                          <i className="bi bi-question-circle-fill"></i>
-                        </div>
-                        <div>
-                          <div className="fw-bold text-dark small">{t('nav.faqTitle')}</div>
-                          <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                            {language === 'bg' ? 'Отговори на чести въпроси' : 'Frequently asked questions'}
-                          </div>
-                        </div>
-                      </Link>
+                        </Link>
+                      ))}
                     </div>
                   </div>
                 )}
@@ -377,76 +335,31 @@ export const Navbar: React.FC = () => {
                 {openGroup === 'business' && (
                   <div className="nav-dropdown-card">
                     <div className="d-flex flex-column gap-1">
-                      <Link
-                        to="/pricing"
-                        className="nav-group-item"
-                        onClick={() => setOpenGroup(null)}
-                      >
-                        <div className="nav-group-icon bg-success bg-opacity-10 text-success">
-                          <i className="bi bi-star-fill"></i>
-                        </div>
-                        <div>
-                          <div className="fw-bold text-dark small">{t('nav.pricingPlans')}</div>
-                          <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                            {language === 'bg' ? 'Безплатни и Pro абонаменти' : 'Free & Premium membership'}
+                      {businessItems.map((item) => (
+                        <Link
+                          key={item.id}
+                          to={item.path}
+                          className="nav-group-item"
+                          onClick={() => setOpenGroup(null)}
+                        >
+                          <div className="nav-group-icon bg-success bg-opacity-10 text-success">
+                            <i className={`bi ${item.icon}`}></i>
                           </div>
-                        </div>
-                      </Link>
-
-                      <Link
-                        to="/business/leads"
-                        className="nav-group-item"
-                        onClick={() => setOpenGroup(null)}
-                      >
-                        <div className="nav-group-icon bg-primary bg-opacity-10 text-primary">
-                          <i className="bi bi-lightning-charge-fill"></i>
-                        </div>
-                        <div>
-                          <div className="fw-bold text-dark small d-flex align-items-center gap-1.5">
-                            <span>{t('nav.newLeads')}</span>
-                            <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>3 New</span>
+                          <div className="flex-grow-1">
+                            <div className="fw-bold text-dark small d-flex align-items-center gap-1.5">
+                              <span>{language === 'bg' ? item.labelBg : (item.labelEn || item.labelBg)}</span>
+                              {item.badge && (
+                                <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>
+                                  {item.badge}
+                                </span>
+                              )}
+                            </div>
+                            <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                              {language === 'bg' ? item.subtextBg : (item.subtextEn || item.subtextBg)}
+                            </div>
                           </div>
-                          <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                            {language === 'bg' ? 'Квалифицирани клиентски запитвания' : 'Qualified event requests'}
-                          </div>
-                        </div>
-                      </Link>
-
-                      <Link
-                        to="/pricing"
-                        className="nav-group-item"
-                        onClick={() => setOpenGroup(null)}
-                      >
-                        <div className="nav-group-icon bg-info bg-opacity-10 text-info">
-                          <i className="bi bi-patch-check-fill"></i>
-                        </div>
-                        <div>
-                          <div className="fw-bold text-dark small">
-                            {language === 'bg' ? 'Стани верифициран партньор' : 'Get Verified Badge'}
-                          </div>
-                          <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                            {language === 'bg' ? 'Изградете доверие и получавайте повече' : 'Build trust & win high-value events'}
-                          </div>
-                        </div>
-                      </Link>
-
-                      <Link
-                        to="/business/dashboard"
-                        className="nav-group-item"
-                        onClick={() => setOpenGroup(null)}
-                      >
-                        <div className="nav-group-icon bg-dark bg-opacity-10 text-dark">
-                          <i className="bi bi-speedometer2"></i>
-                        </div>
-                        <div>
-                          <div className="fw-bold text-dark small">
-                            {language === 'bg' ? 'Бизнес Табло' : 'Vendor Dashboard'}
-                          </div>
-                          <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                            {language === 'bg' ? 'Управление на оферти и резервации' : 'CRM, packages & analytics'}
-                          </div>
-                        </div>
-                      </Link>
+                        </Link>
+                      ))}
                     </div>
                   </div>
                 )}
@@ -608,13 +521,13 @@ export const Navbar: React.FC = () => {
                         className={`badge rounded-pill ${
                           currentUser.role === 'ADMIN'
                             ? 'bg-danger bg-opacity-10 text-danger'
-                            : currentUser.role === 'BUSINESS_OWNER'
+                            : (currentUser.role === 'BUSINESS_OWNER' || currentUser.role === 'BUSINESS')
                             ? 'bg-success bg-opacity-10 text-success'
                             : 'bg-primary bg-opacity-10 text-primary'
                         }`}
                         style={{ fontSize: '0.65rem' }}
                       >
-                        {currentUser.role === 'ADMIN' ? 'Admin' : currentUser.role === 'BUSINESS_OWNER' ? 'Pro' : 'Client'}
+                        {currentUser.role === 'ADMIN' ? 'Admin' : (currentUser.role === 'BUSINESS_OWNER' || currentUser.role === 'BUSINESS') ? 'Pro' : 'Client'}
                       </span>
                       <i className="bi bi-chevron-down text-muted" style={{ fontSize: '0.65rem' }}></i>
                     </div>
@@ -675,7 +588,7 @@ export const Navbar: React.FC = () => {
                           </>
                         )}
 
-                        {currentUser.role === 'BUSINESS_OWNER' && (
+                        {(currentUser.role === 'BUSINESS_OWNER' || currentUser.role === 'BUSINESS') && (
                           <>
                             <Link to="/messages" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
                               <i className="bi bi-chat-dots text-success"></i> <span>{t('nav.messages')}</span>
@@ -831,7 +744,9 @@ export const Navbar: React.FC = () => {
                         onClick={() => setShowMobileNav(false)}
                       >
                         <i className={`bi ${c.icon} text-primary fs-7`}></i>
-                        <span className="text-truncate" style={{ fontSize: '0.75rem' }}>{c.name}</span>
+                        <span className="text-truncate" style={{ fontSize: '0.75rem' }}>
+                          {language === 'bg' ? (c.nameBg || c.name) : (c.nameEn || c.name)}
+                        </span>
                       </Link>
                     </div>
                   ))}
@@ -845,30 +760,24 @@ export const Navbar: React.FC = () => {
                 {t('nav.planningGroup')}
               </span>
               <div className="d-flex flex-column gap-1">
-                <Link
-                  to="/events/new"
-                  className="nav-link-pill py-2 px-3"
-                  onClick={() => setShowMobileNav(false)}
-                >
-                  <i className="bi bi-plus-circle-fill text-primary me-2"></i>
-                  {t('nav.createEvent')}
-                </Link>
-                <Link
-                  to="/how-it-works"
-                  className="nav-link-pill py-2 px-3"
-                  onClick={() => setShowMobileNav(false)}
-                >
-                  <i className="bi bi-lightbulb-fill text-secondary me-2"></i>
-                  {t('nav.howItWorks')}
-                </Link>
-                <Link
-                  to="/faq"
-                  className="nav-link-pill py-2 px-3"
-                  onClick={() => setShowMobileNav(false)}
-                >
-                  <i className="bi bi-calculator-fill text-success me-2"></i>
-                  {t('nav.planningTools')}
-                </Link>
+                {planningItems.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={item.path}
+                    className="nav-link-pill py-2 px-3 d-flex align-items-center justify-content-between"
+                    onClick={() => setShowMobileNav(false)}
+                  >
+                    <span className="d-flex align-items-center">
+                      <i className={`bi ${item.icon} text-primary me-2`}></i>
+                      <span>{language === 'bg' ? item.labelBg : (item.labelEn || item.labelBg)}</span>
+                    </span>
+                    {item.badge && (
+                      <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                ))}
               </div>
             </div>
 
@@ -878,30 +787,24 @@ export const Navbar: React.FC = () => {
                 {t('nav.businessGroup')}
               </span>
               <div className="d-flex flex-column gap-1">
-                <Link
-                  to="/pricing"
-                  className="nav-link-pill py-2 px-3"
-                  onClick={() => setShowMobileNav(false)}
-                >
-                  <i className="bi bi-star-fill text-success me-2"></i>
-                  {t('nav.pricingPlans')}
-                </Link>
-                <Link
-                  to="/business/leads"
-                  className="nav-link-pill py-2 px-3"
-                  onClick={() => setShowMobileNav(false)}
-                >
-                  <i className="bi bi-lightning-charge-fill text-warning me-2"></i>
-                  {t('nav.newLeads')}
-                </Link>
-                <Link
-                  to="/business/dashboard"
-                  className="nav-link-pill py-2 px-3"
-                  onClick={() => setShowMobileNav(false)}
-                >
-                  <i className="bi bi-speedometer2 text-dark me-2"></i>
-                  {language === 'bg' ? 'Бизнес Табло' : 'Business Dashboard'}
-                </Link>
+                {businessItems.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={item.path}
+                    className="nav-link-pill py-2 px-3 d-flex align-items-center justify-content-between"
+                    onClick={() => setShowMobileNav(false)}
+                  >
+                    <span className="d-flex align-items-center">
+                      <i className={`bi ${item.icon} text-success me-2`}></i>
+                      <span>{language === 'bg' ? item.labelBg : (item.labelEn || item.labelBg)}</span>
+                    </span>
+                    {item.badge && (
+                      <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                ))}
               </div>
             </div>
 
@@ -967,7 +870,9 @@ export const Navbar: React.FC = () => {
                       >
                         <div className="d-flex align-items-center gap-2">
                           <i className={`bi ${cat.icon} text-primary fs-6`}></i>
-                          <span className="fw-semibold small">{cat.name}</span>
+                          <span className="fw-semibold small">
+                            {language === 'bg' ? (cat.nameBg || cat.name) : (cat.nameEn || cat.name)}
+                          </span>
                         </div>
                         <i className="bi bi-arrow-right-short text-muted"></i>
                       </Link>

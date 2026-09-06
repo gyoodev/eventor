@@ -9,13 +9,19 @@ import { useTranslation } from '../../i18n/LanguageContext';
 
 export const BusinessDashboardPage: React.FC = () => {
   const { language } = useTranslation();
-  const [requests, setRequests] = useState<CustomerRequest[]>(storage.getRequests());
-  const [bookings, setBookings] = useState<Booking[]>(storage.getBookings());
+  const [requests, setRequests] = useState<CustomerRequest[]>(() => storage.getRequests());
+  const [bookings, setBookings] = useState<Booking[]>(() => storage.getBookings());
   const [selectedLead, setSelectedLead] = useState<CustomerRequest | null>(null);
+  const currentUser = storage.getCurrentUser();
   const businesses = storage.getBusinesses();
-  const currentBiz: Business = businesses.find((b) => b.id === 'biz-1') || businesses[0];
+  const currentBiz: Business | undefined =
+    businesses.find((b) => b.id === currentUser?.id || b.name === currentUser?.name) ||
+    businesses.find((b) => b.id === 'biz-1') ||
+    businesses[0];
+  const bizName = currentBiz?.name || currentUser?.name || 'Бизнес Партньор';
 
   useEffect(() => {
+    storage.fetchRequests().then((r) => setRequests(r));
     return storage.subscribe(() => {
       setRequests(storage.getRequests());
       setBookings(storage.getBookings());
@@ -77,7 +83,7 @@ export const BusinessDashboardPage: React.FC = () => {
               </span>
             </div>
             <h1 className="fw-extrabold text-dark fs-2 mb-1">
-              {isBg ? `Добър ден, ${currentBiz.name}` : `Good morning, ${currentBiz.name}`} 👋
+              {isBg ? `Добър ден, ${bizName}` : `Good day, ${bizName}`} 👋
             </h1>
             <p className="text-muted small mb-0">
               {isBg

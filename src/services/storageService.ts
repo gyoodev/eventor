@@ -16,10 +16,12 @@ import {
   AuditLogItem,
   PlatformSettings,
   EmailTemplate,
+  NavMenuItem,
 } from '../types';
 import {
   CATEGORIES,
   SUBSCRIPTION_PLANS,
+  DEFAULT_NAV_MENU,
 } from './mockData';
 import {
   ensureInitialDeploymentSeededAndFetch,
@@ -584,7 +586,42 @@ class StorageService {
   // --- Categories ---
   public getCategories(): Category[] {
     const raw = localStorage.getItem('ep_categories');
-    return raw ? JSON.parse(raw) : CATEGORIES;
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((cat: Category) => {
+            const def = CATEGORIES.find((c) => c.id === cat.id || c.slug === cat.slug);
+            return {
+              ...def,
+              ...cat,
+              nameBg: cat.nameBg || def?.nameBg || cat.name,
+              nameEn: cat.nameEn || def?.nameEn || cat.name,
+              descriptionBg: cat.descriptionBg || def?.descriptionBg || cat.description,
+              descriptionEn: cat.descriptionEn || def?.descriptionEn || cat.description,
+            };
+          });
+        }
+      } catch (e) {}
+    }
+    localStorage.setItem('ep_categories', JSON.stringify(CATEGORIES));
+    return CATEGORIES;
+  }
+
+  public async fetchCategories(): Promise<Category[]> {
+    try {
+      const snap = await getDocs(collection(db, 'categories'));
+      const items = snap.docs.map((d) => d.data() as Category);
+      if (items.length > 0) {
+        localStorage.setItem('ep_categories', JSON.stringify(items));
+        this.notify();
+        return items;
+      }
+      return this.getCategories();
+    } catch (err) {
+      console.warn('fetchCategories notice:', err);
+      return this.getCategories();
+    }
   }
 
   public saveCategory(category: Category): void {
@@ -597,6 +634,7 @@ class StorageService {
     }
     localStorage.setItem('ep_categories', JSON.stringify(categories));
     syncDocToFirestore('categories', category.id, category);
+    this.logAdminAction('CATEGORY_UPDATE', `Category: ${category.nameBg || category.name}`, 'SUCCESS', `Saved category details: ${category.slug}`);
     this.notify();
   }
 
@@ -604,6 +642,80 @@ class StorageService {
     const categories = this.getCategories().filter((c) => c.id !== categoryId);
     localStorage.setItem('ep_categories', JSON.stringify(categories));
     deleteDoc(doc(db, 'categories', categoryId)).catch((e) => console.warn('deleteDoc category:', e));
+    this.logAdminAction('CATEGORY_DELETE', `Category ID: ${categoryId}`, 'SUCCESS', `Deleted category`);
+    this.notify();
+  }
+
+  public resetCategories(): void {
+    localStorage.setItem('ep_categories', JSON.stringify(CATEGORIES));
+    CATEGORIES.forEach((cat) => {
+      syncDocToFirestore('categories', cat.id, cat);
+    });
+    this.logAdminAction('CATEGORIES_RESET', 'Default Categories', 'SUCCESS', 'Reset all categories to default seed');
+    this.notify();
+  }
+
+  // --- Navigation Menu (CMS) ---
+  public getNavigationMenu(): NavMenuItem[] {
+    const raw = localStorage.getItem('ep_nav_menu');
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.sort((a, b) => a.order - b.order);
+        }
+      } catch (e) {}
+    }
+    localStorage.setItem('ep_nav_menu', JSON.stringify(DEFAULT_NAV_MENU));
+    return DEFAULT_NAV_MENU;
+  }
+
+  public async fetchNavigationMenu(): Promise<NavMenuItem[]> {
+    try {
+      const snap = await getDocs(collection(db, 'navMenu'));
+      const items = snap.docs.map((d) => d.data() as NavMenuItem);
+      if (items.length > 0) {
+        items.sort((a, b) => a.order - b.order);
+        localStorage.setItem('ep_nav_menu', JSON.stringify(items));
+        this.notify();
+        return items;
+      }
+      return this.getNavigationMenu();
+    } catch (err) {
+      console.warn('fetchNavigationMenu notice:', err);
+      return this.getNavigationMenu();
+    }
+  }
+
+  public saveNavMenuItem(item: NavMenuItem): void {
+    const items = this.getNavigationMenu();
+    const index = items.findIndex((i) => i.id === item.id);
+    if (index >= 0) {
+      items[index] = item;
+    } else {
+      items.push(item);
+    }
+    items.sort((a, b) => a.order - b.order);
+    localStorage.setItem('ep_nav_menu', JSON.stringify(items));
+    syncDocToFirestore('navMenu', item.id, item);
+    this.logAdminAction('NAV_MENU_UPDATE', `Menu Item: ${item.labelBg}`, 'SUCCESS', `Saved navigation menu item: ${item.path}`);
+    this.notify();
+  }
+
+  public deleteNavMenuItem(itemId: string): void {
+    const items = this.getNavigationMenu().filter((i) => i.id !== itemId);
+    localStorage.setItem('ep_nav_menu', JSON.stringify(items));
+    deleteDoc(doc(db, 'navMenu', itemId)).catch((e) => console.warn('deleteDoc navMenu:', e));
+    this.logAdminAction('NAV_MENU_DELETE', `Menu Item ID: ${itemId}`, 'SUCCESS', `Deleted navigation menu item`);
+    this.notify();
+  }
+
+  public resetNavigationMenu(): void {
+    localStorage.setItem('ep_nav_menu', JSON.stringify(DEFAULT_NAV_MENU));
+    DEFAULT_NAV_MENU.forEach((item) => {
+      syncDocToFirestore('navMenu', item.id, item);
+    });
+    this.logAdminAction('NAV_MENU_RESET', 'Default Menu', 'SUCCESS', 'Reset navigation menu items to defaults');
     this.notify();
   }
 
@@ -662,7 +774,15 @@ class StorageService {
   // --- Events ---
   public getEvents(): CustomerEvent[] {
     const raw = localStorage.getItem('ep_events');
-    return raw ? JSON.parse(raw) : [];
+    if (raw !== null) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) {}
+    }
+    const defaultEvents = DEFAULT_INITIAL_EVENTS;
+    localStorage.setItem('ep_events', JSON.stringify(defaultEvents));
+    return defaultEvents;
   }
 
   public async fetchEvents(customerId?: string): Promise<CustomerEvent[]> {
@@ -676,9 +796,12 @@ class StorageService {
         snap = await getDocs(collection(db, 'events'));
       }
       const items = snap.docs.map((d) => d.data() as CustomerEvent);
-      localStorage.setItem('ep_events', JSON.stringify(items));
-      this.notify();
-      return items;
+      if (items.length > 0) {
+        localStorage.setItem('ep_events', JSON.stringify(items));
+        this.notify();
+        return items;
+      }
+      return this.getEvents();
     } catch (err) {
       console.warn('fetchEvents notice:', err);
       return this.getEvents();
@@ -686,7 +809,9 @@ class StorageService {
   }
 
   public getEventById(id: string): CustomerEvent | undefined {
-    return this.getEvents().find((e) => e.id === id);
+    if (!id || id === 'new') return undefined;
+    const events = this.getEvents();
+    return events.find((e) => e.id === id || e.id.toLowerCase() === id.toLowerCase());
   }
 
   public saveEvent(event: CustomerEvent) {
@@ -712,16 +837,26 @@ class StorageService {
   // --- Requests ---
   public getRequests(): CustomerRequest[] {
     const raw = localStorage.getItem('ep_requests');
-    return raw ? JSON.parse(raw) : [];
+    if (raw !== null) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch (e) {}
+    }
+    localStorage.setItem('ep_requests', JSON.stringify(DEFAULT_INITIAL_REQUESTS));
+    return DEFAULT_INITIAL_REQUESTS;
   }
 
   public async fetchRequests(): Promise<CustomerRequest[]> {
     try {
       const snap = await getDocs(collection(db, 'requests'));
       const items = snap.docs.map((d) => d.data() as CustomerRequest);
-      localStorage.setItem('ep_requests', JSON.stringify(items));
-      this.notify();
-      return items;
+      if (items.length > 0) {
+        localStorage.setItem('ep_requests', JSON.stringify(items));
+        this.notify();
+        return items;
+      }
+      return this.getRequests();
     } catch (err) {
       console.warn('fetchRequests notice:', err);
       return this.getRequests();
@@ -979,6 +1114,45 @@ class StorageService {
   public getVerifications(): VerificationApplication[] {
     const raw = localStorage.getItem('ep_verifications');
     return raw ? JSON.parse(raw) : [];
+  }
+
+  public async fetchVerifications(): Promise<VerificationApplication[]> {
+    try {
+      const snap = await getDocs(collection(db, 'verificationApplications'));
+      const items = snap.docs.map((d) => d.data() as VerificationApplication);
+      if (items.length > 0) {
+        localStorage.setItem('ep_verifications', JSON.stringify(items));
+        this.notify();
+        return items;
+      }
+      return this.getVerifications();
+    } catch (err) {
+      console.warn('fetchVerifications notice:', err);
+      return this.getVerifications();
+    }
+  }
+
+  public submitVerificationApplication(
+    app: Omit<VerificationApplication, 'id' | 'status' | 'submittedAt'>
+  ): VerificationApplication {
+    const newApp: VerificationApplication = {
+      ...app,
+      id: `verif-${Date.now()}`,
+      status: 'PENDING',
+      submittedAt: new Date().toISOString().split('T')[0],
+    };
+    const list = this.getVerifications();
+    list.unshift(newApp);
+    localStorage.setItem('ep_verifications', JSON.stringify(list));
+    syncDocToFirestore('verificationApplications', newApp.id, newApp);
+    this.logAdminAction(
+      'VERIFICATION_SUBMIT',
+      `Partner: ${newApp.businessName}`,
+      'SUCCESS',
+      `Application submitted for ${newApp.businessName} (Bulstat: ${newApp.bulstat || 'N/A'})`
+    );
+    this.notify();
+    return newApp;
   }
 
   public updateVerificationStatus(id: string, status: 'VERIFIED' | 'REJECTED', notes?: string) {
@@ -1306,6 +1480,144 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplate[] = [
     bodyBg: 'Здравейте {{name}},\n\nКликнете върху връзката по-долу, за да зададете нова парола за вашия Eventor профил. Връзката е валидна 60 минути.',
     variables: ['{{name}}', '{{resetLink}}', '{{email}}'],
     updatedAt: '2026-09-01 12:00',
+  },
+];
+
+export const DEFAULT_INITIAL_EVENTS: CustomerEvent[] = [
+  {
+    id: 'evt-wedding-2026',
+    customerId: 'user-default',
+    title: 'Сватбено тържество в София',
+    eventType: 'Wedding',
+    type: 'Wedding',
+    date: '2026-09-18',
+    time: '16:00',
+    city: 'София',
+    location: 'София',
+    venueName: 'Резиденция Бояна & Градина',
+    guestCount: 120,
+    budget: 15000,
+    currency: 'EUR',
+    notes: 'Модерна елегантна сватба с изнесен ритуал на открито, жив бенд и изискан кетъринг.',
+    progressPercent: 45,
+    tasks: [
+      { id: 't-1', title: 'Избор и капариране на сватбена локация', category: 'Локация', completed: true },
+      { id: 't-2', title: 'Наемане на сватбен фотограф и видеозаснемане', category: 'Фотография', completed: true },
+      { id: 't-3', title: 'Дегустация и финализиране на кетъринг меню', category: 'Кетъринг', completed: false, dueDate: '2026-08-10' },
+      { id: 't-4', title: 'Договаряне на DJ и озвучаване за ритуала', category: 'Музика', completed: false, dueDate: '2026-08-20' },
+      { id: 't-5', title: 'Поръчка на сватбена торта и сладки изкушения', category: 'Сладкарство', completed: false, dueDate: '2026-08-25' },
+      { id: 't-6', title: 'Изпращане на покани до всички 120 гости', category: 'Гости', completed: true },
+    ],
+    budgets: [
+      { id: 'b-1', category: 'Локация & Резиденция', allocated: 5500, spent: 5500 },
+      { id: 'b-2', category: 'Кетъринг & Напитки', allocated: 4000, spent: 0 },
+      { id: 'b-3', category: 'Фотография & Видео', allocated: 2200, spent: 1000 },
+      { id: 'b-4', category: 'DJ & Жива музика', allocated: 1500, spent: 500 },
+      { id: 'b-5', category: 'Декорация & Цветя', allocated: 1200, spent: 0 },
+      { id: 'b-6', category: 'Сватбена торта', allocated: 600, spent: 0 },
+    ],
+    timeline: [
+      { id: 'tl-1', time: '15:30', title: 'Посрещане на гостите & Welcome Drink', description: 'Шампанско, ягоди и лека саксофонна музика' },
+      { id: 'tl-2', time: '16:30', title: 'Официален изнесен ритуал в градината', description: 'Размяна на сватбени обети и халки' },
+      { id: 'tl-3', time: '17:30', title: 'Фотосесия с младоженците и гостите', description: 'Снимки в градината на резиденцията' },
+      { id: 'tl-4', time: '19:00', title: 'Празнична вечеря & Наздравици', description: '4-степенно гурме меню и реч на кумовете' },
+      { id: 'tl-5', time: '21:00', title: 'Първи сватбен танц & Парти', description: 'Откриване на дансинга от младоженците' },
+      { id: 'tl-6', time: '23:30', title: 'Разрязване на сватбената торта', description: 'Сватбена торта и фойерверки в градината' },
+    ],
+  },
+];
+
+export const DEFAULT_INITIAL_REQUESTS: CustomerRequest[] = [
+  {
+    id: 'req-photo-sofia',
+    customerId: 'cust-demo-1',
+    customerName: 'Елена Димитрова',
+    customerEmail: 'elena.dimitrova@example.bg',
+    eventId: 'evt-wedding-2026',
+    eventTitle: 'Сватбено тържество в София',
+    eventType: 'Wedding',
+    categoryName: 'Фотография',
+    city: 'София',
+    date: '2026-09-18',
+    guestCount: 120,
+    budgetMin: 1500,
+    budgetMax: 2400,
+    requirements: 'Търсим фотографски екип с 2 камери и възможност за дрон кадри по време на изнесения ритуал. Желаем луксозна фотокнига и минимум 500 обработени кадъра.',
+    status: 'Published',
+    createdAt: '2026-09-01',
+    offersCount: 2,
+  },
+  {
+    id: 'req-dj-plovdiv',
+    customerId: 'cust-demo-2',
+    customerName: 'Георги Иванов',
+    customerEmail: 'georgi.ivanov@example.bg',
+    eventTitle: 'Юбилей 50 години в Пловдив',
+    eventType: 'Anniversary',
+    categoryName: 'DJ и Музика',
+    city: 'Пловдив',
+    date: '2026-10-10',
+    guestCount: 80,
+    budgetMin: 800,
+    budgetMax: 1400,
+    requirements: 'Нужен е опитен DJ с качествена озвучителна апаратура за ресторант, безжични микрофони за тостове и светлинни ефекти (LED прожектори). Музикален стил: 80s/90s ретро, диско, българска естрада и поп.',
+    status: 'Published',
+    createdAt: '2026-09-03',
+    offersCount: 3,
+  },
+  {
+    id: 'req-catering-varna',
+    customerId: 'cust-demo-3',
+    customerName: 'Мартин Стоянов (Tech Solutions Ltd)',
+    customerEmail: 'martin@techsolutions.bg',
+    eventTitle: 'Годишен фирмен коктейл край морето',
+    eventType: 'Corporate',
+    categoryName: 'Кетъринг',
+    city: 'Варна',
+    date: '2026-11-20',
+    guestCount: 150,
+    budgetMin: 3200,
+    budgetMax: 5000,
+    requirements: 'Кетъринг за вечерно корпоративно парти. Включва топли и студени хапки (finger food), барбекю станция на живо, напитки (вино, бира, авторски коктейли) и обслужващ персонал.',
+    status: 'Published',
+    createdAt: '2026-09-04',
+    offersCount: 1,
+  },
+  {
+    id: 'req-decor-burgas',
+    customerId: 'cust-demo-4',
+    customerName: 'Мария и Николай',
+    customerEmail: 'maria.nikolay@example.bg',
+    eventTitle: 'Морска градинска сватба',
+    eventType: 'Wedding',
+    categoryName: 'Декорация',
+    city: 'Бургас',
+    date: '2026-08-22',
+    guestCount: 100,
+    budgetMin: 1200,
+    budgetMax: 2200,
+    requirements: 'Украса за изнесен ритуал на плажа: арка с бели цветя и пампаски треви, украса на 10 кръгли маси, свещници, меню карти и табло за настаняване на гостите.',
+    status: 'Published',
+    createdAt: '2026-09-05',
+    offersCount: 2,
+  },
+  {
+    id: 'req-cake-sofia',
+    customerId: 'cust-demo-5',
+    customerName: 'Силвия Петрова',
+    customerEmail: 'silvia.p@example.bg',
+    eventTitle: 'Сватбена торта и Candy Bar',
+    eventType: 'Wedding',
+    categoryName: 'Торти и сладки',
+    city: 'София',
+    date: '2026-09-18',
+    guestCount: 90,
+    budgetMin: 450,
+    budgetMax: 750,
+    requirements: '3-етажна сватбена торта с маскарпоне и малини, стилна визия "naked cake" с живи цветя, плюс сладък бар с френски макарони и мини тартове за 90 души.',
+    status: 'Published',
+    createdAt: '2026-09-05',
+    offersCount: 1,
   },
 ];
 

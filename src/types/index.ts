@@ -1,4 +1,4 @@
-export type Role = 'ADMIN' | 'CUSTOMER' | 'BUSINESS_OWNER' | 'BUSINESS_MANAGER' | 'BUSINESS_STAFF';
+export type Role = 'ADMIN' | 'CUSTOMER' | 'BUSINESS_OWNER' | 'BUSINESS_MANAGER' | 'BUSINESS_STAFF' | 'BUSINESS';
 
 export type EventType =
   | 'Wedding'
@@ -34,12 +34,35 @@ export interface User {
 export interface Category {
   id: string;
   name: string;
+  nameBg?: string;
+  nameEn?: string;
   slug: string;
   icon: string;
   image: string;
   description: string;
-  itemCount?: number;
+  descriptionBg?: string;
+  descriptionEn?: string;
+  itemCount: number;
 }
+
+export interface NavMenuItem {
+  id: string;
+  group: 'explore' | 'planning' | 'business';
+  labelBg: string;
+  labelEn: string;
+  subtextBg: string;
+  subtextEn: string;
+  path: string;
+  icon: string;
+  badge?: string;
+  badgeColor?: string;
+  iconBgColor?: string;
+  iconColor?: string;
+  order: number;
+  isActive: boolean;
+}
+
+
 
 export interface PackageItem {
   id: string;
@@ -289,16 +312,24 @@ export interface NotificationItem {
 
 export interface VerificationApplication {
   id: string;
-  businessId: string;
+  businessId?: string;
   businessName: string;
-  companyName: string;
-  registrationNumber: string;
+  companyName?: string;
+  registrationNumber?: string;
+  bulstat?: string;
+  category?: string;
+  contactPerson?: string;
   phone: string;
   email: string;
-  website: string;
-  documents: string[];
+  city?: string;
+  website?: string;
+  websiteOrSocial?: string;
+  experienceYears?: number;
+  eventsCompleted?: number;
+  documents?: string[];
   status: VerificationStatus;
   createdAt: string;
+  submittedAt?: string;
   notes?: string;
 }
 

@@ -14,6 +14,8 @@ import { HowItWorksPage, PricingPage, FAQPage, AboutPage } from './pages/public/
 import { LoginPage, RegisterPage } from './pages/public/AuthPages';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { UserProfilePage } from './pages/user/UserProfilePage';
+import { PlanningToolsPage } from './pages/public/PlanningToolsPage';
+import { BecomeVerifiedPartnerPage } from './pages/public/BecomeVerifiedPartnerPage';
 
 // Customer Pages
 import { CustomerDashboardPage } from './pages/customer/CustomerDashboardPage';
@@ -26,7 +28,8 @@ import { FavoritesPage } from './pages/customer/FavoritesPage';
 import { CustomerReviewsPage } from './pages/customer/CustomerReviewsPage';
 import { MyEventsPage } from './pages/customer/MyEventsPage';
 
-// Business Pages
+// Business Pages & Route Guard
+import { BusinessProtectedRoute } from './components/business/BusinessProtectedRoute';
 import { BusinessDashboardPage } from './pages/business/BusinessDashboardPage';
 import { BusinessLeadsPage } from './pages/business/BusinessLeadsPage';
 import { BusinessOffersPage } from './pages/business/BusinessOffersPage';
@@ -81,11 +84,21 @@ export const App: React.FC = () => {
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/profile" element={<UserProfilePage />} />
+                <Route path="/tools" element={<PlanningToolsPage />} />
+                <Route path="/tools/" element={<PlanningToolsPage />} />
+                <Route path="/planning-tools" element={<PlanningToolsPage />} />
+                <Route path="/verified-partner" element={<BecomeVerifiedPartnerPage />} />
+                <Route path="/verified-partner/" element={<BecomeVerifiedPartnerPage />} />
+                <Route path="/become-verified" element={<BecomeVerifiedPartnerPage />} />
 
                 {/* Customer Routes */}
                 <Route path="/dashboard" element={<CustomerDashboardPage />} />
                 <Route path="/my-events" element={<MyEventsPage />} />
+                <Route path="/my-events/" element={<MyEventsPage />} />
                 <Route path="/events" element={<MyEventsPage />} />
+                <Route path="/events/" element={<MyEventsPage />} />
+                <Route path="/event" element={<MyEventsPage />} />
+                <Route path="/event/" element={<MyEventsPage />} />
                 <Route path="/events/new" element={<EventWorkspacePage />} />
                 <Route path="/event/:id" element={<EventWorkspacePage />} />
                 <Route path="/events/:id" element={<EventWorkspacePage />} />
@@ -96,15 +109,95 @@ export const App: React.FC = () => {
                 <Route path="/favorites" element={<FavoritesPage />} />
                 <Route path="/reviews" element={<CustomerReviewsPage />} />
 
-                {/* Business Routes */}
-                <Route path="/business/dashboard" element={<BusinessDashboardPage />} />
-                <Route path="/business/leads" element={<BusinessLeadsPage />} />
-                <Route path="/business/offers" element={<BusinessOffersPage />} />
-                <Route path="/business/bookings" element={<BusinessBookingsPage />} />
-                <Route path="/business/calendar" element={<BusinessCalendarPage />} />
-                <Route path="/business/packages" element={<BusinessPackagesPage />} />
-                <Route path="/business/portfolio" element={<BusinessPortfolioPage />} />
-                <Route path="/business/settings" element={<BusinessSettingsPage />} />
+                {/* Business Routes (Protected for BUSINESS and ADMIN roles) */}
+                <Route
+                  path="/business"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessDashboardPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessDashboardPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/dashboard"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessDashboardPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/dashboard/"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessDashboardPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/leads"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessLeadsPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/offers"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessOffersPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/bookings"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessBookingsPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/calendar"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessCalendarPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/packages"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessPackagesPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/portfolio"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessPortfolioPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/settings"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessSettingsPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
 
                 {/* Admin Routes */}
                 <Route path="/admin" element={<AdminDashboardPage />} />

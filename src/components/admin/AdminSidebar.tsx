@@ -12,7 +12,7 @@ export const AdminSidebar: React.FC = () => {
     { label: isBg ? 'Бизнес профили' : 'Businesses', icon: 'bi-building', path: '/admin/businesses' },
     { label: isBg ? 'Верификации' : 'Verifications', icon: 'bi-patch-check-fill', path: '/admin/verifications' },
     { label: isBg ? 'Активни събития' : 'Active Events', icon: 'bi-calendar-event-fill', path: '/admin/events' },
-    { label: isBg ? 'Категории CMS' : 'Categories CMS', icon: 'bi-tags-fill', path: '/admin/categories' },
+    { label: isBg ? 'Категории & Меню CMS' : 'Categories & Menu CMS', icon: 'bi-tags-fill', path: '/admin/categories' },
     { label: isBg ? 'Промоции & Реклами' : 'Promotions', icon: 'bi-megaphone-fill', path: '/admin/promotions' },
     { label: isBg ? 'Абонаментни планове' : 'Subscriptions', icon: 'bi-credit-card-2-front-fill', path: '/admin/subscriptions' },
     { label: isBg ? 'Имейл шаблони' : 'Email Templates', icon: 'bi-envelope-paper-fill', path: '/admin/emails' },

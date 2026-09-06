@@ -147,7 +147,7 @@ export const AdminVerificationsPage: React.FC = () => {
                           {isBg ? 'Прикачени документи за съответствие:' : 'Uploaded Compliance Documents:'}
                         </span>
                         <div className="d-flex flex-wrap gap-2">
-                          {v.documents.map((doc, idx) => (
+                          {(v.documents || []).map((doc, idx) => (
                             <div key={idx} className="p-2 rounded-2 bg-white border d-flex align-items-center gap-2 small">
                               <i className="bi bi-file-earmark-pdf-fill text-danger fs-5"></i>
                               <span className="fw-semibold text-dark">{doc}</span>

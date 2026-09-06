@@ -198,7 +198,7 @@ export const Footer: React.FC = () => {
                     className="text-white-75 text-decoration-none hover-cyan transition-all d-inline-flex align-items-center gap-1.5"
                   >
                     <i className="bi bi-chevron-right fs-8 opacity-50"></i>
-                    <span>{c.name}</span>
+                    <span>{language === 'bg' ? (c.nameBg || c.name) : (c.nameEn || c.name)}</span>
                   </Link>
                 </li>
               ))}
@@ -247,6 +247,12 @@ export const Footer: React.FC = () => {
             </h6>
             <ul className="list-unstyled mb-0 d-flex flex-column gap-2 small">
               <li>
+                <Link to="/tools" className="text-white-75 text-decoration-none hover-cyan transition-all fw-semibold">
+                  <i className="bi bi-calculator me-1 text-secondary"></i>
+                  {language === 'bg' ? 'Инструменти & Бюджети' : 'Planning Tools & Budgets'}
+                </Link>
+              </li>
+              <li>
                 <Link to="/events/new" className="text-white-75 text-decoration-none hover-cyan transition-all">
                   {t('nav.createEvent')}
                 </Link>
@@ -280,6 +286,12 @@ export const Footer: React.FC = () => {
               {t('footer.forProvidersTitle')}
             </h6>
             <ul className="list-unstyled mb-0 d-flex flex-column gap-2 small">
+              <li>
+                <Link to="/verified-partner" className="text-white-75 text-decoration-none hover-cyan transition-all fw-semibold">
+                  <i className="bi bi-shield-check me-1 text-secondary"></i>
+                  {language === 'bg' ? 'Стани Верифициран Партньор' : 'Become Verified Partner'}
+                </Link>
+              </li>
               <li>
                 <Link to="/pricing" className="text-white-75 text-decoration-none hover-cyan transition-all">
                   {language === 'bg' ? 'Абонаментни планове' : 'Membership Plans'}

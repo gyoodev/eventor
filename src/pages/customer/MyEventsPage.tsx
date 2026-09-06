@@ -15,6 +15,7 @@ export const MyEventsPage: React.FC = () => {
   const [events, setEvents] = useState<CustomerEvent[]>(() => storage.getEvents());
   const [isWizardOpen, setIsWizardOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<CustomerEvent | null>(null);
+  const [deletingEvent, setDeletingEvent] = useState<CustomerEvent | null>(null);
 
   // Edit event form state
   const [editTitle, setEditTitle] = useState('');
@@ -64,14 +65,15 @@ export const MyEventsPage: React.FC = () => {
     setEditingEvent(null);
   };
 
-  const handleDeleteEvent = (evt: CustomerEvent) => {
-    if (window.confirm(isBg ? `Сигурни ли сте, че искате да изтриете "${evt.title}"?` : `Are you sure you want to delete "${evt.title}"?`)) {
-      storage.deleteEvent(evt.id);
-      showToast(
-        isBg ? `Събитието "${evt.title}" беше изтрито.` : `Event "${evt.title}" has been deleted.`,
-        'info'
-      );
-    }
+  const confirmDeleteEvent = () => {
+    if (!deletingEvent) return;
+    const title = deletingEvent.title;
+    storage.deleteEvent(deletingEvent.id);
+    showToast(
+      isBg ? `Събитието "${title}" беше изтрито.` : `Event "${title}" has been deleted.`,
+      'info'
+    );
+    setDeletingEvent(null);
   };
 
   const totalBudget = events.reduce((sum, e) => sum + (e.budget || 0), 0);
@@ -79,7 +81,62 @@ export const MyEventsPage: React.FC = () => {
 
   return (
     <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
-      <EventWizardModal isOpen={isWizardOpen} onClose={() => setIsWizardOpen(false)} />
+      <EventWizardModal
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+        onCreated={(newEvent) => {
+          setIsWizardOpen(false);
+          navigate(`/events/${newEvent.id}`);
+        }}
+      />
+
+      {/* Delete Confirmation Modal */}
+      {deletingEvent && (
+        <div
+          className="modal fade show d-block"
+          tabIndex={-1}
+          style={{ backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', zIndex: 1075 }}
+          onClick={() => setDeletingEvent(null)}
+        >
+          <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-content border-0 rounded-4 shadow-xl overflow-hidden">
+              <div className="modal-body p-4 text-center">
+                <div
+                  className="rounded-circle d-inline-flex align-items-center justify-content-center bg-danger bg-opacity-10 text-danger mb-3"
+                  style={{ width: 64, height: 64 }}
+                >
+                  <i className="bi bi-exclamation-triangle-fill fs-2"></i>
+                </div>
+                <h4 className="fw-extrabold text-dark mb-2">
+                  {isBg ? 'Изтриване на събитие' : 'Delete Event'}
+                </h4>
+                <p className="text-muted small mb-4">
+                  {isBg
+                    ? `Сигурни ли сте, че искате да изтриете "${deletingEvent.title}"? Всички данни за бюджета, чеклиста и графика ще бъдат премахнати.`
+                    : `Are you sure you want to delete "${deletingEvent.title}"? All budget records, checklists, and timelines will be permanently removed.`}
+                </p>
+                <div className="d-flex justify-content-center gap-2">
+                  <button
+                    type="button"
+                    className="btn btn-secondary rounded-pill px-4"
+                    onClick={() => setDeletingEvent(null)}
+                  >
+                    {isBg ? 'Отказ' : 'Cancel'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-danger rounded-pill px-4 fw-semibold shadow-xs"
+                    onClick={confirmDeleteEvent}
+                  >
+                    <i className="bi bi-trash me-1"></i>
+                    {isBg ? 'Да, изтрий' : 'Yes, Delete'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit Event Modal */}
       {editingEvent && (
@@ -381,7 +438,7 @@ export const MyEventsPage: React.FC = () => {
                         <button
                           type="button"
                           className="btn btn-outline-danger btn-sm rounded-pill px-3"
-                          onClick={() => handleDeleteEvent(evt)}
+                          onClick={() => setDeletingEvent(evt)}
                         >
                           <i className="bi bi-trash me-1"></i> {isBg ? 'Изтрий' : 'Delete'}
                         </button>
