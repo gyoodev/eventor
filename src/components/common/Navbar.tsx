@@ -4,6 +4,7 @@ import { storage } from '../../services/storageService';
 import { User, NotificationItem, Category, Business, NavMenuItem } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import { EventorLogo } from './EventorLogo';
 import {
   Sparkles,
   Search,
@@ -197,15 +198,8 @@ export const Navbar: React.FC = () => {
         }`}
       >
         <div className="container mx-auto px-4 flex items-center justify-between">
-          {/* Brand Logo with Multi-Stop Gradient Icon */}
-          <Link to="/" className="flex items-center gap-2.5 text-decoration-none group shrink-0 mr-6">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-teal-400 flex items-center justify-center text-white shadow-sm shadow-cyan-500/30 group-hover:scale-105 transition-transform">
-              <Sparkles className="w-5 h-5 text-slate-900" />
-            </div>
-            <span className="font-black text-2xl tracking-tight text-slate-900 font-sans">
-              Event<span className="text-cyan-600">or</span>
-            </span>
-          </Link>
+          {/* Brand Logo with Modern Vector Brand Mark */}
+          <EventorLogo size="md" clickable={true} className="mr-6 shrink-0" />
 
           {/* Centered Logical Navigation Groups */}
           <div className="hidden lg:flex items-center gap-2 flex-1" ref={navCenterRef}>

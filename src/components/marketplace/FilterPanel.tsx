@@ -1,4 +1,5 @@
 import React from 'react';
+import { SlidersHorizontal, RotateCcw, Star, CheckCircle2, Zap } from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { CitySelect } from '../common/CitySelect';
@@ -49,32 +50,40 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
   };
 
   return (
-    <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
-      <div className="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
-        <div>
-          <h6 className="fw-bold text-dark mb-0">
-            {language === 'bg' ? 'Филтриране' : 'Refine Search'}
-          </h6>
-          <span className="text-muted small">
-            {totalResults} {language === 'bg' ? 'намерени резултата' : 'verified matches'}
-          </span>
+    <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center text-cyan-600">
+            <SlidersHorizontal className="w-4 h-4" />
+          </div>
+          <div>
+            <h3 className="font-extrabold text-sm text-slate-900">
+              {language === 'bg' ? 'Филтриране' : 'Refine Search'}
+            </h3>
+            <span className="text-xs text-slate-500 font-medium">
+              {totalResults} {language === 'bg' ? 'намерени профила' : 'verified matches'}
+            </span>
+          </div>
         </div>
+
         <button
+          type="button"
           onClick={onReset}
-          className="btn btn-link text-muted p-0 small text-decoration-none fw-semibold"
-          style={{ fontSize: '0.8rem' }}
+          className="inline-flex items-center gap-1 text-xs font-bold text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
         >
-          {language === 'bg' ? 'Изчисти всички' : 'Reset All'}
+          <RotateCcw className="w-3 h-3" />
+          <span>{language === 'bg' ? 'Изчисти' : 'Reset'}</span>
         </button>
       </div>
 
       {/* Category */}
-      <div className="mb-4">
-        <label className="form-label fw-bold small text-uppercase text-muted" style={{ fontSize: '0.75rem' }}>
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
           {language === 'bg' ? 'Категория на услугата' : 'Service Category'}
         </label>
         <select
-          className="form-select rounded-3 border-light-subtle shadow-none"
+          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 cursor-pointer"
           value={filters.category}
           onChange={(e) => onChange({ ...filters, category: e.target.value })}
         >
@@ -90,12 +99,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       </div>
 
       {/* Location / City */}
-      <div className="mb-4">
-        <label className="form-label fw-bold small text-uppercase text-muted" style={{ fontSize: '0.75rem' }}>
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
           {language === 'bg' ? 'Локация / Град' : 'Location / City'}
         </label>
         <CitySelect
-          className="form-select rounded-3 border-light-subtle shadow-none"
+          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 cursor-pointer"
           value={filters.city}
           onChange={(val) => onChange({ ...filters, city: val })}
           language={language}
@@ -105,12 +114,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       </div>
 
       {/* Event Type */}
-      <div className="mb-4">
-        <label className="form-label fw-bold small text-uppercase text-muted" style={{ fontSize: '0.75rem' }}>
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
           {language === 'bg' ? 'Тип събитие' : 'Event Type'}
         </label>
         <select
-          className="form-select rounded-3 border-light-subtle shadow-none"
+          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 cursor-pointer"
           value={filters.eventType}
           onChange={(e) => onChange({ ...filters, eventType: e.target.value })}
         >
@@ -125,83 +134,95 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       </div>
 
       {/* Maximum Price Slider */}
-      <div className="mb-4">
-        <div className="d-flex justify-content-between align-items-center mb-1">
-          <label className="form-label fw-bold small text-uppercase text-muted mb-0" style={{ fontSize: '0.75rem' }}>
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
             {language === 'bg' ? 'Макс. начална цена' : 'Max Starting Price'}
           </label>
-          <span className="fw-bold text-primary">€{filters.maxPrice}</span>
+          <span className="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-cyan-50 text-cyan-700 border border-cyan-200">
+            €{filters.maxPrice}
+          </span>
         </div>
         <input
           type="range"
-          className="form-range"
           min="50"
           max="4000"
           step="50"
           value={filters.maxPrice}
           onChange={(e) => onChange({ ...filters, maxPrice: Number(e.target.value) })}
+          className="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-cyan-600"
         />
-        <div className="d-flex justify-content-between text-muted small" style={{ fontSize: '0.7rem' }}>
+        <div className="flex justify-between text-[11px] text-slate-400 font-semibold mt-1">
           <span>€50</span>
           <span>€4,000+</span>
         </div>
       </div>
 
       {/* Minimum Rating */}
-      <div className="mb-4">
-        <label className="form-label fw-bold small text-uppercase text-muted" style={{ fontSize: '0.75rem' }}>
-          {language === 'bg' ? 'Рейтинг от клиенти' : 'Customer Rating'}
+      <div>
+        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
+          {language === 'bg' ? 'Минимален рейтинг' : 'Minimum Rating'}
         </label>
-        <div className="d-flex flex-column gap-2">
+        <div className="space-y-2">
           {[
             { label: language === 'bg' ? 'Всички оценки' : 'Any Rating', value: 0 },
             { label: language === 'bg' ? '★ 4.5 и нагоре' : '★ 4.5 & above', value: 4.5 },
             { label: language === 'bg' ? '★ 4.8 и нагоре (Топ препоръчани)' : '★ 4.8 & above (Top Rated)', value: 4.8 },
           ].map((r) => (
-            <div className="form-check" key={r.value}>
+            <label
+              key={r.value}
+              className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs font-semibold cursor-pointer transition-all ${
+                filters.minRating === r.value
+                  ? 'bg-cyan-50 border-cyan-300 text-cyan-900 shadow-xs'
+                  : 'bg-slate-50 border-slate-200/80 text-slate-700 hover:bg-slate-100'
+              }`}
+            >
               <input
-                className="form-check-input"
                 type="radio"
                 name="minRating"
-                id={`rating-${r.value}`}
                 checked={filters.minRating === r.value}
                 onChange={() => onChange({ ...filters, minRating: r.value })}
+                className="accent-cyan-600"
               />
-              <label className="form-check-label small text-dark" htmlFor={`rating-${r.value}`}>
-                {r.label}
-              </label>
-            </div>
+              <span>{r.label}</span>
+            </label>
           ))}
         </div>
       </div>
 
       {/* Trust & Features Switches */}
-      <div className="mb-4 pt-3 border-top">
-        <div className="form-check form-switch mb-2.5">
+      <div className="pt-4 border-t border-slate-100 space-y-3">
+        {/* Verified Only */}
+        <label className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:bg-slate-100 transition">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+            <span className="text-xs font-bold text-slate-800">
+              {language === 'bg' ? 'Само проверени бизнеси' : 'Verified Vendors Only'}
+            </span>
+          </div>
           <input
-            className="form-check-input"
             type="checkbox"
-            id="verifiedOnly"
             checked={filters.verifiedOnly}
             onChange={(e) => onChange({ ...filters, verifiedOnly: e.target.checked })}
+            className="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 accent-cyan-600 cursor-pointer"
           />
-          <label className="form-check-label small fw-semibold text-dark" htmlFor="verifiedOnly">
-            {language === 'bg' ? 'Само проверени бизнеси' : 'Verified Businesses Only'}
-          </label>
-        </div>
+        </label>
 
-        <div className="form-check form-switch">
+        {/* Instant Booking */}
+        <label className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:bg-slate-100 transition">
+          <div className="flex items-center gap-2">
+            <Zap className="w-4 h-4 text-amber-500" />
+            <span className="text-xs font-bold text-slate-800">
+              {language === 'bg' ? 'С директна резервация' : 'Instant Booking Available'}
+            </span>
+          </div>
           <input
-            className="form-check-input"
             type="checkbox"
-            id="instantBookingOnly"
             checked={filters.instantBookingOnly}
             onChange={(e) => onChange({ ...filters, instantBookingOnly: e.target.checked })}
+            className="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 accent-cyan-600 cursor-pointer"
           />
-          <label className="form-check-label small fw-semibold text-dark" htmlFor="instantBookingOnly">
-            {language === 'bg' ? 'С директна резервация' : 'Instant Booking Available'}
-          </label>
-        </div>
+        </label>
       </div>
     </div>
   );

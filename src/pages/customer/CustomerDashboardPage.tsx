@@ -1,9 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  Calendar,
+  MapPin,
+  Users,
+  CheckCircle2,
+  ArrowRight,
+  Sparkles,
+  Plus,
+  Search,
+  PieChart,
+  Clock,
+  Tag,
+  MessageSquare,
+  Send,
+  ShieldCheck,
+  ChevronRight,
+  ListTodo,
+} from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { CountdownTimer } from '../../components/events/CountdownTimer';
 import { EventWizardModal } from '../../components/events/EventWizardModal';
-import { RatingStars } from '../../components/common/RatingStars';
 import { CustomerEvent, Booking, BusinessOffer } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -27,216 +44,324 @@ export const CustomerDashboardPage: React.FC = () => {
   const primaryEvent = events[0];
 
   return (
-    <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
+    <div className="min-h-[85vh] bg-slate-50 py-8">
       <EventWizardModal isOpen={isWizardOpen} onClose={() => setIsWizardOpen(false)} />
 
-      <div className="container">
-        {/* Welcome Banner */}
-        <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        {/* ========================================================================= */}
+        {/* 1. WELCOME BANNER                                                         */}
+        {/* ========================================================================= */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm">
           <div>
-            <span className="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1 mb-2 fw-bold">
-              {language === 'bg' ? 'Клиентски Портал' : 'Customer Portal'}
-            </span>
-            <h1 className="fw-extrabold text-dark fs-2 mb-1">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-bold mb-3">
+              <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
+              <span>{language === 'bg' ? 'Клиентски Портал' : 'Customer Portal'}</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1">
               {language === 'bg'
                 ? `Здравейте, ${currentUser ? currentUser.name.split(' ')[0] : 'Организатор'} 👋`
-                : `Good morning, ${currentUser ? currentUser.name.split(' ')[0] : 'Event Host'} 👋`}
+                : `Welcome back, ${currentUser ? currentUser.name.split(' ')[0] : 'Event Host'} 👋`}
             </h1>
-            <p className="text-muted small mb-0">
+            <p className="text-slate-500 text-xs sm:text-sm">
               {language === 'bg'
-                ? 'Ето какво се случва с планирането на вашето събитие и потвържденията от изпълнители.'
-                : "Here is what's happening with your event planning and vendor confirmations."}
+                ? 'Ето актуален статус на планираните събития, получените оферти и потвърдените резервации.'
+                : 'Here is the current status of your celebrations, vendor offers, and confirmed bookings.'}
             </p>
           </div>
 
-          <div className="d-flex gap-2">
+          <div className="flex items-center gap-3">
             <button
-              className="btn btn-primary rounded-pill px-4 py-2.5 fw-bold shadow-sm d-flex align-items-center gap-2"
+              type="button"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 cursor-pointer"
               onClick={() => setIsWizardOpen(true)}
             >
-              <i className="bi bi-plus-lg"></i>
+              <Plus className="w-4 h-4" />
               <span>{language === 'bg' ? 'Ново събитие' : 'New Event'}</span>
             </button>
-            <Link to="/businesses" className="btn btn-white bg-white border rounded-pill px-3 py-2.5 fw-semibold shadow-xs">
-              <i className="bi bi-search me-1"></i> {language === 'bg' ? 'Търси изпълнители' : 'Browse Vendors'}
+
+            <Link
+              to="/businesses"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition border border-slate-200"
+            >
+              <Search className="w-4 h-4" />
+              <span>{language === 'bg' ? 'Търси изпълнители' : 'Browse Vendors'}</span>
             </Link>
           </div>
         </div>
 
+        {/* ========================================================================= */}
+        {/* 2. PRIMARY EVENT & COUNTDOWN                                              */}
+        {/* ========================================================================= */}
         {primaryEvent ? (
-          <div className="row g-4 mb-4">
-            {/* Main Event Card */}
-            <div className="col-lg-8 col-12">
-              <div className="card border-0 rounded-4 shadow-sm bg-white p-4 h-100">
-                <div className="d-flex justify-content-between align-items-start mb-3">
-                  <div>
-                    <span className="badge bg-purple-light text-primary rounded-pill px-3 py-1 fw-bold mb-2">
-                      {language === 'bg' ? 'ПРЕДСТОЯЩО СЪБИТИЕ' : 'YOUR NEXT EVENT'}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            {/* Primary Event Workspace Card (8 cols) */}
+            <div className="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-100">
+                <div>
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200 mb-2">
+                    {language === 'bg' ? 'ПРЕДСТОЯЩО СЪБИТИЕ' : 'UPCOMING CELEBRATION'}
+                  </span>
+                  <h2 className="text-2xl font-black text-slate-900 mb-2">{primaryEvent.title}</h2>
+                  <div className="flex items-center gap-4 text-xs font-semibold text-slate-500 flex-wrap">
+                    <span className="flex items-center gap-1">
+                      <Calendar className="w-3.5 h-3.5 text-cyan-600" />
+                      {primaryEvent.date}
                     </span>
-                    <h3 className="fw-extrabold text-dark mb-1">{primaryEvent.title}</h3>
-                    <div className="d-flex flex-wrap align-items-center gap-3 text-muted small">
-                      <span><i className="bi bi-calendar3 me-1 text-primary"></i>{primaryEvent.date}</span>
-                      <span>·</span>
-                      <span><i className="bi bi-geo-alt-fill me-1 text-danger"></i>{primaryEvent.city}</span>
-                      <span>·</span>
-                      <span><i className="bi bi-people-fill me-1 text-info"></i>{primaryEvent.guestCount} {language === 'bg' ? 'гости' : 'guests'}</span>
-                    </div>
-                  </div>
-
-                  <Link
-                    to={`/events/${primaryEvent.id}`}
-                    className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-bold"
-                  >
-                    {language === 'bg' ? 'Управление на събитието →' : 'Manage Event Workspace →'}
-                  </Link>
-                </div>
-
-                {/* Progress Breakdown */}
-                <div className="p-3 bg-light rounded-3 border mb-4">
-                  <div className="d-flex justify-content-between align-items-center mb-2">
-                    <span className="fw-bold text-dark small">{language === 'bg' ? 'Напредък на планирането' : 'Planning Progress'}</span>
-                    <span className="badge bg-success rounded-pill px-2.5 py-1">
-                      {primaryEvent.progressPercent}% {language === 'bg' ? 'Завършено' : 'Complete'}
+                    <span>·</span>
+                    <span className="flex items-center gap-1">
+                      <MapPin className="w-3.5 h-3.5 text-rose-500" />
+                      {primaryEvent.city}
+                    </span>
+                    <span>·</span>
+                    <span className="flex items-center gap-1">
+                      <Users className="w-3.5 h-3.5 text-indigo-500" />
+                      {primaryEvent.guestCount} {language === 'bg' ? 'гости' : 'guests'}
                     </span>
                   </div>
-                  <div className="progress mb-3" style={{ height: '8px' }}>
-                    <div
-                      className="progress-bar bg-primary"
-                      style={{ width: `${primaryEvent.progressPercent}%` }}
-                    ></div>
-                  </div>
-
-                  {/* Checklist Milestone Indicators */}
-                  <div className="row g-2 small">
-                    <div className="col-md-4 col-6 text-success d-flex align-items-center gap-1.5 fw-semibold">
-                      <i className="bi bi-check-circle-fill"></i>
-                      <span>{language === 'bg' ? 'Създадено събитие' : 'Event created'}</span>
-                    </div>
-                    <div className="col-md-4 col-6 text-success d-flex align-items-center gap-1.5 fw-semibold">
-                      <i className="bi bi-check-circle-fill"></i>
-                      <span>{language === 'bg' ? 'Локация (Резервирана)' : 'Venue booked'}</span>
-                    </div>
-                    <div className="col-md-4 col-6 text-primary d-flex align-items-center gap-1.5 fw-semibold">
-                      <i className="bi bi-record-circle-fill"></i>
-                      <span>{language === 'bg' ? 'Фотограф (Резервиран)' : 'Photographer (Booked)'}</span>
-                    </div>
-                    <div className="col-md-4 col-6 text-muted d-flex align-items-center gap-1.5">
-                      <i className="bi bi-circle"></i>
-                      <span>{language === 'bg' ? 'Кетъринг (Има оферти)' : 'Catering (Offers in)'}</span>
-                    </div>
-                    <div className="col-md-4 col-6 text-muted d-flex align-items-center gap-1.5">
-                      <i className="bi bi-circle"></i>
-                      <span>{language === 'bg' ? 'DJ & Музика (Резервиран)' : 'DJ & Music (Booked)'}</span>
-                    </div>
-                    <div className="col-md-4 col-6 text-muted d-flex align-items-center gap-1.5">
-                      <i className="bi bi-circle"></i>
-                      <span>{language === 'bg' ? 'Декорация (Предстои)' : 'Decoration (To-do)'}</span>
-                    </div>
-                  </div>
                 </div>
 
-                {/* Quick Workspace Tabs Jump */}
-                <div className="d-flex flex-wrap gap-2">
-                  <Link to={`/events/${primaryEvent.id}?tab=checklist`} className="btn btn-light btn-sm rounded-pill px-3 fw-semibold text-secondary">
-                    <i className="bi bi-card-checklist text-primary me-1"></i> {language === 'bg' ? 'Контролен списък' : 'Checklist'} ({primaryEvent.tasks.length})
-                  </Link>
-                  <Link to={`/events/${primaryEvent.id}?tab=budget`} className="btn btn-light btn-sm rounded-pill px-3 fw-semibold text-secondary">
-                    <i className="bi bi-pie-chart text-success me-1"></i> {language === 'bg' ? 'Бюджетен планьор' : 'Budget Tracker'} (€{primaryEvent.budget})
-                  </Link>
-                  <Link to={`/events/${primaryEvent.id}?tab=timeline`} className="btn btn-light btn-sm rounded-pill px-3 fw-semibold text-secondary">
-                    <i className="bi bi-clock-history text-warning me-1"></i> {language === 'bg' ? 'Дневен график' : 'Timeline Schedule'}
-                  </Link>
-                  <Link to="/offers" className="btn btn-light btn-sm rounded-pill px-3 fw-semibold text-secondary">
-                    <i className="bi bi-tag text-info me-1"></i> {language === 'bg' ? 'Получени оферти' : 'Received Offers'} ({offers.length})
-                  </Link>
+                <Link
+                  to={`/events/${primaryEvent.id}`}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 transition border border-cyan-200 shrink-0"
+                >
+                  <span>{language === 'bg' ? 'Управление на събитието' : 'Manage Event Workspace'}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              {/* Progress Meter */}
+              <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200/70 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    {language === 'bg' ? 'Напредък на организацията' : 'Planning Progress'}
+                  </span>
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    {primaryEvent.progressPercent}% {language === 'bg' ? 'Завършено' : 'Completed'}
+                  </span>
                 </div>
+
+                <div className="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-gradient-to-r from-cyan-500 via-teal-400 to-emerald-500 rounded-full transition-all duration-500"
+                    style={{ width: `${primaryEvent.progressPercent}%` }}
+                  />
+                </div>
+
+                {/* Milestone Indicators */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2 text-xs">
+                  <div className="flex items-center gap-1.5 text-emerald-700 font-bold">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>{language === 'bg' ? 'Създадено събитие' : 'Event created'}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-emerald-700 font-bold">
+                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    <span>{language === 'bg' ? 'Локация (Резервирана)' : 'Venue booked'}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-cyan-700 font-bold">
+                    <CheckCircle2 className="w-4 h-4 text-cyan-600 shrink-0" />
+                    <span>{language === 'bg' ? 'Фотограф (Резервиран)' : 'Photographer (Booked)'}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-slate-500 font-medium">
+                    <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-300 inline-block" />
+                    <span>{language === 'bg' ? 'Кетъринг (Има оферти)' : 'Catering (Offers in)'}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-slate-500 font-medium">
+                    <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-300 inline-block" />
+                    <span>{language === 'bg' ? 'DJ & Музика' : 'DJ & Music'}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-slate-500 font-medium">
+                    <span className="w-3.5 h-3.5 rounded-full border-2 border-slate-300 inline-block" />
+                    <span>{language === 'bg' ? 'Декорация (Предстои)' : 'Decor (To-do)'}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Quick Jump Buttons */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <Link
+                  to={`/events/${primaryEvent.id}?tab=checklist`}
+                  className="p-3 bg-slate-50 hover:bg-slate-100 rounded-2xl border border-slate-200/80 transition flex items-center gap-2 text-xs font-bold text-slate-700"
+                >
+                  <ListTodo className="w-4 h-4 text-cyan-600" />
+                  <span>{language === 'bg' ? 'Задачи' : 'Checklist'} ({primaryEvent.tasks.length})</span>
+                </Link>
+
+                <Link
+                  to={`/events/${primaryEvent.id}?tab=budget`}
+                  className="p-3 bg-slate-50 hover:bg-slate-100 rounded-2xl border border-slate-200/80 transition flex items-center gap-2 text-xs font-bold text-slate-700"
+                >
+                  <PieChart className="w-4 h-4 text-emerald-600" />
+                  <span>€{primaryEvent.budget}</span>
+                </Link>
+
+                <Link
+                  to={`/events/${primaryEvent.id}?tab=timeline`}
+                  className="p-3 bg-slate-50 hover:bg-slate-100 rounded-2xl border border-slate-200/80 transition flex items-center gap-2 text-xs font-bold text-slate-700"
+                >
+                  <Clock className="w-4 h-4 text-amber-500" />
+                  <span>{language === 'bg' ? 'График' : 'Timeline'}</span>
+                </Link>
+
+                <Link
+                  to="/offers"
+                  className="p-3 bg-slate-50 hover:bg-slate-100 rounded-2xl border border-slate-200/80 transition flex items-center gap-2 text-xs font-bold text-slate-700"
+                >
+                  <Tag className="w-4 h-4 text-indigo-500" />
+                  <span>{language === 'bg' ? 'Оферти' : 'Offers'} ({offers.length})</span>
+                </Link>
               </div>
             </div>
 
-            {/* Countdown Clock Block */}
-            <div className="col-lg-4 col-12">
-              <CountdownTimer targetDate={primaryEvent.date} title={language === 'bg' ? 'ВРЕМЕ ДО СЪБИТИЕТО' : 'TIME UNTIL CELEBRATION'} />
+            {/* Countdown & Shortcuts (4 cols) */}
+            <div className="lg:col-span-4 space-y-4">
+              <CountdownTimer
+                targetDate={primaryEvent.date}
+                title={language === 'bg' ? 'ВРЕМЕ ДО СЪБИТИЕТО' : 'COUNTDOWN TO EVENT'}
+              />
 
               {/* Quick Shortcuts */}
-              <div className="card border-0 rounded-4 shadow-sm bg-white p-4 mt-3">
-                <h6 className="fw-bold text-dark mb-3">{language === 'bg' ? 'Бързи връзки' : 'Quick Shortcuts'}</h6>
-                <div className="d-flex flex-column gap-2">
-                  <Link to="/requests" className="p-2.5 rounded-3 bg-light text-decoration-none text-dark d-flex align-items-center justify-content-between hover-shadow">
-                    <span className="small fw-semibold"><i className="bi bi-send text-primary me-2"></i>{language === 'bg' ? 'Моите публични запитвания' : 'My Broadcast Requests'}</span>
-                    <i className="bi bi-chevron-right text-muted small"></i>
-                  </Link>
-                  <Link to="/offers" className="p-2.5 rounded-3 bg-light text-decoration-none text-dark d-flex align-items-center justify-content-between hover-shadow">
-                    <span className="small fw-semibold"><i className="bi bi-tags text-primary me-2"></i>{language === 'bg' ? 'Сравни получените оферти' : 'Compare Received Offers'}</span>
-                    <span className="badge bg-primary rounded-pill">{offers.length}</span>
-                  </Link>
-                  <Link to="/bookings" className="p-2.5 rounded-3 bg-light text-decoration-none text-dark d-flex align-items-center justify-content-between hover-shadow">
-                    <span className="small fw-semibold"><i className="bi bi-calendar2-check text-success me-2"></i>{language === 'bg' ? 'Потвърдени резервации' : 'Confirmed Bookings'}</span>
-                    <span className="badge bg-success rounded-pill">{bookings.length}</span>
-                  </Link>
-                  <Link to="/messages" className="p-2.5 rounded-3 bg-light text-decoration-none text-dark d-flex align-items-center justify-content-between hover-shadow">
-                    <span className="small fw-semibold"><i className="bi bi-chat-dots text-info me-2"></i>{language === 'bg' ? 'Чат с изпълнители' : 'Vendor Chat'}</span>
-                    <i className="bi bi-chevron-right text-muted small"></i>
-                  </Link>
-                </div>
+              <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-3">
+                <h3 className="text-xs font-black text-slate-400 uppercase tracking-wider mb-2">
+                  {language === 'bg' ? 'Бързи връзки' : 'Quick Actions'}
+                </h3>
+
+                <Link
+                  to="/requests"
+                  className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition flex items-center justify-between text-xs font-bold text-slate-700"
+                >
+                  <div className="flex items-center gap-2">
+                    <Send className="w-4 h-4 text-cyan-600" />
+                    <span>{language === 'bg' ? 'Моите запитвания' : 'My Broadcast Requests'}</span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </Link>
+
+                <Link
+                  to="/offers"
+                  className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition flex items-center justify-between text-xs font-bold text-slate-700"
+                >
+                  <div className="flex items-center gap-2">
+                    <Tag className="w-4 h-4 text-indigo-600" />
+                    <span>{language === 'bg' ? 'Сравни оферти' : 'Compare Offers'}</span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-50 text-indigo-700">
+                    {offers.length}
+                  </span>
+                </Link>
+
+                <Link
+                  to="/bookings"
+                  className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition flex items-center justify-between text-xs font-bold text-slate-700"
+                >
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                    <span>{language === 'bg' ? 'Потвърдени резервации' : 'Confirmed Bookings'}</span>
+                  </div>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700">
+                    {bookings.length}
+                  </span>
+                </Link>
+
+                <Link
+                  to="/messages"
+                  className="p-3 rounded-xl bg-slate-50 hover:bg-slate-100 transition flex items-center justify-between text-xs font-bold text-slate-700"
+                >
+                  <div className="flex items-center gap-2">
+                    <MessageSquare className="w-4 h-4 text-teal-600" />
+                    <span>{language === 'bg' ? 'Чат с изпълнители' : 'Messages'}</span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </Link>
               </div>
             </div>
           </div>
         ) : (
-          <div className="bg-white rounded-4 p-5 text-center border mb-4">
-            <h4>{language === 'bg' ? 'Все още нямате активни събития' : 'No active events yet'}</h4>
-            <p className="text-muted">
+          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-sm max-w-xl mx-auto">
+            <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+            <h3 className="text-xl font-bold text-slate-900 mb-2">
+              {language === 'bg' ? 'Все още нямате активни събития' : 'No active events yet'}
+            </h3>
+            <p className="text-slate-500 text-xs sm:text-sm mb-6">
               {language === 'bg'
-                ? 'Създайте вашето първо събитие, за да управлявате бюджета, задачите и получените оферти.'
-                : 'Create your first celebration workspace to manage budgets, tasks, and offers.'}
+                ? 'Създайте своето първо събитие, за да управлявате бюджета, списъка със задачи и получените оферти.'
+                : 'Create your first event workspace to organize budget, tasks, and offers.'}
             </p>
-            <button className="btn btn-primary rounded-pill px-4 py-2" onClick={() => setIsWizardOpen(true)}>
-              {language === 'bg' ? 'Започнете планиране' : 'Start Planning'}
+            <button
+              type="button"
+              onClick={() => setIsWizardOpen(true)}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+              <span>{language === 'bg' ? 'Започни планиране' : 'Start Planning'}</span>
             </button>
           </div>
         )}
 
-        {/* Confirmed Bookings Overview */}
-        <div className="card border-0 rounded-4 shadow-sm bg-white p-4 mb-4">
-          <div className="d-flex justify-content-between align-items-center mb-3">
-            <h5 className="fw-bold text-dark mb-0">
-              {language === 'bg' ? 'Потвърдени изпълнители' : 'Confirmed Event Providers'} ({bookings.length})
-            </h5>
-            <Link to="/bookings" className="text-primary text-decoration-none small fw-semibold">
-              {language === 'bg' ? 'Всички резервации →' : 'View All Bookings →'}
+        {/* ========================================================================= */}
+        {/* 3. CONFIRMED BOOKINGS SECTION                                             */}
+        {/* ========================================================================= */}
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
+          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+            <div>
+              <h2 className="text-lg font-black text-slate-900">
+                {language === 'bg' ? 'Потвърдени изпълнители' : 'Confirmed Event Providers'} ({bookings.length})
+              </h2>
+              <p className="text-xs text-slate-500">
+                {language === 'bg'
+                  ? 'Всички потвърдени резервации са със защитено ескроу капаро.'
+                  : 'All confirmed vendors are backed by escrow deposit security.'}
+              </p>
+            </div>
+
+            <Link
+              to="/bookings"
+              className="inline-flex items-center gap-1 text-xs font-bold text-cyan-600 hover:underline"
+            >
+              <span>{language === 'bg' ? 'Всички резервации' : 'View All'}</span>
+              <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="row g-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {bookings.length === 0 ? (
-              <div className="col-12 py-3 text-center text-muted">
-                {language === 'bg' ? 'Все още нямате потвърдени резервации с капаро.' : 'No confirmed vendor bookings yet.'}
+              <div className="col-span-2 py-8 text-center text-xs text-slate-400">
+                {language === 'bg'
+                  ? 'Все още нямате потвърдени резервации с капаро.'
+                  : 'No confirmed vendor bookings yet.'}
               </div>
             ) : (
               bookings.map((bk) => (
-                <div className="col-md-6 col-12" key={bk.id}>
-                  <div className="p-3 bg-light rounded-3 border d-flex justify-content-between align-items-center">
-                    <div className="d-flex align-items-center gap-3">
-                      <img
-                        src={bk.businessLogo}
-                        alt={bk.businessName}
-                        className="rounded-circle object-fit-cover shadow-xs"
-                        style={{ width: 46, height: 46 }}
-                      />
-                      <div>
-                        <h6 className="fw-bold text-dark mb-0">{bk.businessName}</h6>
-                        <span className="text-muted small d-block">{bk.businessCategory} · {bk.eventDate}</span>
-                        <span className="badge bg-success rounded-pill mt-1" style={{ fontSize: '0.65rem' }}>
-                          {language === 'bg' ? `Платено капаро (€${bk.depositAmount})` : `Deposit Paid (€${bk.depositAmount})`}
+                <div
+                  key={bk.id}
+                  className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-4"
+                >
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={bk.businessLogo}
+                      alt=""
+                      className="w-12 h-12 rounded-2xl object-cover ring-2 ring-white shadow-xs"
+                    />
+                    <div>
+                      <h4 className="font-extrabold text-sm text-slate-900">{bk.businessName}</h4>
+                      <div className="text-xs text-slate-500">{bk.businessCategory} · {bk.eventDate}</div>
+                      <span className="inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <ShieldCheck className="w-3 h-3 text-emerald-600" />
+                        <span>
+                          {language === 'bg' ? `Капаро: €${bk.depositAmount}` : `Deposit: €${bk.depositAmount}`}
                         </span>
-                      </div>
+                      </span>
                     </div>
+                  </div>
 
-                    <div className="text-end">
-                      <span className="fw-bold text-dark d-block">€{bk.totalAmount}</span>
-                      <Link to="/messages" className="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-1 mt-1 small">
-                        <i className="bi bi-chat-fill me-1"></i> {language === 'bg' ? 'Чат' : 'Chat'}
-                      </Link>
-                    </div>
+                  <div className="text-right">
+                    <span className="block font-black text-sm text-slate-900">€{bk.totalAmount}</span>
+                    <Link
+                      to="/messages"
+                      className="inline-flex items-center gap-1 px-3 py-1 mt-1.5 rounded-lg text-xs font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 transition border border-cyan-200"
+                    >
+                      <MessageSquare className="w-3 h-3" />
+                      <span>{language === 'bg' ? 'Чат' : 'Chat'}</span>
+                    </Link>
                   </div>
                 </div>
               ))

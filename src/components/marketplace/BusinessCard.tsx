@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Heart, Star, MapPin, Sparkles, ArrowRight } from 'lucide-react';
 import { Business } from '../../types';
 import { RatingStars } from '../common/RatingStars';
 import { VerifiedBadge } from '../common/VerifiedBadge';
@@ -54,87 +55,111 @@ export const BusinessCard: React.FC<BusinessCardProps> = ({ business }) => {
   };
 
   return (
-    <div className="card card-hover h-100 border-0 rounded-4 overflow-hidden bg-white shadow-sm d-flex flex-column">
-      {/* Cover Image & Quick Badges */}
-      <div className="position-relative" style={{ height: '220px' }}>
+    <div className="group h-full flex flex-col bg-white rounded-3xl border border-slate-200/80 shadow-sm hover:shadow-xl hover:shadow-cyan-900/5 hover:border-slate-300 transition-all duration-300 overflow-hidden">
+      {/* Cover Image & Badges */}
+      <div className="relative h-52 overflow-hidden bg-slate-100">
         <img
           src={business.coverImage}
           alt={business.name}
-          className="w-100 h-100 object-fit-cover"
+          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
           loading="lazy"
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/20" />
+
         {/* Top Badges */}
-        <div className="position-absolute top-0 start-0 m-3 d-flex gap-2">
+        <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
           {business.verified && <VerifiedBadge />}
           {business.featured && (
-            <span className="badge bg-warning text-dark fw-bold rounded-pill px-2.5 py-1" style={{ fontSize: '0.75rem' }}>
-              <i className="bi bi-star-fill me-1"></i> {language === 'bg' ? 'Препоръчан' : 'Featured'}
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-amber-400 text-slate-900 shadow-sm">
+              <Star className="w-3 h-3 fill-slate-900" />
+              <span>{language === 'bg' ? 'Препоръчан' : 'Featured'}</span>
             </span>
           )}
         </div>
 
-        {/* Favorite Heart */}
+        {/* Favorite Heart Button */}
         <button
-          className={`btn-heart position-absolute top-0 end-0 m-3 ${isFavorite ? 'active' : ''}`}
+          type="button"
+          className={`absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center transition-all cursor-pointer backdrop-blur-md ${
+            isFavorite
+              ? 'bg-rose-500 text-white shadow-md shadow-rose-500/30 scale-105'
+              : 'bg-white/80 hover:bg-white text-slate-700 hover:text-rose-500 hover:scale-110 shadow-sm'
+          }`}
           onClick={handleToggleFav}
           title={
             isFavorite
-              ? language === 'bg' ? 'Премахни от любими' : 'Remove from favorites'
-              : language === 'bg' ? 'Запази в любими' : 'Save to favorites'
+              ? language === 'bg'
+                ? 'Премахни от любими'
+                : 'Remove from favorites'
+              : language === 'bg'
+              ? 'Запази в любими'
+              : 'Save to favorites'
           }
         >
-          <i className={`bi ${isFavorite ? 'bi-heart-fill text-danger' : 'bi-heart'}`}></i>
+          <Heart className={`w-4 h-4 ${isFavorite ? 'fill-white' : ''}`} />
         </button>
 
-        {/* Logo Avatar Overlap */}
-        <div className="position-absolute bottom-0 start-0 ms-3 translate-middle-y">
+        {/* Avatar Overlap */}
+        <div className="absolute -bottom-5 left-4 z-10">
           <img
             src={business.logoImage}
             alt={business.name}
-            className="rounded-circle border border-3 border-white shadow-sm object-fit-cover"
-            style={{ width: 54, height: 54 }}
+            className="w-12 h-12 rounded-2xl object-cover ring-4 ring-white shadow-md bg-white"
           />
         </div>
       </div>
 
-      {/* Card Content */}
-      <div className="card-body p-3 pt-4 d-flex flex-column flex-grow-1">
-        <div className="d-flex justify-content-between align-items-center mb-1">
-          <span className="badge-category small">
+      {/* Card Body */}
+      <div className="p-5 pt-7 flex flex-col flex-1">
+        {/* Category & Rating Row */}
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200/60">
             {getCategoryDisplayName(business.categoryName, language)}
           </span>
-          <RatingStars rating={business.rating} reviewCount={business.reviewCount} size="sm" />
+          <div className="flex items-center gap-1">
+            <RatingStars rating={business.rating} reviewCount={business.reviewCount} size="sm" />
+          </div>
         </div>
 
-        <h5 className="fw-bold text-dark mb-1 text-truncate" title={business.name}>
-          <Link to={`/business/${business.slug}`} className="text-dark text-decoration-none hover-primary">
+        {/* Title */}
+        <h4 className="font-extrabold text-base text-slate-900 mb-1 group-hover:text-cyan-700 transition-colors line-clamp-1">
+          <Link to={`/business/${business.slug}`} className="hover:underline">
             {business.name}
           </Link>
-        </h5>
+        </h4>
 
-        <p className="text-muted small mb-2 d-flex align-items-center gap-1">
-          <i className="bi bi-geo-alt-fill text-danger"></i>
-          <span>{business.city}, {language === 'bg' ? 'България' : 'Bulgaria'}</span>
-          <span className="text-black-50">· {language === 'bg' ? `до ${business.serviceRadiusKm} км` : `up to ${business.serviceRadiusKm} km`}</span>
+        {/* Location & Coverage */}
+        <p className="flex items-center gap-1 text-xs text-slate-500 mb-2.5">
+          <MapPin className="w-3.5 h-3.5 text-rose-500 shrink-0" />
+          <span>
+            {business.city}, {language === 'bg' ? 'България' : 'Bulgaria'}
+          </span>
+          <span className="text-slate-300">·</span>
+          <span>
+            {language === 'bg' ? `до ${business.serviceRadiusKm} км` : `up to ${business.serviceRadiusKm} km`}
+          </span>
         </p>
 
-        <p className="text-secondary small mb-3 flex-grow-1 line-clamp-2" style={{ fontSize: '0.85rem' }}>
+        {/* Tagline */}
+        <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed mb-4 flex-1">
           {business.tagline}
         </p>
 
-        {/* Starting Price & Action */}
-        <div className="pt-2 border-top d-flex align-items-center justify-content-between mt-auto">
+        {/* Footer: Price & CTA */}
+        <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 mt-auto">
           <div>
-            <span className="text-muted small d-block" style={{ fontSize: '0.75rem' }}>
+            <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400">
               {language === 'bg' ? 'Цени от' : 'Starting from'}
             </span>
-            <span className="fw-bold fs-6 text-dark">€{business.startingPrice}</span>
+            <span className="text-base font-extrabold text-slate-900">€{business.startingPrice}</span>
           </div>
+
           <Link
             to={`/business/${business.slug}`}
-            className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-semibold"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-600 hover:text-white active:scale-[0.98] transition-all border border-cyan-200/60"
           >
-            {language === 'bg' ? 'Виж профил' : 'View Profile'}
+            <span>{language === 'bg' ? 'Виж профил' : 'View Profile'}</span>
+            <ArrowRight className="w-3 h-3" />
           </Link>
         </div>
       </div>

@@ -1,5 +1,15 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import {
+  Search,
+  SlidersHorizontal,
+  Send,
+  ArrowUpDown,
+  Sparkles,
+  X,
+  Building2,
+  CheckCircle2,
+} from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { BusinessCard } from '../../components/marketplace/BusinessCard';
 import { FilterPanel, FilterState } from '../../components/marketplace/FilterPanel';
@@ -80,42 +90,41 @@ export const BrowseBusinessesPage: React.FC = () => {
       }
 
       // Category
-      if (filters.category && b.categoryName !== filters.category) return false;
+      if (filters.category && b.categoryName !== filters.category) {
+        return false;
+      }
 
-      // City
-      if (filters.city) {
-        const targetCity = filters.city.trim().toLowerCase();
-        const bCity = (b.city || '').trim().toLowerCase();
-        const cityMatch =
-          bCity === targetCity ||
-          getCityDisplayName(b.city, 'bg').toLowerCase() === getCityDisplayName(filters.city, 'bg').toLowerCase() ||
-          getCityDisplayName(b.city, 'en').toLowerCase() === getCityDisplayName(filters.city, 'en').toLowerCase() ||
-          bCity.includes(targetCity) ||
-          targetCity.includes(bCity);
-        if (!cityMatch) return false;
+      // City / Location
+      if (filters.city && b.city.toLowerCase() !== filters.city.toLowerCase()) {
+        return false;
       }
 
       // Max price
-      if (b.startingPrice > filters.maxPrice) return false;
+      if (b.startingPrice > filters.maxPrice) {
+        return false;
+      }
 
       // Rating
-      if (filters.minRating > 0 && b.rating < filters.minRating) return false;
+      if (filters.minRating > 0 && b.rating < filters.minRating) {
+        return false;
+      }
 
       // Verified
-      if (filters.verifiedOnly && !b.verified) return false;
+      if (filters.verifiedOnly && !b.verified) {
+        return false;
+      }
 
       // Instant booking
-      if (filters.instantBookingOnly && !b.instantBooking) return false;
+      if (filters.instantBookingOnly && !b.instantBooking) {
+        return false;
+      }
 
       return true;
     }).sort((a, b) => {
       if (sortBy === 'rating') return b.rating - a.rating;
       if (sortBy === 'priceAsc') return a.startingPrice - b.startingPrice;
       if (sortBy === 'priceDesc') return b.startingPrice - a.startingPrice;
-      // Recommended: featured first, then rating
-      if (a.featured && !b.featured) return -1;
-      if (!a.featured && b.featured) return 1;
-      return b.rating - a.rating;
+      return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
     });
   }, [businesses, searchQuery, filters, sortBy]);
 
@@ -134,118 +143,122 @@ export const BrowseBusinessesPage: React.FC = () => {
   };
 
   return (
-    <div className="py-4 bg-light" style={{ minHeight: '85vh' }}>
+    <div className="min-h-[85vh] bg-slate-50 py-8">
       <RequestQuoteModal isOpen={isQuoteModalOpen} onClose={() => setIsQuoteModalOpen(false)} />
 
-      <div className="container">
-        {/* Header Breadcrumb & Title */}
-        <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center mb-4 gap-3">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header Section */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm">
           <div>
-            <h1 className="fw-extrabold text-dark fs-2 mb-1">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-bold mb-3">
+              <Building2 className="w-3.5 h-3.5 text-cyan-600" />
+              <span>{language === 'bg' ? 'Каталог на изпълнители' : 'Vendors Directory'}</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1">
               {language === 'bg' ? 'Намери изпълнители за събития' : 'Find Event Professionals'}
               {filters.city && ` ${language === 'bg' ? 'в' : 'in'} ${getCityDisplayName(filters.city, language)}`}
               {filters.category && ` · ${getCategoryDisplayName(filters.category, language)}`}
             </h1>
-            <p className="text-muted small mb-0">
+            <p className="text-slate-500 text-xs sm:text-sm">
               {language === 'bg'
-                ? `Показване на ${filteredBusinesses.length} проверени изпълнители, готови да направят празника ви незабравим.`
+                ? `Показване на ${filteredBusinesses.length} проверени изпълнители с директна резервация и ескроу защита.`
                 : `Showing ${filteredBusinesses.length} verified vendors ready to make your celebration unforgettable.`}
             </p>
           </div>
 
-          <div className="d-flex align-items-center gap-2 w-100 w-md-auto">
+          <div className="flex items-center gap-3">
             {/* Mobile Filter Drawer Trigger */}
             <button
-              className="btn btn-outline-dark rounded-pill px-3 py-2 d-lg-none d-flex align-items-center gap-2 flex-grow-1"
+              type="button"
+              className="lg:hidden inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 bg-slate-100 font-bold text-xs text-slate-700"
               onClick={() => setShowMobileFilters(true)}
             >
-              <i className="bi bi-sliders"></i>
-              <span>{language === 'bg' ? 'Филтри' : 'Filters'} ({Object.values(filters).filter(Boolean).length})</span>
+              <SlidersHorizontal className="w-4 h-4" />
+              <span>{language === 'bg' ? 'Филтри' : 'Filters'}</span>
             </button>
 
             <button
-              className="btn btn-primary rounded-pill px-3 py-2 fw-semibold shadow-xs d-flex align-items-center gap-2 text-nowrap"
+              type="button"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 cursor-pointer"
               onClick={() => setIsQuoteModalOpen(true)}
             >
-              <i className="bi bi-send-fill"></i>
+              <Send className="w-4 h-4" />
               <span>{language === 'bg' ? 'Публикувай запитване' : 'Broadcast Request'}</span>
             </button>
           </div>
         </div>
 
-        {/* Search Input & Sort Toolbar */}
-        <div className="bg-white p-3 rounded-4 shadow-sm border border-light mb-4">
-          <div className="row g-3 align-items-center">
-            <div className="col-md-7 col-12">
-              <div className="input-group">
-                <span className="input-group-text bg-light border-end-0 text-muted rounded-start-pill ps-3">
-                  <i className="bi bi-search"></i>
-                </span>
-                <input
-                  type="text"
-                  className="form-control bg-light border-start-0 shadow-none rounded-end-pill"
-                  placeholder={
-                    language === 'bg'
-                      ? 'Търси по име, специалност, ключови думи (напр. дрон, шоу програма)...'
-                      : 'Search by name, specialty, keywords (e.g. drone, live cooking)...'
-                  }
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-            </div>
+        {/* Toolbar: Search input & Sorting */}
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="relative w-full sm:max-w-md">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <input
+              type="text"
+              placeholder={
+                language === 'bg'
+                  ? 'Търсене по име, стил или ключова дума...'
+                  : 'Search by name, style, or keyword...'
+              }
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-10 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+          </div>
 
-            <div className="col-md-5 col-12 d-flex justify-content-md-end align-items-center gap-2">
-              <span className="text-muted small text-nowrap">{language === 'bg' ? 'Сортиране:' : 'Sort by:'}</span>
-              <select
-                className="form-select form-select-sm rounded-pill border-light-subtle shadow-none"
-                style={{ maxWidth: 200 }}
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as any)}
-              >
-                <option value="recommended">{language === 'bg' ? 'Препоръчани' : 'Recommended'}</option>
-                <option value="rating">{language === 'bg' ? 'Най-висока оценка' : 'Highest Rated'}</option>
-                <option value="priceAsc">{language === 'bg' ? 'Цена: Възходяща' : 'Price: Low to High'}</option>
-                <option value="priceDesc">{language === 'bg' ? 'Цена: Низходяща' : 'Price: High to Low'}</option>
-              </select>
-            </div>
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
+              {language === 'bg' ? 'Подреди:' : 'Sort:'}
+            </span>
+            <select
+              className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-cyan-500 cursor-pointer"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+            >
+              <option value="recommended">{language === 'bg' ? 'Препоръчани първо' : 'Recommended'}</option>
+              <option value="rating">{language === 'bg' ? 'Най-висок рейтинг' : 'Highest Rating'}</option>
+              <option value="priceAsc">{language === 'bg' ? 'Цена (възходящ)' : 'Price (Low to High)'}</option>
+              <option value="priceDesc">{language === 'bg' ? 'Цена (низходящ)' : 'Price (High to Low)'}</option>
+            </select>
           </div>
         </div>
 
-        {/* Main Grid & Left Sidebar */}
-        <div className="row g-4">
-          {/* Desktop Filter Sidebar */}
-          <div className="col-lg-3 d-none d-lg-block">
-            <div className="position-sticky" style={{ top: '90px' }}>
-              <FilterPanel
-                filters={filters}
-                onChange={setFilters}
-                onReset={handleResetFilters}
-                totalResults={filteredBusinesses.length}
-              />
-            </div>
+        {/* Main Content: Sticky Sidebar + Cards Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Desktop Filter Panel */}
+          <div className="hidden lg:block lg:col-span-3 sticky top-24">
+            <FilterPanel
+              filters={filters}
+              onChange={setFilters}
+              onReset={handleResetFilters}
+              totalResults={filteredBusinesses.length}
+            />
           </div>
 
-          {/* Results Grid */}
-          <div className="col-lg-9 col-12">
+          {/* Cards Grid */}
+          <div className="lg:col-span-9">
             {filteredBusinesses.length === 0 ? (
-              <EmptyState
-                icon="bi-search"
-                title={language === 'bg' ? 'Не са открити изпълнители' : 'No matching professionals found'}
-                description={
-                  language === 'bg'
-                    ? 'Опитайте да разширите филтрите, да изберете друг град или ценови диапазон, или публикувайте отворено запитване.'
-                    : 'Try broadening your filters, choosing a different city or price range, or post an open request to let businesses contact you.'
-                }
-                actionText={language === 'bg' ? 'Изчисти всички филтри' : 'Reset All Filters'}
-                onAction={handleResetFilters}
-              />
+              <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-sm">
+                <Building2 className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+                <h3 className="text-lg font-bold text-slate-900 mb-1">
+                  {language === 'bg' ? 'Няма намерени изпълнители' : 'No matching professionals found'}
+                </h3>
+                <p className="text-slate-500 text-xs sm:text-sm max-w-md mx-auto mb-6">
+                  {language === 'bg'
+                    ? 'Опитайте да промените зададените филтри, града или ценовия диапазон.'
+                    : 'Try loosening your search filters, changing city, or broadening the price range.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleResetFilters}
+                  className="px-6 py-2.5 rounded-xl text-xs font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 transition border border-cyan-200 cursor-pointer"
+                >
+                  {language === 'bg' ? 'Изчисти филтрите' : 'Reset Filters'}
+                </button>
+              </div>
             ) : (
-              <div className="row g-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
                 {filteredBusinesses.map((biz) => (
-                  <div className="col-md-6 col-12" key={biz.id}>
-                    <BusinessCard business={biz} />
-                  </div>
+                  <BusinessCard key={biz.id} business={biz} />
                 ))}
               </div>
             )}
@@ -253,25 +266,25 @@ export const BrowseBusinessesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Mobile Offcanvas Filter Drawer */}
+      {/* Mobile Filters Drawer Modal */}
       {showMobileFilters && (
-        <div
-          className="position-fixed top-0 start-0 w-100 h-100"
-          style={{ backgroundColor: 'rgba(15, 23, 42, 0.6)', zIndex: 1060 }}
-          onClick={() => setShowMobileFilters(false)}
-        >
+        <div className="fixed inset-0 z-50 lg:hidden flex">
           <div
-            className="position-absolute end-0 top-0 h-100 bg-white p-4 shadow-2xl overflow-y-auto"
-            style={{ width: '85%', maxWidth: '380px' }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="d-flex justify-content-between align-items-center mb-3">
-              <h5 className="fw-bold mb-0">{language === 'bg' ? 'Филтри' : 'Filters'}</h5>
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            onClick={() => setShowMobileFilters(false)}
+          />
+          <div className="relative ml-auto w-full max-w-xs bg-white h-full shadow-2xl p-6 overflow-y-auto z-10">
+            <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+              <h3 className="font-extrabold text-sm text-slate-900">
+                {language === 'bg' ? 'Филтри' : 'Filters'}
+              </h3>
               <button
                 type="button"
-                className="btn-close"
                 onClick={() => setShowMobileFilters(false)}
-              ></button>
+                className="p-1 rounded-lg text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
             </div>
             <FilterPanel
               filters={filters}
@@ -279,16 +292,6 @@ export const BrowseBusinessesPage: React.FC = () => {
               onReset={handleResetFilters}
               totalResults={filteredBusinesses.length}
             />
-            <div className="mt-4">
-              <button
-                className="btn btn-primary w-100 rounded-pill py-2.5 fw-bold"
-                onClick={() => setShowMobileFilters(false)}
-              >
-                {language === 'bg'
-                  ? `Приложи филтри (${filteredBusinesses.length})`
-                  : `Apply Filters (${filteredBusinesses.length})`}
-              </button>
-            </div>
           </div>
         </div>
       )}

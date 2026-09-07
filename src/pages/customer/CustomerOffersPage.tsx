@@ -1,5 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  Tag,
+  Columns,
+  CheckCircle2,
+  Clock,
+  Gift,
+  ShieldCheck,
+  Check,
+  Zap,
+  ArrowRight,
+  Inbox,
+} from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { BusinessOffer } from '../../types';
 import { RatingStars } from '../../components/common/RatingStars';
@@ -47,7 +59,7 @@ export const CustomerOffersPage: React.FC = () => {
   };
 
   return (
-    <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
+    <div className="min-h-screen bg-slate-50 py-8">
       <CompareOffersModal
         isOpen={isCompareOpen}
         onClose={() => setIsCompareOpen(false)}
@@ -55,144 +67,162 @@ export const CustomerOffersPage: React.FC = () => {
         onAcceptOffer={handleAccept}
       />
 
-      <PayPalCheckoutModal
-        isOpen={!!selectedOfferForCheckout}
-        onClose={() => setSelectedOfferForCheckout(null)}
-        offer={selectedOfferForCheckout}
-        onSuccess={handlePaymentSuccess}
-      />
+      {selectedOfferForCheckout && (
+        <PayPalCheckoutModal
+          isOpen={!!selectedOfferForCheckout}
+          onClose={() => setSelectedOfferForCheckout(null)}
+          offer={selectedOfferForCheckout}
+          onSuccess={handlePaymentSuccess}
+        />
+      )}
 
-      <div className="container">
-        <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        {/* Header Section */}
+        <div className="bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <h1 className="fw-extrabold text-dark fs-2 mb-1">
-              {language === 'bg' ? 'Получени Оферти от Изпълнители' : 'Received Vendor Offers'}
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-bold mb-2">
+              <Tag className="w-3.5 h-3.5 text-cyan-600" />
+              <span>{language === 'bg' ? 'Получени Ценови Предложения' : 'Received Offers'}</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+              {language === 'bg' ? 'Оферти от Изпълнители' : 'Custom Proposals & Quotes'}
             </h1>
-            <p className="text-muted small mb-0">
+            <p className="text-slate-500 text-xs sm:text-sm mt-1">
               {language === 'bg'
-                ? 'Прегледайте индивидуални предложения, сравнете услугите и изберете предпочитан изпълнител.'
-                : 'Review custom proposals, compare deliverables, and accept your preferred vendor.'}
+                ? 'Прегледайте индивидуални предложения, сравнете услугите и резервирайте с ескроу капаро.'
+                : 'Review custom proposals, compare inclusions side-by-side, and confirm bookings.'}
             </p>
           </div>
 
           {offers.length > 1 && (
             <button
-              className="btn btn-outline-primary rounded-pill px-4 py-2 fw-bold shadow-xs d-flex align-items-center gap-2"
+              type="button"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm text-cyan-700 bg-cyan-50 hover:bg-cyan-100 transition border border-cyan-200 cursor-pointer"
               onClick={() => setIsCompareOpen(true)}
             >
-              <i className="bi bi-columns-gap"></i>
+              <Columns className="w-4 h-4" />
               <span>
                 {language === 'bg'
-                  ? `Сравни една до друга (${offers.length})`
+                  ? `Сравни офертите (${offers.length})`
                   : `Compare Side-by-Side (${offers.length})`}
               </span>
             </button>
           )}
         </div>
 
+        {/* Offers Grid */}
         {offers.length === 0 ? (
-          <div className="bg-white rounded-4 p-5 text-center border shadow-sm mx-auto" style={{ maxWidth: 520 }}>
-            <div
-              className="rounded-circle d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary mb-3"
-              style={{ width: 64, height: 64 }}
-            >
-              <i className="bi bi-tags fs-2"></i>
-            </div>
-            <h4 className="fw-extrabold text-dark mb-2">
+          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-sm max-w-md mx-auto">
+            <Inbox className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+            <h3 className="text-lg font-bold text-slate-900 mb-1">
               {language === 'bg' ? 'Все още нямате получени оферти' : 'No Vendor Offers Yet'}
-            </h4>
-            <p className="text-muted small mb-4">
+            </h3>
+            <p className="text-xs text-slate-500 mb-6">
               {language === 'bg'
-                ? 'След като публикувате запитване за събитие, проверени изпълнители ще ви изпратят персонализирани цени и оферти.'
-                : 'Once you submit an event request, verified event service professionals will send you personalized proposals with custom pricing.'}
+                ? 'След като публикувате запитване за събитие, проверени изпълнители ще ви изпратят персонализирани оферти.'
+                : 'Once you submit a request, verified event pros will send custom pricing and packages.'}
             </p>
-            <Link to="/requests" className="btn btn-primary rounded-pill px-4 py-2.5 fw-bold shadow-xs">
-              {language === 'bg' ? 'Към моите запитвания' : 'Go to Requests'}
+            <Link
+              to="/requests"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs text-white bg-cyan-600 hover:bg-cyan-700 transition"
+            >
+              <span>{language === 'bg' ? 'Към моите запитвания' : 'Go to Requests'}</span>
             </Link>
           </div>
         ) : (
-          <div className="row g-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {offers.map((offer) => (
-            <div className="col-lg-6 col-12" key={offer.id}>
-              <div className="card border-0 rounded-4 shadow-sm bg-white p-4 h-100 d-flex flex-column">
-                <div className="d-flex justify-content-between align-items-start mb-3">
-                  <div className="d-flex align-items-center gap-3">
-                    <img
-                      src={offer.businessLogo}
-                      alt={offer.businessName}
-                      className="rounded-circle object-fit-cover shadow-xs"
-                      style={{ width: 56, height: 56 }}
-                    />
+              <div
+                key={offer.id}
+                className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm hover:border-slate-300 transition flex flex-col justify-between space-y-4"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-4 mb-4">
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={offer.businessLogo}
+                        alt=""
+                        className="w-14 h-14 rounded-2xl object-cover ring-2 ring-white shadow-xs"
+                      />
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-lg font-black text-slate-900">{offer.businessName}</h3>
+                          {offer.businessVerified && <VerifiedBadge />}
+                        </div>
+                        <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
+                          <span className="font-bold text-cyan-700">{offer.requestCategory}</span>
+                          <span>·</span>
+                          <RatingStars
+                            rating={offer.businessRating}
+                            reviewCount={offer.businessReviewCount}
+                            size="sm"
+                          />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="text-right">
+                      <span className="text-2xl font-black text-slate-900 block">€{offer.price}</span>
+                      <span className="text-[10px] font-bold text-slate-400 uppercase">
+                        {offer.durationHours} {language === 'bg' ? 'часа' : 'hours'}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Proposal Pitch */}
+                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/70 space-y-3 text-xs">
+                    <p className="text-slate-700 font-medium leading-relaxed">{offer.description}</p>
+
                     <div>
-                      <div className="d-flex align-items-center gap-2 mb-0.5">
-                        <h5 className="fw-bold text-dark mb-0">{offer.businessName}</h5>
-                        {offer.businessVerified && <VerifiedBadge />}
-                      </div>
-                      <div className="d-flex align-items-center gap-2 text-muted small">
-                        <span className="fw-semibold text-primary">{offer.requestCategory}</span>
-                        <span>·</span>
-                        <RatingStars rating={offer.businessRating} reviewCount={offer.businessReviewCount} size="sm" />
+                      <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                        {language === 'bg' ? 'Включено в пакета:' : 'Included In Proposal:'}
+                      </span>
+                      <div className="space-y-1">
+                        {offer.includedServices.map((s, idx) => (
+                          <div key={idx} className="flex items-center gap-2 text-slate-700 font-semibold">
+                            <Check className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                            <span>{s}</span>
+                          </div>
+                        ))}
                       </div>
                     </div>
-                  </div>
 
-                  <div className="text-end">
-                    <span className="fs-3 fw-extrabold text-primary">€{offer.price}</span>
-                    <span className="d-block text-muted small">
-                      {language === 'bg' ? `${offer.durationHours} ч. времетраене` : `${offer.durationHours}h coverage`}
-                    </span>
+                    {offer.extras && (
+                      <div className="flex items-center gap-1.5 text-cyan-800 font-bold bg-cyan-50 p-2 rounded-xl border border-cyan-200/60">
+                        <Gift className="w-4 h-4 text-cyan-600 shrink-0" />
+                        <span>{language === 'bg' ? 'Бонус:' : 'Bonus:'} {offer.extras}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                <div className="p-3 bg-light rounded-3 mb-3 border small">
-                  <span className="fw-bold text-dark d-block mb-1">
-                    {language === 'bg' ? 'Описание на офертата:' : 'Proposal Pitch:'}
-                  </span>
-                  <p className="text-secondary mb-2">{offer.description}</p>
-                  <span className="fw-bold text-dark d-block mb-1">
-                    {language === 'bg' ? 'Включени услуги и пакети:' : 'Included Deliverables:'}
-                  </span>
-                  <ul className="list-unstyled mb-0 d-flex flex-column gap-1 text-secondary">
-                    {offer.includedServices.map((s, idx) => (
-                      <li key={idx} className="d-flex align-items-center gap-2">
-                        <i className="bi bi-check2 text-success fw-bold"></i>
-                        <span>{s}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {offer.extras && (
-                    <div className="mt-2 text-primary fw-semibold">
-                      <i className="bi bi-gift-fill me-1"></i> {language === 'bg' ? 'Бонус:' : 'Bonus:'} {offer.extras}
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-auto pt-3 border-top d-flex justify-content-between align-items-center">
-                  <span className="text-muted small">
-                    {language === 'bg' ? `Валидна до ${offer.validUntil}` : `Valid until ${offer.validUntil}`}
+                {/* Actions */}
+                <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <span className="text-[11px] font-semibold text-slate-400">
+                    {language === 'bg' ? `Валидна до: ${offer.validUntil}` : `Valid until: ${offer.validUntil}`}
                   </span>
 
-                  <div className="d-flex gap-2">
+                  <div>
                     {offer.status === 'Accepted' ? (
-                      <span className="badge bg-success rounded-pill px-3 py-2 fw-bold">
-                        <i className="bi bi-check2-circle me-1"></i> {language === 'bg' ? 'Потвърдена резервация' : 'Booking Confirmed'}
+                      <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        <span>{language === 'bg' ? 'Потвърдена' : 'Confirmed'}</span>
                       </span>
                     ) : (
                       <button
-                        className="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm"
+                        type="button"
                         onClick={() => handleAccept(offer)}
+                        className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-bold text-xs text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 cursor-pointer"
                       >
-                        {language === 'bg'
-                          ? `Приеми и резервирай (€${Math.round(offer.price * 0.2)} капаро)`
-                          : `Accept & Book (€${Math.round(offer.price * 0.2)} Deposit)`}
+                        <Zap className="w-3.5 h-3.5" />
+                        <span>{language === 'bg' ? 'Приеми с 20% капаро' : 'Accept & Book'}</span>
                       </button>
                     )}
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
-        </div>
+            ))}
+          </div>
         )}
       </div>
     </div>

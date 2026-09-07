@@ -4,6 +4,23 @@ import { storage } from '../../services/storageService';
 import { User } from '../../types';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { 
+  Users, 
+  Search, 
+  Filter, 
+  Pencil, 
+  Trash2, 
+  KeyRound, 
+  PauseCircle, 
+  MoreVertical, 
+  Check, 
+  X, 
+  UserCheck, 
+  ShieldCheck, 
+  Briefcase, 
+  User as UserIcon,
+  MapPin
+} from 'lucide-react';
 
 export const AdminUsersPage: React.FC = () => {
   const { language } = useTranslation();
@@ -12,6 +29,7 @@ export const AdminUsersPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -21,8 +39,15 @@ export const AdminUsersPage: React.FC = () => {
     });
   }, []);
 
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handleDocumentClick = () => setOpenDropdownId(null);
+    document.addEventListener('click', handleDocumentClick);
+    return () => document.removeEventListener('click', handleDocumentClick);
+  }, []);
+
   const filteredUsers = users.filter((u) => {
-    if (search && !u.name.toLowerCase().includes(search.toLowerCase()) && !u.email.toLowerCase().includes(search.toLowerCase())) {
+    if (search && !u.name.toLowerCase().includes(search.toLowerCase()) && !u.email.toLowerCase().includes(search.toLowerCase()) && !(u.city && u.city.toLowerCase().includes(search.toLowerCase()))) {
       return false;
     }
     if (roleFilter && u.role !== roleFilter) return false;
@@ -35,6 +60,7 @@ export const AdminUsersPage: React.FC = () => {
       isBg ? `Статусът на профила за ${email} беше обновен` : `Account status updated for ${email}`,
       'info'
     );
+    setOpenDropdownId(null);
   };
 
   const handleDeleteUser = (u: User) => {
@@ -48,6 +74,7 @@ export const AdminUsersPage: React.FC = () => {
       storage.deleteUser(u.id);
       storage.logAdminAction('USER_DELETE', u.email, 'SUCCESS', { userId: u.id, role: u.role });
       showToast(isBg ? `Потребителят ${u.email} беше изтрит.` : `User ${u.email} was deleted.`, 'info');
+      setOpenDropdownId(null);
     }
   };
 
@@ -77,170 +104,235 @@ export const AdminUsersPage: React.FC = () => {
 
   const getRoleBadge = (role: string) => {
     if (role === 'ADMIN') {
-      return { text: isBg ? 'АДМИНИСТРАТОР' : 'ADMIN', bg: 'bg-danger' };
+      return { 
+        text: isBg ? 'АДМИНИСТРАТОР' : 'ADMIN', 
+        classes: 'bg-rose-50 text-rose-700 border border-rose-200/70',
+        icon: ShieldCheck
+      };
     }
     if (role === 'BUSINESS_OWNER') {
-      return { text: isBg ? 'БИЗНЕС' : 'BUSINESS', bg: 'bg-primary' };
+      return { 
+        text: isBg ? 'БИЗНЕС' : 'BUSINESS', 
+        classes: 'bg-cyan-50 text-cyan-700 border border-cyan-200/70',
+        icon: Briefcase
+      };
     }
-    return { text: isBg ? 'КЛИЕНТ' : 'CUSTOMER', bg: 'bg-secondary' };
+    return { 
+      text: isBg ? 'КЛИЕНТ' : 'CUSTOMER', 
+      classes: 'bg-slate-100 text-slate-700 border border-slate-200/70',
+      icon: UserIcon
+    };
   };
 
   return (
-    <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
-      <div className="container">
-        <div className="row g-4">
-          <div className="col-lg-3 col-12">
-            <AdminSidebar />
+    <div className="min-h-[85vh] bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
+        {/* Sidebar */}
+        <div className="w-full lg:w-72 shrink-0">
+          <AdminSidebar />
+        </div>
+
+        {/* Main Content */}
+        <div className="flex-1 min-w-0">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-teal-500 flex items-center justify-center text-white shadow-xs">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div>
+                  <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+                    {isBg ? 'Потребители и Права за Достъп' : 'User Directory & Permissions'}
+                  </h1>
+                  <p className="text-sm text-slate-500">
+                    {isBg
+                      ? 'Управление на клиентски и бизнес профили, системни роли и статуси на достъп.'
+                      : 'Manage customer and business accounts, roles, and suspension states.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200/80 shadow-2xs text-xs font-semibold text-slate-600 self-start sm:self-auto">
+              <UserCheck className="w-4 h-4 text-teal-600" />
+              <span>{users.length} {isBg ? 'регистрирани потребители' : 'total registered users'}</span>
+            </div>
           </div>
 
-          <div className="col-lg-9 col-12">
-            <div className="d-flex justify-content-between align-items-center mb-4">
-              <div>
-                <h2 className="fw-extrabold text-dark mb-1">
-                  {isBg ? 'Потребители и Права за Достъп' : 'User Directory & Permissions'}
-                </h2>
-                <p className="text-muted small mb-0">
-                  {isBg
-                    ? 'Управление на клиентски и бизнес профили, системни роли и статуси на достъп.'
-                    : 'Manage customer and business accounts, roles, and suspension states.'}
-                </p>
+          {/* Filter Toolbar */}
+          <div className="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 mb-6">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+              <div className="md:col-span-8 relative">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  className="w-full pl-10 pr-4 py-2.5 text-sm bg-slate-50/50 hover:bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all placeholder:text-slate-400"
+                  placeholder={isBg ? 'Търсене по име, имейл или град...' : 'Search by name, email, or city...'}
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+              <div className="md:col-span-4 relative">
+                <Filter className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <select
+                  className="w-full pl-10 pr-8 py-2.5 text-sm bg-slate-50/50 hover:bg-slate-50 focus:bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all appearance-none cursor-pointer text-slate-700"
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                >
+                  <option value="">{isBg ? 'Всички типове профили' : 'All Account Types'}</option>
+                  <option value="CUSTOMER">{isBg ? 'Само клиенти' : 'Customers Only'}</option>
+                  <option value="BUSINESS_OWNER">{isBg ? 'Само бизнес профили' : 'Businesses Only'}</option>
+                  <option value="ADMIN">{isBg ? 'Администратори' : 'Administrators'}</option>
+                </select>
               </div>
             </div>
+          </div>
 
-            {/* Filter Toolbar */}
-            <div className="bg-white p-3 rounded-4 shadow-sm border mb-4">
-              <div className="row g-2">
-                <div className="col-md-8 col-12">
-                  <input
-                    type="text"
-                    className="form-control rounded-pill"
-                    placeholder={isBg ? 'Търсене по име, имейл или град...' : 'Search by name, email, or city...'}
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                  />
-                </div>
-                <div className="col-md-4 col-12">
-                  <select
-                    className="form-select rounded-pill"
-                    value={roleFilter}
-                    onChange={(e) => setRoleFilter(e.target.value)}
-                  >
-                    <option value="">{isBg ? 'Всички типове профили' : 'All Account Types'}</option>
-                    <option value="CUSTOMER">{isBg ? 'Само клиенти' : 'Customers Only'}</option>
-                    <option value="BUSINESS_OWNER">{isBg ? 'Само бизнес профили' : 'Businesses Only'}</option>
-                    <option value="ADMIN">{isBg ? 'Администратори' : 'Administrators'}</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Users Table */}
-            <div className="card border-0 rounded-4 shadow-sm bg-white overflow-hidden">
-              <div className="table-responsive">
-                <table className="table table-hover align-middle mb-0">
-                  <thead className="table-light small text-uppercase">
+          {/* Users Table */}
+          <div className="bg-white rounded-2xl shadow-xs border border-slate-200/80 overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50/75 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                    <th className="py-3.5 px-4 sm:px-6">{isBg ? 'Потребител' : 'User'}</th>
+                    <th className="py-3.5 px-4">{isBg ? 'Тип / Роля' : 'Type / Role'}</th>
+                    <th className="py-3.5 px-4">{isBg ? 'Град' : 'City'}</th>
+                    <th className="py-3.5 px-4">{isBg ? 'Статус' : 'Status'}</th>
+                    <th className="py-3.5 px-4 sm:px-6 text-right">{isBg ? 'Действия' : 'Actions'}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-sm">
+                  {filteredUsers.length === 0 ? (
                     <tr>
-                      <th>{isBg ? 'Потребител' : 'User'}</th>
-                      <th>{isBg ? 'Тип / Роля' : 'Type / Role'}</th>
-                      <th>{isBg ? 'Град' : 'City'}</th>
-                      <th>{isBg ? 'Статус' : 'Status'}</th>
-                      <th>{isBg ? 'Действия' : 'Actions'}</th>
+                      <td colSpan={5} className="text-center py-16 px-4">
+                        <div className="w-14 h-14 mx-auto mb-3 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400">
+                          <Users className="w-7 h-7" />
+                        </div>
+                        <p className="font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Няма намерени потребители.' : 'No users found.'}
+                        </p>
+                        <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                          {isBg
+                            ? 'Проверете зададените филтри или добавете нови профили.'
+                            : 'Adjust your search parameters or register a new user.'}
+                        </p>
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody>
-                    {filteredUsers.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="text-center py-5 text-muted">
-                          <i className="bi bi-people fs-2 d-block mb-2 opacity-50"></i>
-                          <span className="fw-semibold">
-                            {isBg ? 'Няма намерени потребители във Firestore.' : 'No registered users found in Firestore.'}
-                          </span>
-                          <p className="small mb-0">
-                            {isBg
-                              ? 'Потребителите ще се появят тук след регистрация или вход в системата.'
-                              : 'Users will appear here once they register or log in.'}
-                          </p>
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredUsers.map((u) => {
-                        const badgeInfo = getRoleBadge(u.role);
-                        return (
-                          <tr key={u.id}>
-                            <td>
-                              <div className="d-flex align-items-center gap-3">
-                                <img src={u.avatar} alt="" className="rounded-circle object-fit-cover shadow-xs" style={{ width: 40, height: 40 }} />
-                                <div>
-                                  <span className="fw-bold text-dark d-block">{u.name}</span>
-                                  <span className="text-muted small">{u.email}</span>
-                                </div>
+                  ) : (
+                    filteredUsers.map((u) => {
+                      const badgeInfo = getRoleBadge(u.role);
+                      const BadgeIcon = badgeInfo.icon;
+                      const isMenuOpen = openDropdownId === u.id;
+
+                      return (
+                        <tr key={u.id} className="hover:bg-slate-50/60 transition-colors">
+                          <td className="py-3.5 px-4 sm:px-6">
+                            <div className="flex items-center gap-3">
+                              <img
+                                src={u.avatar}
+                                alt={u.name}
+                                className="w-10 h-10 rounded-full object-cover ring-2 ring-slate-100 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <span className="font-semibold text-slate-900 block truncate">{u.name}</span>
+                                <span className="text-xs text-slate-400 block truncate">{u.email}</span>
                               </div>
-                            </td>
-                            <td>
-                              <span className={`badge rounded-pill px-2.5 py-1 ${badgeInfo.bg}`}>
-                                {badgeInfo.text}
-                              </span>
-                            </td>
-                            <td className="text-secondary small">{u.city || (isBg ? 'България' : 'Bulgaria')}</td>
-                            <td>
-                              <span className="badge bg-success bg-opacity-10 text-success rounded-pill px-2.5 py-1 small">
-                                {isBg ? 'АКТИВЕН' : 'ACTIVE'}
-                              </span>
-                            </td>
-                            <td>
-                              <div className="d-flex align-items-center gap-1">
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${badgeInfo.classes}`}>
+                              <BadgeIcon className="w-3.5 h-3.5" />
+                              {badgeInfo.text}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 text-xs text-slate-600 whitespace-nowrap">
+                            <div className="flex items-center gap-1">
+                              <MapPin className="w-3.5 h-3.5 text-slate-400" />
+                              <span>{u.city || (isBg ? 'България' : 'Bulgaria')}</span>
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200/60">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                              {isBg ? 'АКТИВЕН' : 'ACTIVE'}
+                            </span>
+                          </td>
+                          <td className="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">
+                            <div className="flex items-center justify-end gap-1.5 relative">
+                              <button
+                                type="button"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 hover:border-cyan-500 hover:text-cyan-600 text-xs font-medium text-slate-700 bg-white hover:bg-cyan-50/40 transition-all"
+                                onClick={() => setEditingUser({ ...u })}
+                                title={isBg ? 'Редактирай данни' : 'Edit User'}
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                <span>{isBg ? 'Редактирай' : 'Edit'}</span>
+                              </button>
+
+                              <div className="relative">
                                 <button
                                   type="button"
-                                  className="btn btn-outline-primary btn-sm rounded-pill px-2.5 d-inline-flex align-items-center gap-1"
-                                  onClick={() => setEditingUser({ ...u })}
-                                  title={isBg ? 'Редактирай данни' : 'Edit User'}
+                                  className={`p-1.5 rounded-xl border transition-all ${
+                                    isMenuOpen
+                                      ? 'border-cyan-500 bg-cyan-50/50 text-cyan-600'
+                                      : 'border-slate-200 hover:border-slate-300 text-slate-500 hover:bg-slate-50'
+                                  }`}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setOpenDropdownId(isMenuOpen ? null : u.id);
+                                  }}
+                                  title={isBg ? 'Още опции' : 'More actions'}
                                 >
-                                  <i className="bi bi-pencil-square"></i>
-                                  <span className="small">{isBg ? 'Редактирай' : 'Edit'}</span>
+                                  <MoreVertical className="w-4 h-4" />
                                 </button>
-                                <div className="dropdown">
-                                  <button className="btn btn-light btn-sm border rounded-pill px-2.5 dropdown-toggle" data-bs-toggle="dropdown">
-                                    <i className="bi bi-three-dots-vertical"></i>
-                                  </button>
-                                  <ul className="dropdown-menu dropdown-menu-end border-0 shadow-lg rounded-3 p-1">
-                                    <li>
-                                      <button className="dropdown-item small" onClick={() => handleToggleSuspend(u.email)}>
-                                        <i className="bi bi-pause-circle me-1.5"></i> {isBg ? 'Блокирай профила' : 'Suspend Account'}
-                                      </button>
-                                    </li>
-                                    <li>
-                                      <button
-                                        className="dropdown-item small text-primary"
-                                        onClick={() =>
-                                          showToast(
-                                            isBg ? `Линк за нова парола е изпратен на ${u.email}` : `Password reset link sent to ${u.email}`,
-                                            'success'
-                                          )
-                                        }
-                                      >
-                                        <i className="bi bi-key me-1.5"></i> {isBg ? 'Изпрати нова парола' : 'Send Password Reset'}
-                                      </button>
-                                    </li>
-                                    <li><hr className="dropdown-divider my-1" /></li>
-                                    <li>
-                                      <button
-                                        className="dropdown-item small text-danger"
-                                        onClick={() => handleDeleteUser(u)}
-                                      >
-                                        <i className="bi bi-trash me-1.5"></i> {isBg ? 'Изтрий профила' : 'Delete Account'}
-                                      </button>
-                                    </li>
-                                  </ul>
-                                </div>
+
+                                {isMenuOpen && (
+                                  <div
+                                    className="absolute right-0 top-full mt-1.5 w-52 bg-white rounded-xl shadow-lg border border-slate-200/80 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-100"
+                                    onClick={(e) => e.stopPropagation()}
+                                  >
+                                    <button
+                                      type="button"
+                                      className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors"
+                                      onClick={() => handleToggleSuspend(u.email)}
+                                    >
+                                      <PauseCircle className="w-4 h-4 text-slate-400" />
+                                      <span>{isBg ? 'Блокирай профила' : 'Suspend Account'}</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="w-full px-3.5 py-2 text-left text-xs font-medium text-cyan-700 hover:bg-cyan-50 flex items-center gap-2.5 transition-colors"
+                                      onClick={() => {
+                                        showToast(
+                                          isBg ? `Линк за нова парола е изпратен на ${u.email}` : `Password reset link sent to ${u.email}`,
+                                          'success'
+                                        );
+                                        setOpenDropdownId(null);
+                                      }}
+                                    >
+                                      <KeyRound className="w-4 h-4 text-cyan-600" />
+                                      <span>{isBg ? 'Изпрати нова парола' : 'Send Password Reset'}</span>
+                                    </button>
+                                    <div className="my-1 border-t border-slate-100" />
+                                    <button
+                                      type="button"
+                                      className="w-full px-3.5 py-2 text-left text-xs font-medium text-rose-600 hover:bg-rose-50 flex items-center gap-2.5 transition-colors"
+                                      onClick={() => handleDeleteUser(u)}
+                                    >
+                                      <Trash2 className="w-4 h-4 text-rose-500" />
+                                      <span>{isBg ? 'Изтрий профила' : 'Delete Account'}</span>
+                                    </button>
+                                  </div>
+                                )}
                               </div>
-                            </td>
-                          </tr>
-                        );
-                      })
-                    )}
-                  </tbody>
-                </table>
-              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
+                </tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -249,129 +341,146 @@ export const AdminUsersPage: React.FC = () => {
       {/* Edit User Modal */}
       {editingUser && (
         <div
-          className="modal fade show d-block"
-          tabIndex={-1}
-          style={{ backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(6px)', zIndex: 1080 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
           onClick={() => setEditingUser(null)}
         >
-          <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-content rounded-4 border-0 shadow-xl overflow-hidden">
-              <div className="modal-header border-bottom bg-light px-4 py-3">
-                <h5 className="modal-title fw-bold text-dark d-flex align-items-center gap-2">
-                  <i className="bi bi-person-gear text-primary"></i>
+          <div
+            className="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Modal Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center">
+                  <Pencil className="w-4 h-4" />
+                </div>
+                <h3 className="font-bold text-slate-900 text-base">
                   {isBg ? 'Редактиране на потребител' : 'Edit User Data'}
-                </h5>
-                <button type="button" className="btn-close" onClick={() => setEditingUser(null)}></button>
+                </h3>
               </div>
-              <form onSubmit={handleSaveUserEdit}>
-                <div className="modal-body p-4">
-                  <div className="row g-3">
-                    <div className="col-12 text-center mb-2">
-                      <img
-                        src={editingUser.avatar}
-                        alt=""
-                        className="rounded-circle object-fit-cover shadow-sm border border-3 border-light mb-2"
-                        style={{ width: 72, height: 72 }}
-                      />
-                      <div className="font-monospace text-muted small">ID: {editingUser.id}</div>
-                    </div>
+              <button
+                type="button"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                onClick={() => setEditingUser(null)}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-                    <div className="col-md-6 col-12">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'Име и фамилия' : 'Full Name'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3"
-                        value={editingUser.name}
-                        onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })}
-                        required
-                      />
-                    </div>
+            {/* Modal Form */}
+            <form onSubmit={handleSaveUserEdit}>
+              <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+                <div className="flex flex-col items-center justify-center text-center pb-2">
+                  <img
+                    src={editingUser.avatar}
+                    alt={editingUser.name}
+                    className="w-18 h-18 rounded-full object-cover ring-4 ring-slate-100 shadow-sm mb-2"
+                  />
+                  <span className="font-mono text-xs text-slate-400">ID: {editingUser.id}</span>
+                </div>
 
-                    <div className="col-md-6 col-12">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'Имейл адрес' : 'Email Address'}
-                      </label>
-                      <input
-                        type="email"
-                        className="form-control rounded-3"
-                        value={editingUser.email}
-                        onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
-                        required
-                      />
-                    </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Име и фамилия' : 'Full Name'}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={editingUser.name}
+                      onChange={(e) => setEditingUser({ ...editingUser, name: e.target.value })}
+                      required
+                    />
+                  </div>
 
-                    <div className="col-md-6 col-12">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'Роля / Права за достъп' : 'Account Role'}
-                      </label>
-                      <select
-                        className="form-select rounded-3"
-                        value={editingUser.role}
-                        onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value as any })}
-                      >
-                        <option value="CUSTOMER">{isBg ? 'Клиент (Customer)' : 'Customer'}</option>
-                        <option value="BUSINESS_OWNER">{isBg ? 'Бизнес профил (Vendor/Pro)' : 'Business Owner'}</option>
-                        <option value="ADMIN">{isBg ? 'Администратор (Platform Admin)' : 'Administrator'}</option>
-                      </select>
-                    </div>
-
-                    <div className="col-md-6 col-12">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'Град' : 'City'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3"
-                        value={editingUser.city || ''}
-                        onChange={(e) => setEditingUser({ ...editingUser, city: e.target.value })}
-                        placeholder="София, Пловдив, Варна..."
-                      />
-                    </div>
-
-                    <div className="col-12">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'Телефонен номер' : 'Phone Number'}
-                      </label>
-                      <input
-                        type="tel"
-                        className="form-control rounded-3"
-                        value={editingUser.phone || ''}
-                        onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })}
-                        placeholder="+359 88 123 4567"
-                      />
-                    </div>
-
-                    <div className="col-12">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'URL на аватар' : 'Avatar Photo URL'}
-                      </label>
-                      <input
-                        type="url"
-                        className="form-control rounded-3 font-monospace small"
-                        value={editingUser.avatar}
-                        onChange={(e) => setEditingUser({ ...editingUser, avatar: e.target.value })}
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Имейл адрес' : 'Email Address'}
+                    </label>
+                    <input
+                      type="email"
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={editingUser.email}
+                      onChange={(e) => setEditingUser({ ...editingUser, email: e.target.value })}
+                      required
+                    />
                   </div>
                 </div>
 
-                <div className="modal-footer border-top bg-light px-4 py-3">
-                  <button
-                    type="button"
-                    className="btn btn-secondary rounded-pill px-4"
-                    onClick={() => setEditingUser(null)}
-                  >
-                    {isBg ? 'Отказ' : 'Cancel'}
-                  </button>
-                  <button type="submit" className="btn btn-primary rounded-pill px-4 fw-semibold shadow-xs">
-                    <i className="bi bi-check2 me-1"></i>
-                    {isBg ? 'Запази промените' : 'Save Changes'}
-                  </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Роля / Права за достъп' : 'Account Role'}
+                    </label>
+                    <select
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={editingUser.role}
+                      onChange={(e) => setEditingUser({ ...editingUser, role: e.target.value as any })}
+                    >
+                      <option value="CUSTOMER">{isBg ? 'Клиент (Customer)' : 'Customer'}</option>
+                      <option value="BUSINESS_OWNER">{isBg ? 'Бизнес профил (Vendor/Pro)' : 'Business Owner'}</option>
+                      <option value="ADMIN">{isBg ? 'Администратор (Platform Admin)' : 'Administrator'}</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Град' : 'City'}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={editingUser.city || ''}
+                      onChange={(e) => setEditingUser({ ...editingUser, city: e.target.value })}
+                      placeholder="София, Пловдив, Варна..."
+                    />
+                  </div>
                 </div>
-              </form>
-            </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {isBg ? 'Телефонен номер' : 'Phone Number'}
+                  </label>
+                  <input
+                    type="tel"
+                    className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                    value={editingUser.phone || ''}
+                    onChange={(e) => setEditingUser({ ...editingUser, phone: e.target.value })}
+                    placeholder="+359 88 123 4567"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {isBg ? 'URL на аватар' : 'Avatar Photo URL'}
+                  </label>
+                  <input
+                    type="url"
+                    className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                    value={editingUser.avatar}
+                    onChange={(e) => setEditingUser({ ...editingUser, avatar: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {/* Modal Footer */}
+              <div className="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-slate-100 bg-slate-50/50">
+                <button
+                  type="button"
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors"
+                  onClick={() => setEditingUser(null)}
+                >
+                  {isBg ? 'Отказ' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 rounded-xl shadow-xs transition-all active:scale-95"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>{isBg ? 'Запази промените' : 'Save Changes'}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -3,6 +3,14 @@ import { AdminSidebar } from '../../components/admin/AdminSidebar';
 import { storage } from '../../services/storageService';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { 
+  CreditCard, 
+  Check, 
+  Save, 
+  Sparkles, 
+  Zap, 
+  CheckCircle2 
+} from 'lucide-react';
 
 export const AdminSubscriptionsPage: React.FC = () => {
   const { language } = useTranslation();
@@ -49,79 +57,122 @@ export const AdminSubscriptionsPage: React.FC = () => {
   };
 
   return (
-    <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
-      <div className="container">
-        <div className="row g-4">
-          <div className="col-lg-3 col-12">
-            <AdminSidebar />
-          </div>
+    <div className="min-h-[85vh] bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
+        {/* Sidebar */}
+        <div className="w-full lg:w-72 shrink-0">
+          <AdminSidebar />
+        </div>
 
-          <div className="col-lg-9 col-12">
-            <div className="d-flex justify-content-between align-items-center mb-4">
-              <div>
-                <h2 className="fw-extrabold text-dark mb-1">
-                  {isBg ? 'Абонаментни Планове и SaaS Нива' : 'Subscription Plans & SaaS Tiers'}
-                </h2>
-                <p className="text-muted small mb-0">
-                  {isBg
-                    ? 'Конфигуриране на цени, квоти за запитвания и функционалности за бизнес партньори.'
-                    : 'Configure pricing, request quotas, and feature entitlements.'}
-                </p>
+        {/* Main Content */}
+        <div className="flex-1 min-w-0">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-teal-500 flex items-center justify-center text-white shadow-xs">
+                  <CreditCard className="w-5 h-5" />
+                </div>
+                <div>
+                  <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+                    {isBg ? 'Абонаментни Планове и SaaS Нива' : 'Subscription Plans & SaaS Tiers'}
+                  </h1>
+                  <p className="text-sm text-slate-500">
+                    {isBg
+                      ? 'Конфигуриране на цени, квоти за запитвания и функционалности за бизнес партньори.'
+                      : 'Configure pricing, request quotas, and feature entitlements for partner vendors.'}
+                  </p>
+                </div>
               </div>
             </div>
 
-            <div className="row g-4">
-              {plans.map((p) => (
-                <div className="col-md-4 col-12" key={p.tier}>
-                  <div className="card border-0 rounded-4 shadow-sm bg-white p-4 h-100 d-flex flex-column">
-                    <h5 className="fw-bold text-dark mb-1">{p.name}</h5>
-                    <span className="badge bg-primary rounded-pill px-2.5 py-0.5 small align-self-start mb-3">
-                      {isBg ? `План ${p.tier}` : `${p.tier} Tier`}
-                    </span>
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-slate-200/80 shadow-2xs text-xs font-semibold text-slate-600 self-start sm:self-auto">
+              <Zap className="w-4 h-4 text-cyan-600" />
+              <span>{plans.length} {isBg ? 'активни плана' : 'active tiers'}</span>
+            </div>
+          </div>
 
-                    <div className="mb-3">
-                      <label className="form-label small text-muted fw-bold">
-                        {isBg ? 'Месечна такса (€)' : 'Monthly Price (€)'}
-                      </label>
-                      <input
-                        type="number"
-                        className="form-control fw-extrabold text-primary fs-5"
-                        value={p.priceMonthly}
-                        onChange={(e) => handleUpdatePrice(p.tier, Number(e.target.value))}
-                      />
+          {/* Pricing Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {plans.map((p) => {
+              const isPopular = p.tier === 'PRO' || p.tier === 'GROWTH';
+              return (
+                <div
+                  key={p.tier}
+                  className={`bg-white rounded-3xl p-6 shadow-xs border flex flex-col justify-between transition-all relative ${
+                    isPopular
+                      ? 'border-cyan-500 ring-2 ring-cyan-500/20 shadow-md'
+                      : 'border-slate-200/80 hover:border-slate-300'
+                  }`}
+                >
+                  {isPopular && (
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2">
+                      <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-2xs font-bold uppercase tracking-wider bg-gradient-to-r from-cyan-600 to-teal-500 text-white shadow-xs">
+                        <Sparkles className="w-3 h-3" />
+                        {isBg ? 'Най-популярен' : 'Most Popular'}
+                      </span>
                     </div>
+                  )}
 
-                    <div className="small mb-3 text-muted">
-                      <span>
-                        {isBg ? 'Макс. запитвания:' : 'Max Inquiries:'}{' '}
-                        <strong>{p.maxRequests === 'Unlimited' ? (isBg ? 'Неограничени' : 'Unlimited') : p.maxRequests}</strong>
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <h3 className="font-bold text-slate-900 text-lg">{p.name}</h3>
+                      <span className="px-2.5 py-0.5 rounded-full text-2xs font-bold uppercase tracking-wide bg-cyan-50 text-cyan-700 border border-cyan-200/60">
+                        {p.tier}
                       </span>
                     </div>
 
-                    <ul className="list-unstyled small d-flex flex-column gap-1.5 flex-grow-1 text-secondary">
-                      {p.features.map((f, i) => (
-                        <li key={i} className="d-flex align-items-center gap-1.5">
-                          <i className="bi bi-check-circle-fill text-success"></i>
-                          <span>{translateFeature(f)}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="mb-4 pt-2">
+                      <label className="block text-2xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                        {isBg ? 'Месечна такса (€)' : 'Monthly Price (€)'}
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-base">€</span>
+                        <input
+                          type="number"
+                          className="w-full pl-8 pr-4 py-2 text-xl font-extrabold text-slate-900 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={p.priceMonthly}
+                          onChange={(e) => handleUpdatePrice(p.tier, Number(e.target.value))}
+                        />
+                      </div>
+                    </div>
 
-                    <button
-                      className="btn btn-outline-primary rounded-pill btn-sm w-100 mt-3"
-                      onClick={() =>
-                        showToast(
-                          isBg ? `Конфигурацията за план ${p.name} е запазена` : `Saved tier ${p.name}`,
-                          'info'
-                        )
-                      }
-                    >
-                      {isBg ? 'Запази конфигурацията' : 'Save Configuration'}
-                    </button>
+                    <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-100 mb-5 text-xs text-slate-600">
+                      <span>
+                        {isBg ? 'Макс. запитвания:' : 'Max Inquiries:'}{' '}
+                        <strong className="text-slate-900">
+                          {p.maxRequests === 'Unlimited' ? (isBg ? 'Неограничени' : 'Unlimited') : p.maxRequests}
+                        </strong>
+                      </span>
+                    </div>
+
+                    {/* Features list */}
+                    <div className="space-y-2.5 mb-6 text-xs text-slate-600">
+                      {p.features.map((f, i) => (
+                        <div key={i} className="flex items-start gap-2">
+                          <CheckCircle2 className="w-4 h-4 text-teal-600 shrink-0 mt-0.5" />
+                          <span>{translateFeature(f)}</span>
+                        </div>
+                      ))}
+                    </div>
                   </div>
+
+                  <button
+                    type="button"
+                    className="w-full py-2.5 px-4 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/60 transition-all active:scale-98 flex items-center justify-center gap-1.5"
+                    onClick={() =>
+                      showToast(
+                        isBg ? `Конфигурацията за план ${p.name} е запазена` : `Saved tier ${p.name}`,
+                        'info'
+                      )
+                    }
+                  >
+                    <Save className="w-3.5 h-3.5 text-slate-500" />
+                    <span>{isBg ? 'Запази конфигурацията' : 'Save Configuration'}</span>
+                  </button>
                 </div>
-              ))}
-            </div>
+              );
+            })}
           </div>
         </div>
       </div>

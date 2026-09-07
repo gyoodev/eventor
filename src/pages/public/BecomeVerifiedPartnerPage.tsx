@@ -1,5 +1,21 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import {
+  ShieldCheck,
+  TrendingUp,
+  Zap,
+  Lock,
+  CheckCircle2,
+  Building2,
+  Sparkles,
+  ArrowRight,
+  Check,
+  Award,
+  Phone,
+  Mail,
+  Globe,
+  FileCheck,
+} from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { useToast } from '../../components/common/ToastContext';
@@ -60,409 +76,321 @@ export const BecomeVerifiedPartnerPage: React.FC = () => {
       setIsSubmitted(true);
       showToast(
         isBg
-          ? 'Кандидатурата беше изпратена успешно! Наш администратор ще я прегледа до 24 часа.'
-          : 'Application submitted successfully! Our team will review your profile within 24 hours.',
+          ? 'Кандидатурата ви за верификация е приета успешно!'
+          : 'Your partner verification application has been submitted!',
         'success'
       );
-    } catch (err: any) {
-      showToast(err?.message || 'Error submitting application', 'danger');
+    } catch (err) {
+      showToast(
+        isBg ? 'Възникна грешка при подаване на кандидатурата.' : 'Error submitting application.',
+        'danger'
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
-      <div className="container">
-        {/* Hero Section */}
-        <div
-          className="rounded-4 p-4 p-md-5 mb-5 text-white text-center position-relative overflow-hidden shadow-lg"
-          style={{
-            background: 'linear-gradient(135deg, #0F172A 0%, #134576 50%, #0D8DB8 100%)',
-          }}
-        >
-          <div className="position-relative mx-auto" style={{ zIndex: 2, maxWidth: 820 }}>
-            <span className="badge bg-warning text-dark fw-bold rounded-pill px-3 py-1 mb-3 text-uppercase shadow-xs">
-              <i className="bi bi-patch-check-fill me-1"></i>
-              {isBg ? 'Официална Програма за Партньори' : 'Official Partner Verification Program'}
+    <div className="min-h-screen bg-slate-50 py-12">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+        {/* ========================================================================= */}
+        {/* 1. HERO BANNER                                                            */}
+        {/* ========================================================================= */}
+        <div className="rounded-3xl p-8 sm:p-14 text-white text-center relative overflow-hidden bg-gradient-to-br from-slate-950 via-[#0A192F] to-cyan-950 border border-slate-800 shadow-2xl">
+          {/* Ambient Glow */}
+          <div className="absolute -top-24 -left-24 w-96 h-96 bg-cyan-500/20 blur-[100px] rounded-full pointer-events-none" />
+          <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-teal-500/15 blur-[100px] rounded-full pointer-events-none" />
+
+          <div className="relative z-10 max-w-3xl mx-auto">
+            <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 text-xs font-bold border border-cyan-500/30 mb-4">
+              <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
+              <span>{isBg ? 'Официална Програма за Партньори' : 'Partner Verification Program'}</span>
             </span>
-            <h1 className="fw-extrabold display-5 mb-3 text-white">
+
+            <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight mb-4 leading-tight">
               {isBg ? 'Станете Верифициран Партньор на Eventor' : 'Become a Verified Eventor Partner'}
             </h1>
-            <p className="text-white-75 lead mb-4" style={{ fontSize: '1.1rem' }}>
+
+            <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-8 max-w-2xl mx-auto">
               {isBg
-                ? 'Отличете се в каталога със зелена значка за надеждност. Проверените бизнеси получават 3.8 пъти повече запитвания и печелят доверието на най-взискателните клиенти.'
+                ? 'Отличете се в каталога със зелена значка за надеждност. Проверените бизнеси получават до 3.8 пъти повече запитвания и печелят доверието на организаторите.'
                 : 'Stand out with our verified trust badge. Certified vendors receive 3.8x more booking leads and direct access to high-budget events.'}
             </p>
 
-            <div className="d-flex justify-content-center gap-3">
-              <a href="#apply-form" className="btn btn-warning rounded-pill px-4 py-2.5 fw-bold text-dark shadow-sm">
-                <i className="bi bi-pencil-square me-1"></i> {isBg ? 'Подай кандидатура сега' : 'Apply for Verification'}
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <a
+                href="#apply-form"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl font-black text-sm text-slate-950 bg-gradient-to-r from-cyan-400 to-teal-300 hover:from-cyan-300 hover:to-teal-200 active:scale-[0.98] transition shadow-lg shadow-cyan-500/20 cursor-pointer"
+              >
+                <FileCheck className="w-4 h-4" />
+                <span>{isBg ? 'Подай кандидатура сега' : 'Apply for Verification'}</span>
               </a>
-              <Link to="/pricing" className="btn btn-outline-light rounded-pill px-4 py-2.5 fw-semibold">
-                {isBg ? 'Виж абонаментните планове' : 'View Pricing Plans'}
+
+              <Link
+                to="/pricing"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl font-bold text-sm text-white bg-white/10 hover:bg-white/20 active:scale-[0.98] transition border border-white/20"
+              >
+                <span>{isBg ? 'Виж абонаментните планове' : 'View Pricing Plans'}</span>
               </Link>
             </div>
           </div>
         </div>
 
-        {/* 4 Value Pillars */}
-        <div className="row g-4 mb-5">
-          <div className="col-md-3 col-sm-6 col-12">
-            <div className="card border-0 rounded-4 shadow-sm bg-white p-4 h-100 text-center">
+        {/* ========================================================================= */}
+        {/* 2. 4 VALUE PILLARS                                                        */}
+        {/* ========================================================================= */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {[
+            {
+              icon: ShieldCheck,
+              color: 'from-emerald-500 to-teal-400',
+              title: isBg ? 'Зелена значка за доверие' : 'Verified Trust Badge',
+              desc: isBg
+                ? 'Потвърждава вашата легитимност, проверен ЕИК и професионална репутация пред младоженци и фирми.'
+                : 'Validates your legal business credentials, registered tax ID, and track record.',
+            },
+            {
+              icon: TrendingUp,
+              color: 'from-cyan-500 to-blue-500',
+              title: isBg ? 'Приоритет в търсенето' : 'Priority Ranking',
+              desc: isBg
+                ? 'Вашият профил излиза на челни позиции в каталога при търсене по град, категория и рейтинг.'
+                : 'Your profile appears at the top of category searches and recommendations.',
+            },
+            {
+              icon: Zap,
+              color: 'from-amber-500 to-orange-400',
+              title: isBg ? 'Директни запитвания' : 'Instant Leads',
+              desc: isBg
+                ? 'Получавате незабавни известия за нови клиентски запитвания преди останалите в платформата.'
+                : 'Receive instant notifications for high-value requests before unverified listings.',
+            },
+            {
+              icon: Lock,
+              color: 'from-indigo-500 to-violet-500',
+              title: isBg ? 'PayPal Ескроу защита' : 'Escrow Security',
+              desc: isBg
+                ? 'Гарантирано получаване на капаро за всяка резервация без риск от фалшиви запитвания.'
+                : 'Guaranteed customer deposits held securely until successful event delivery.',
+            },
+          ].map((item, idx) => (
+            <div
+              key={idx}
+              className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm text-center flex flex-col items-center hover:border-slate-300 transition"
+            >
               <div
-                className="p-3 rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center mb-3 mx-auto"
-                style={{ width: 64, height: 64 }}
+                className={`w-14 h-14 rounded-2xl bg-gradient-to-tr ${item.color} flex items-center justify-center text-white mb-4 shadow-md`}
               >
-                <i className="bi bi-patch-check-fill fs-3"></i>
+                <item.icon className="w-7 h-7" />
               </div>
-              <h5 className="fw-bold text-dark mb-2">
-                {isBg ? 'Зелена значка за доверие' : 'Verified Trust Badge'}
-              </h5>
-              <p className="text-muted small mb-0">
-                {isBg
-                  ? 'Потвърждава вашата легитимност, проверен ЕИК и професионална репутация пред младоженци и корпоративни организатори.'
-                  : 'Validates your legal business credentials, registered tax ID, and reputation for organizers.'}
-              </p>
+              <h3 className="text-base font-extrabold text-slate-900 mb-2">{item.title}</h3>
+              <p className="text-xs text-slate-500 leading-relaxed">{item.desc}</p>
             </div>
-          </div>
-
-          <div className="col-md-3 col-sm-6 col-12">
-            <div className="card border-0 rounded-4 shadow-sm bg-white p-4 h-100 text-center">
-              <div
-                className="p-3 rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center mb-3 mx-auto"
-                style={{ width: 64, height: 64 }}
-              >
-                <i className="bi bi-graph-up-arrow fs-3"></i>
-              </div>
-              <h5 className="fw-bold text-dark mb-2">
-                {isBg ? 'Приоритет в търсенето' : 'Priority Ranking'}
-              </h5>
-              <p className="text-muted small mb-0">
-                {isBg
-                  ? 'Вашият профил излиза на предни позиции в каталога при филтриране по град, категория и отзиви.'
-                  : 'Your showcase profile appears at the top of category searches in your city.'}
-              </p>
-            </div>
-          </div>
-
-          <div className="col-md-3 col-sm-6 col-12">
-            <div className="card border-0 rounded-4 shadow-sm bg-white p-4 h-100 text-center">
-              <div
-                className="p-3 rounded-circle bg-warning bg-opacity-10 text-warning d-inline-flex align-items-center justify-content-center mb-3 mx-auto"
-                style={{ width: 64, height: 64 }}
-              >
-                <i className="bi bi-lightning-charge-fill fs-3"></i>
-              </div>
-              <h5 className="fw-bold text-dark mb-2">
-                {isBg ? 'Директни запитвания' : 'Priority RFQ Leads'}
-              </h5>
-              <p className="text-muted small mb-0">
-                {isBg
-                  ? 'Получавате незабавни известия за нови публикувани клиентски запитвания преди останалите.'
-                  : 'Receive instant notifications for high-value customer requests before unverified listings.'}
-              </p>
-            </div>
-          </div>
-
-          <div className="col-md-3 col-sm-6 col-12">
-            <div className="card border-0 rounded-4 shadow-sm bg-white p-4 h-100 text-center">
-              <div
-                className="p-3 rounded-circle bg-info bg-opacity-10 text-info d-inline-flex align-items-center justify-content-center mb-3 mx-auto"
-                style={{ width: 64, height: 64 }}
-              >
-                <i className="bi bi-shield-lock-fill fs-3"></i>
-              </div>
-              <h5 className="fw-bold text-dark mb-2">
-                {isBg ? 'PayPal Ескроу защита' : 'PayPal Escrow Security'}
-              </h5>
-              <p className="text-muted small mb-0">
-                {isBg
-                  ? 'Сигурни плащания на капаро чрез международен ескроу, гарантиращ липса на загуби при късни отмени.'
-                  : 'Guaranteed 20% deposit holds via PayPal escrow, ensuring protection against last-minute cancellations.'}
-              </p>
-            </div>
-          </div>
+          ))}
         </div>
 
-        {/* Verification Comparison Table */}
-        <div className="card border-0 rounded-4 shadow-sm bg-white p-4 p-md-5 mb-5">
-          <div className="text-center mb-4">
-            <h3 className="fw-extrabold text-dark mb-1">
-              {isBg ? 'Сравнение на плановете за партньори' : 'Partner Tier Comparison'}
-            </h3>
-            <p className="text-muted small">
-              {isBg ? 'Как верификацията увеличава вашите резервации' : 'See how verification supercharges your business growth'}
-            </p>
-          </div>
+        {/* ========================================================================= */}
+        {/* 3. APPLICATION FORM                                                       */}
+        {/* ========================================================================= */}
+        <div id="apply-form" className="bg-white rounded-3xl p-8 sm:p-12 border border-slate-200/80 shadow-sm">
+          <div className="max-w-2xl mx-auto">
+            <div className="text-center mb-8">
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 text-xs font-bold border border-cyan-200 mb-2">
+                <FileCheck className="w-3.5 h-3.5 text-cyan-600" />
+                <span>{isBg ? 'Формуляр за кандидатстване' : 'Application Form'}</span>
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                {isBg ? 'Подайте заявка за верификация' : 'Apply for Business Verification'}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                {isBg
+                  ? 'Екипът ни ще прегледа данните ви и ще се свърже с вас в рамките на 24 часа.'
+                  : 'Our compliance team will review your application within 24 hours.'}
+              </p>
+            </div>
 
-          <div className="table-responsive">
-            <table className="table table-hover align-middle mb-0">
-              <thead className="table-light small text-muted">
-                <tr>
-                  <th style={{ width: '40%' }}>{isBg ? 'Функционалност' : 'Feature'}</th>
-                  <th className="text-center" style={{ width: '30%' }}>{isBg ? 'Стандартен Профил' : 'Standard'}</th>
-                  <th className="text-center bg-primary bg-opacity-10 text-primary" style={{ width: '30%' }}>
-                    {isBg ? 'Верифициран Партньор' : 'Verified Partner'}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="fw-semibold text-dark">{isBg ? 'Публикуване в каталога' : 'Directory Listing'}</td>
-                  <td className="text-center text-success">✓</td>
-                  <td className="text-center text-success fw-bold bg-primary bg-opacity-10">✓</td>
-                </tr>
-                <tr>
-                  <td className="fw-semibold text-dark">{isBg ? 'Зелена значка за проверен бизнес' : 'Verified Badge'}</td>
-                  <td className="text-center text-muted">—</td>
-                  <td className="text-center text-success fw-bold bg-primary bg-opacity-10">✓ {isBg ? 'Включено' : 'Included'}</td>
-                </tr>
-                <tr>
-                  <td className="fw-semibold text-dark">{isBg ? 'Позициониране в търсачката' : 'Search Placement'}</td>
-                  <td className="text-center text-muted">{isBg ? 'Стандартно' : 'Standard'}</td>
-                  <td className="text-center text-primary fw-bold bg-primary bg-opacity-10">★ {isBg ? 'Топ Резултати' : 'Top Tier'}</td>
-                </tr>
-                <tr>
-                  <td className="fw-semibold text-dark">{isBg ? 'Достъп до Клиентски запитвания (Leads)' : 'Access to Live Leads'}</td>
-                  <td className="text-center text-muted">{isBg ? 'Ограничен' : 'Limited'}</td>
-                  <td className="text-center text-success fw-bold bg-primary bg-opacity-10">✓ {isBg ? 'Пълен достъп' : 'Unlimited'}</td>
-                </tr>
-                <tr>
-                  <td className="fw-semibold text-dark">{isBg ? 'Директно изпращане на оферти' : 'Direct Proposal Submissions'}</td>
-                  <td className="text-center text-muted">3 / {isBg ? 'месец' : 'month'}</td>
-                  <td className="text-center text-success fw-bold bg-primary bg-opacity-10">{isBg ? 'Неограничено' : 'Unlimited'}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
+            {isSubmitted ? (
+              <div className="p-8 rounded-2xl bg-emerald-50 border border-emerald-200 text-center">
+                <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto mb-3" />
+                <h3 className="text-lg font-bold text-emerald-900 mb-1">
+                  {isBg ? 'Благодарим ви! Кандидатурата е приета.' : 'Thank you! Application Received.'}
+                </h3>
+                <p className="text-xs text-emerald-700 max-w-md mx-auto mb-6">
+                  {isBg
+                    ? 'Вашата заявка за верификация е записана. Ще прегледаме предоставената информация и ще активираме значката ви.'
+                    : 'Your verification request has been logged. We will review your credentials and activate your verified badge.'}
+                </p>
+                <Link
+                  to="/businesses"
+                  className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs text-emerald-900 bg-white border border-emerald-300 hover:bg-emerald-100 transition shadow-xs"
+                >
+                  <span>{isBg ? 'Обратно към каталога' : 'Back to Directory'}</span>
+                </Link>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                      {isBg ? 'Наименование на фирмата' : 'Legal Company Name'} *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={businessName}
+                      onChange={(e) => setBusinessName(e.target.value)}
+                      placeholder={isBg ? 'Студио Визия ЕООД' : 'Studio Vision Ltd'}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    />
+                  </div>
 
-        {/* Application Form */}
-        <div id="apply-form" className="row justify-content-center">
-          <div className="col-lg-9 col-12">
-            <div className="card border-0 rounded-4 shadow-lg bg-white p-4 p-md-5 border-top border-4 border-success">
-              <div className="d-flex align-items-center gap-3 mb-4">
-                <div className="p-3 rounded-circle bg-success bg-opacity-10 text-success fs-3">
-                  <i className="bi bi-clipboard2-check-fill"></i>
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                      {isBg ? 'ЕИК / БУЛСТАТ' : 'Company Tax ID / Bulstat'} *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={bulstat}
+                      onChange={(e) => setBulstat(e.target.value)}
+                      placeholder="205123456"
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    />
+                  </div>
                 </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                      {isBg ? 'Лице за контакт' : 'Contact Person'} *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={contactPerson}
+                      onChange={(e) => setContactPerson(e.target.value)}
+                      placeholder={isBg ? 'Георги Иванов' : 'John Doe'}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                      {isBg ? 'Основна категория' : 'Primary Category'}
+                    </label>
+                    <select
+                      value={category}
+                      onChange={(e) => setCategory(e.target.value)}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 cursor-pointer"
+                    >
+                      {categories.map((c) => (
+                        <option key={c.id} value={c.name}>{c.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                      {isBg ? 'Град на дейност' : 'Home City'}
+                    </label>
+                    <CitySelect
+                      value={city}
+                      onChange={(val) => setCity(val)}
+                      language={language}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                      {isBg ? 'Телефон' : 'Phone'}
+                    </label>
+                    <input
+                      type="tel"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+359 88 123 4567"
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                      {isBg ? 'Опит в години' : 'Years of Experience'}
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={experienceYears}
+                      onChange={(e) => setExperienceYears(Number(e.target.value))}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                      {isBg ? 'Завършени събития' : 'Events Completed'}
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={eventsCompleted}
+                      onChange={(e) => setEventsCompleted(Number(e.target.value))}
+                      className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <h3 className="fw-extrabold text-dark mb-0">
-                    {isBg ? 'Формуляр за кандидатстване' : 'Verification Application Form'}
-                  </h3>
-                  <p className="text-muted small mb-0">
-                    {isBg
-                      ? 'Попълнете данните на фирмата или дейността си. Прегледът отнема до 24 часа в работни дни.'
-                      : 'Provide your business details. Verification reviews take up to 24 hours on business days.'}
-                  </p>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    {isBg ? 'Уебсайт или Instagram / Facebook портфолио' : 'Website or Social Portfolio Link'}
+                  </label>
+                  <input
+                    type="url"
+                    value={website}
+                    onChange={(e) => setWebsite(e.target.value)}
+                    placeholder="https://instagram.com/myweddingbrand"
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900"
+                  />
                 </div>
-              </div>
 
-              {isSubmitted ? (
-                <div className="p-5 text-center bg-light rounded-4">
-                  <div className="p-3 rounded-circle bg-success text-white d-inline-flex align-items-center justify-content-center mb-3 shadow-sm" style={{ width: 72, height: 72 }}>
-                    <i className="bi bi-check2 fs-1"></i>
-                  </div>
-                  <h4 className="fw-extrabold text-dark mb-2">
-                    {isBg ? 'Благодарим за кандидатурата!' : 'Thank You for Applying!'}
-                  </h4>
-                  <p className="text-muted small mb-4" style={{ maxWidth: 520, margin: '0 auto' }}>
-                    {isBg
-                      ? `Кандидатурата за фирма "${businessName}" (ЕИК: ${bulstat}) беше успешно регистрирана. Наш администратор ще прегледа предоставените данни и ще активира значката ви.`
-                      : `The application for "${businessName}" (Bulstat: ${bulstat}) was logged. Our team is processing the verification.`}
-                  </p>
-                  <div className="d-flex justify-content-center gap-2">
-                    <Link to="/business/dashboard" className="btn btn-primary rounded-pill px-4 py-2 fw-bold">
-                      {isBg ? 'Към Бизнес таблото' : 'Go to Vendor Dashboard'}
-                    </Link>
-                    <button
-                      type="button"
-                      className="btn btn-outline-secondary rounded-pill px-4 py-2"
-                      onClick={() => setIsSubmitted(false)}
-                    >
-                      {isBg ? 'Подай нова заявка' : 'Submit Another'}
-                    </button>
-                  </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    {isBg ? 'Допълнителни бележки или информация' : 'Additional Notes / Equipment'}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    placeholder={
+                      isBg
+                        ? 'Опишете накратко техниката, екипа, сертификати или награди...'
+                        : 'Describe equipment, team size, awards, or specializations...'
+                    }
+                    className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900"
+                  />
                 </div>
-              ) : (
-                <form onSubmit={handleSubmit}>
-                  <div className="row g-3">
-                    <div className="col-md-6 col-12">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Име на фирмата / Търговско наименование *' : 'Company / Brand Name *'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3"
-                        value={businessName}
-                        onChange={(e) => setBusinessName(e.target.value)}
-                        placeholder={isBg ? 'напр. Арт Студио Фокус ЕООД' : 'e.g. Art Studio Focus Ltd.'}
-                        required
-                      />
-                    </div>
 
-                    <div className="col-md-6 col-12">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'ЕИК / БУЛСТАТ / Данъчен номер *' : 'Bulstat / EIK / Tax ID *'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3 font-monospace"
-                        value={bulstat}
-                        onChange={(e) => setBulstat(e.target.value)}
-                        placeholder="205412984"
-                        required
-                      />
-                    </div>
-
-                    <div className="col-md-6 col-12">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Лице за контакт / Управител *' : 'Contact Person / Manager *'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3"
-                        value={contactPerson}
-                        onChange={(e) => setContactPerson(e.target.value)}
-                        placeholder={isBg ? 'Иван Иванов' : 'John Doe'}
-                        required
-                      />
-                    </div>
-
-                    <div className="col-md-6 col-12">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Основна категория на услугите *' : 'Primary Service Category *'}
-                      </label>
-                      <select
-                        className="form-select rounded-3"
-                        value={category}
-                        onChange={(e) => setCategory(e.target.value)}
-                      >
-                        {categories.map((c) => (
-                          <option key={c.id} value={c.name}>
-                            {isBg ? (c.nameBg || c.name) : (c.nameEn || c.name)}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="col-md-4 col-12">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Град / Област *' : 'City / Region *'}
-                      </label>
-                      <CitySelect
-                        className="form-select rounded-3"
-                        value={city}
-                        onChange={(val) => setCity(val)}
-                        language={language}
-                        required
-                      />
-                    </div>
-
-                    <div className="col-md-4 col-12">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Имейл за контакт *' : 'Business Email *'}
-                      </label>
-                      <input
-                        type="email"
-                        className="form-control rounded-3"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        placeholder="office@example.bg"
-                        required
-                      />
-                    </div>
-
-                    <div className="col-md-4 col-12">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Телефон за контакт *' : 'Phone Number *'}
-                      </label>
-                      <input
-                        type="tel"
-                        className="form-control rounded-3"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+359 888 123 456"
-                        required
-                      />
-                    </div>
-
-                    <div className="col-md-4 col-6">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Години опит' : 'Years in Business'}
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        max="50"
-                        className="form-control rounded-3"
-                        value={experienceYears}
-                        onChange={(e) => setExperienceYears(parseInt(e.target.value, 10) || 1)}
-                      />
-                    </div>
-
-                    <div className="col-md-4 col-6">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Реализирани събития' : 'Events Completed'}
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        className="form-control rounded-3"
-                        value={eventsCompleted}
-                        onChange={(e) => setEventsCompleted(parseInt(e.target.value, 10) || 1)}
-                      />
-                    </div>
-
-                    <div className="col-md-4 col-12">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Уебсайт / Портфолио линк' : 'Website / Portfolio URL'}
-                      </label>
-                      <input
-                        type="url"
-                        className="form-control rounded-3"
-                        value={website}
-                        onChange={(e) => setWebsite(e.target.value)}
-                        placeholder="https://myevents.bg"
-                      />
-                    </div>
-
-                    <div className="col-12">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Кратко представяне и опит (по избор)' : 'Experience & Client References'}
-                      </label>
-                      <textarea
-                        className="form-control rounded-3"
-                        rows={3}
-                        value={notes}
-                        onChange={(e) => setNotes(e.target.value)}
-                        placeholder={isBg ? 'Опишете накратко вашия опит, екип, използвана техника...' : 'Brief summary of your background, equipment, references...'}
-                      ></textarea>
-                    </div>
-                  </div>
-
-                  <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-                    <button
-                      type="submit"
-                      className="btn btn-success rounded-pill px-5 py-2.5 fw-bold shadow-sm"
-                      disabled={isSubmitting}
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
-                          {isBg ? 'Изпращане...' : 'Submitting...'}
-                        </>
-                      ) : (
-                        <>
-                          <i className="bi bi-shield-check me-1"></i>
-                          {isBg ? 'Изпрати кандидатура за верификация' : 'Submit Verification Application'}
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-2xl font-black text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 disabled:opacity-60 cursor-pointer pt-3"
+                >
+                  {isSubmitting ? (
+                    <span>{isBg ? 'Изпращане...' : 'Submitting...'}</span>
+                  ) : (
+                    <>
+                      <FileCheck className="w-4 h-4" />
+                      <span>{isBg ? 'Изпрати кандидатура за верификация' : 'Submit Verification Request'}</span>
+                    </>
+                  )}
+                </button>
+              </form>
+            )}
           </div>
         </div>
       </div>

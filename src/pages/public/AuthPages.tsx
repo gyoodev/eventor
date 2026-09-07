@@ -1,10 +1,25 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import {
+  Mail,
+  Lock,
+  User,
+  Briefcase,
+  Phone,
+  ArrowRight,
+  Sparkles,
+  ShieldCheck,
+  Eye,
+  EyeOff,
+  Building2,
+  CheckCircle2,
+} from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { Role } from '../../types';
 import { CitySelect } from '../../components/common/CitySelect';
+import { EventorLogo } from '../../components/common/EventorLogo';
 
 const GoogleIcon: React.FC<{ size?: number }> = ({ size = 20 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" style={{ display: 'block', flexShrink: 0 }}>
@@ -34,6 +49,7 @@ export const LoginPage: React.FC = () => {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -61,7 +77,7 @@ export const LoginPage: React.FC = () => {
           navigate('/dashboard');
         }
       } else {
-        const err = result.error || (language === 'bg' ? 'Неуспешен вход с Google.' : 'Google sign-in failed.');
+        const err = result.error || (language === 'bg' ? 'Грешка при вход с Google.' : 'Error during Google sign-in.');
         setErrorMessage(err);
         showToast(err, 'danger');
       }
@@ -126,133 +142,121 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="py-5 bg-light d-flex align-items-center" style={{ minHeight: '80vh' }}>
-      <div className="container">
-        <div className="row justify-content-center">
-          <div className="col-lg-5 col-md-8 col-12">
-            <div className="bg-white rounded-4 p-4 p-md-5 border border-light shadow-sm">
-              <div className="text-center mb-4">
-                <div
-                  className="rounded-3 d-inline-flex align-items-center justify-content-center shadow-sm mb-3"
-                  style={{
-                    width: 48,
-                    height: 48,
-                    background: 'linear-gradient(135deg, #134576 0%, #0D8DB8 55%, #5CEADB 100%)',
-                    color: 'white',
-                  }}
-                >
-                  <i className="bi bi-stars fs-4"></i>
-                </div>
-                <h3 className="fw-extrabold text-dark mb-1">
-                  {language === 'bg' ? 'Вход в профила' : 'Welcome back'}
-                </h3>
-                <p className="text-muted small">
-                  {language === 'bg'
-                    ? 'Влезте за управление на събития или бизнес профил.'
-                    : 'Log in to manage your events, offers, and bookings.'}
-                </p>
-              </div>
+    <div className="min-h-[85vh] flex items-center justify-center bg-slate-50 py-12 px-4">
+      <div className="w-full max-w-md bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-xl shadow-slate-200/40">
+        <div className="text-center mb-8">
+          <div className="flex justify-center mb-4">
+            <EventorLogo size="lg" clickable={true} />
+          </div>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+            {language === 'bg' ? 'Вход в профила' : 'Welcome Back'}
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            {language === 'bg'
+              ? 'Влезте, за да управлявате събития и запитвания'
+              : 'Sign in to manage your events and bookings'}
+          </p>
+        </div>
 
-              {errorMessage && (
-                <div className="alert alert-danger py-2.5 px-3 rounded-3 small d-flex align-items-center gap-2 mb-4" role="alert">
-                  <i className="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
-                  <div>{errorMessage}</div>
-                </div>
-              )}
+        {errorMessage && (
+          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+            {errorMessage}
+          </div>
+        )}
 
-              {/* Google Sign In Button */}
-              <button
-                type="button"
-                onClick={handleGoogleSignIn}
-                disabled={googleLoading || loading}
-                className="btn btn-google w-100 mb-3"
-              >
-                {googleLoading ? (
-                  <>
-                    <span className="spinner-border spinner-border-sm text-primary" role="status"></span>
-                    <span className="small">{language === 'bg' ? 'Свързване с Google...' : 'Connecting to Google...'}</span>
-                  </>
-                ) : (
-                  <>
-                    <GoogleIcon />
-                    <span>{language === 'bg' ? 'Продължи с Google' : 'Continue with Google'}</span>
-                  </>
-                )}
-              </button>
+        {/* Google Sign In Button */}
+        <button
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={googleLoading}
+          className="w-full flex items-center justify-center gap-3 py-3 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-bold shadow-xs active:scale-[0.98] transition cursor-pointer mb-6"
+        >
+          <GoogleIcon size={18} />
+          <span>
+            {googleLoading
+              ? language === 'bg' ? 'Свързване...' : 'Connecting...'
+              : language === 'bg' ? 'Продължи с Google' : 'Continue with Google'}
+          </span>
+        </button>
 
-              <div className="auth-divider">
-                <span>{language === 'bg' ? 'или с имейл' : 'or with email'}</span>
-              </div>
+        <div className="relative flex items-center justify-center mb-6">
+          <div className="border-t border-slate-200 w-full" />
+          <span className="bg-white px-3 text-[11px] font-bold text-slate-400 uppercase tracking-wider absolute">
+            {language === 'bg' ? 'или с имейл' : 'or with email'}
+          </span>
+        </div>
 
-              {/* Standard Form */}
-              <form onSubmit={handleLogin}>
-                <div className="mb-3">
-                  <label className="form-label fw-semibold small text-muted">
-                    {language === 'bg' ? 'Имейл адрес' : 'Email address'}
-                  </label>
-                  <div className="input-group">
-                    <span className="input-group-text bg-white text-muted border-end-0">
-                      <i className="bi bi-envelope"></i>
-                    </span>
-                    <input
-                      type="email"
-                      className="form-control rounded-end-3 border-start-0 ps-0"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder={language === 'bg' ? 'name@example.com' : 'you@example.com'}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="mb-4">
-                  <div className="d-flex justify-content-between align-items-center mb-1">
-                    <label className="form-label fw-semibold small text-muted mb-0">
-                      {language === 'bg' ? 'Парола' : 'Password'}
-                    </label>
-                    <a href="#" className="small text-decoration-none text-primary" onClick={(e) => { e.preventDefault(); showToast(language === 'bg' ? 'Изпратен е линк за възстановяване на паролата на вашия имейл.' : 'Password reset link sent to your email.', 'info'); }}>
-                      {language === 'bg' ? 'Забравена?' : 'Forgot?'}
-                    </a>
-                  </div>
-                  <div className="input-group">
-                    <span className="input-group-text bg-white text-muted border-end-0">
-                      <i className="bi bi-lock"></i>
-                    </span>
-                    <input
-                      type="password"
-                      className="form-control rounded-end-3 border-start-0 ps-0"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder="••••••••"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn btn-primary w-100 rounded-pill py-2.5 fw-bold shadow-sm mb-3 d-flex align-items-center justify-content-center gap-2"
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm" role="status"></span>
-                      <span>{language === 'bg' ? 'Влизане...' : 'Signing In...'}</span>
-                    </>
-                  ) : (
-                    <span>{language === 'bg' ? 'Вход в профила' : 'Sign In'}</span>
-                  )}
-                </button>
-
-                <div className="text-center small text-muted">
-                  {language === 'bg' ? 'Нямате акаунт?' : "Don't have an account?"}{' '}
-                  <Link to="/register" className="text-primary fw-semibold text-decoration-none">
-                    {language === 'bg' ? 'Създайте профил' : 'Create account'}
-                  </Link>
-                </div>
-              </form>
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              {language === 'bg' ? 'Имейл адрес' : 'Email Address'}
+            </label>
+            <div className="relative">
+              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              />
             </div>
           </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                {language === 'bg' ? 'Парола' : 'Password'}
+              </label>
+              <Link
+                to="/forgot-password"
+                className="text-xs font-bold text-cyan-600 hover:underline"
+              >
+                {language === 'bg' ? 'Забравена парола?' : 'Forgot password?'}
+              </Link>
+            </div>
+            <div className="relative">
+              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full pl-10 pr-10 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 disabled:opacity-60 cursor-pointer pt-2.5"
+          >
+            {loading ? (
+              <span>{language === 'bg' ? 'Влизане...' : 'Signing in...'}</span>
+            ) : (
+              <>
+                <span>{language === 'bg' ? 'Вход в профила' : 'Sign In'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
+          </button>
+        </form>
+
+        <div className="text-center mt-6 text-xs text-slate-500 font-medium">
+          {language === 'bg' ? 'Нямате профил все още?' : "Don't have an account yet?"}{' '}
+          <Link to="/register" className="font-bold text-cyan-600 hover:underline">
+            {language === 'bg' ? 'Регистрирайте се безплатно' : 'Register for free'}
+          </Link>
         </div>
       </div>
     </div>
@@ -264,300 +268,344 @@ export const RegisterPage: React.FC = () => {
   const { showToast } = useToast();
   const { language } = useTranslation();
 
+  const [role, setRole] = useState<Role>('CUSTOMER');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [role, setRole] = useState<Role>('CUSTOMER');
-  const [city, setCity] = useState('Sofia');
+  const [businessName, setBusinessName] = useState('');
+  const [categoryName, setCategoryName] = useState('Photography');
+  const [city, setCity] = useState('София');
   const [phone, setPhone] = useState('');
   const [loading, setLoading] = useState(false);
-  const [googleLoading, setGoogleLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const handleGoogleSignUp = async () => {
-    setGoogleLoading(true);
-    setErrorMessage(null);
-    try {
-      const result = await storage.authenticateWithGoogle(role);
-      setGoogleLoading(false);
+  const categories = storage.getCategories();
 
-      if (result.success && result.user) {
-        showToast(
-          language === 'bg'
-            ? `Добре дошли в Eventor, ${result.user.name}!`
-            : `Welcome to Eventor, ${result.user.name}!`,
-          'success'
-        );
-
-        if (result.user.role === 'ADMIN') {
-          navigate('/admin');
-        } else if (result.user.role === 'BUSINESS_OWNER') {
-          navigate('/business/dashboard');
-        } else {
-          navigate('/dashboard');
-        }
-      } else {
-        const err = result.error || (language === 'bg' ? 'Неуспешна регистрация с Google.' : 'Google sign-up failed.');
-        setErrorMessage(err);
-        showToast(err, 'danger');
-      }
-    } catch (err: any) {
-      setGoogleLoading(false);
-      const errText = err?.message || (language === 'bg' ? 'Възникна грешка при регистрация с Google.' : 'Error during Google sign-up.');
-      setErrorMessage(errText);
-      showToast(errText, 'danger');
-    }
-  };
-
-  const handleCredsSubmit = async (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
 
     if (!name.trim()) {
-      setErrorMessage(language === 'bg' ? 'Моля въведете вашите имена.' : 'Please enter your full name.');
+      const msg = language === 'bg' ? 'Моля въведете вашето име.' : 'Please enter your name.';
+      setErrorMessage(msg);
+      showToast(msg, 'warning');
       return;
     }
 
-    if (!email.trim() || !email.includes('@')) {
-      setErrorMessage(language === 'bg' ? 'Моля въведете валиден имейл адрес.' : 'Please enter a valid email address.');
+    if (!email || !email.includes('@')) {
+      const msg = language === 'bg' ? 'Моля въведете валиден имейл адрес.' : 'Please enter a valid email.';
+      setErrorMessage(msg);
+      showToast(msg, 'warning');
       return;
     }
 
-    if (!password || password.length < 6) {
-      setErrorMessage(language === 'bg' ? 'Паролата трябва да бъде поне 6 символа.' : 'Password must be at least 6 characters.');
+    if (password.length < 6) {
+      const msg = language === 'bg' ? 'Паролата трябва да съдържа поне 6 символа.' : 'Password must be at least 6 characters.';
+      setErrorMessage(msg);
+      showToast(msg, 'warning');
       return;
     }
 
     setLoading(true);
 
     try {
-      const regResult = await storage.register({
-        name: name.trim(),
-        email: email.trim(),
+      const result = await storage.register({
+        email,
         password,
+        name: role === 'BUSINESS_OWNER' && businessName ? `${businessName} (${name})` : name,
         role,
-        city,
-        phone,
+        city: role === 'BUSINESS_OWNER' ? city : undefined,
+        phone: role === 'BUSINESS_OWNER' ? phone : undefined,
       });
+
       setLoading(false);
 
-      if (!regResult.success) {
-        setErrorMessage(regResult.error || 'Registration failed.');
-        showToast(regResult.error || 'Registration failed.', 'danger');
-        return;
-      }
+      if (result.success && result.user) {
+        showToast(
+          language === 'bg'
+            ? 'Регистрацията е успешна! Добре дошли в Eventor.'
+            : 'Registration successful! Welcome to Eventor.',
+          'success'
+        );
 
-      showToast(
-        language === 'bg'
-          ? `Добре дошли в Eventor, ${name}! Профилът ви беше създаден успешно.`
-          : `Welcome to Eventor, ${name}! Your account has been created successfully.`,
-        'success'
-      );
-
-      if (role === 'BUSINESS_OWNER') {
-        navigate('/business/dashboard');
+        if (result.user.role === 'BUSINESS_OWNER') {
+          navigate('/business/dashboard');
+        } else {
+          navigate('/dashboard');
+        }
       } else {
-        navigate('/dashboard');
+        const err = result.error || (language === 'bg' ? 'Възникна грешка при регистрация.' : 'Registration failed.');
+        setErrorMessage(err);
+        showToast(err, 'danger');
       }
     } catch (err: any) {
       setLoading(false);
-      const errText = err?.message || 'Registration failed.';
+      const errText = err?.message || 'Error occurred';
       setErrorMessage(errText);
       showToast(errText, 'danger');
     }
   };
 
   return (
-    <div className="py-5 bg-light d-flex align-items-center" style={{ minHeight: '80vh' }}>
-      <div className="container">
-        <div className="row justify-content-center">
-          <div className="col-lg-6 col-md-8 col-12">
-            <div className="bg-white rounded-4 p-4 p-md-5 border border-light shadow-sm">
-              <div className="text-center mb-4">
-                <div
-                  className="rounded-3 d-inline-flex align-items-center justify-content-center shadow-sm mb-3"
-                  style={{
-                    width: 48,
-                    height: 48,
-                    background: 'linear-gradient(135deg, #134576 0%, #0D8DB8 55%, #5CEADB 100%)',
-                    color: 'white',
-                  }}
-                >
-                  <i className="bi bi-person-plus-fill fs-4"></i>
-                </div>
-                <h3 className="fw-extrabold text-dark mb-1">
-                  {language === 'bg' ? 'Създайте нов профил' : 'Create your Account'}
-                </h3>
-                <p className="text-muted small">
-                  {language === 'bg'
-                    ? 'Присъединете се към хиляди организатори и проверени професионалисти.'
-                    : 'Join thousands of event hosts and top verified service providers.'}
-                </p>
+    <div className="min-h-[85vh] flex items-center justify-center bg-slate-50 py-12 px-4">
+      <div className="w-full max-w-lg bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-xl shadow-slate-200/40">
+        <div className="text-center mb-6">
+          <div className="flex justify-center mb-4">
+            <EventorLogo size="lg" clickable={true} />
+          </div>
+          <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+            {language === 'bg' ? 'Създайте безплатен профил' : 'Create Your Account'}
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+            {language === 'bg'
+              ? 'Присъединете се към най-голямата мрежа за събития в България'
+              : 'Join the premier event network across Bulgaria'}
+          </p>
+        </div>
+
+        {/* Role Selector Tabs */}
+        <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl border border-slate-200 mb-6">
+          <button
+            type="button"
+            onClick={() => setRole('CUSTOMER')}
+            className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              role === 'CUSTOMER'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <User className="w-4 h-4" />
+            <span>{language === 'bg' ? 'Организатор' : 'Event Host'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setRole('BUSINESS_OWNER')}
+            className={`flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              role === 'BUSINESS_OWNER'
+                ? 'bg-white text-slate-900 shadow-sm'
+                : 'text-slate-500 hover:text-slate-800'
+            }`}
+          >
+            <Briefcase className="w-4 h-4" />
+            <span>{language === 'bg' ? 'Изпълнител / Фирма' : 'Service Provider'}</span>
+          </button>
+        </div>
+
+        {errorMessage && (
+          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold">
+            {errorMessage}
+          </div>
+        )}
+
+        <form onSubmit={handleRegister} className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              {language === 'bg' ? 'Вашето име и фамилия' : 'Full Name'}
+            </label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Иван Иванов"
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              {language === 'bg' ? 'Имейл адрес' : 'Email Address'}
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+              {language === 'bg' ? 'Парола (минимум 6 символа)' : 'Password (min. 6 characters)'}
+            </label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+          </div>
+
+          {/* Business Provider specific fields */}
+          {role === 'BUSINESS_OWNER' && (
+            <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
+              <div className="text-xs font-black text-slate-900 uppercase tracking-wider">
+                {language === 'bg' ? 'Детайли за фирмата / бранда' : 'Business Information'}
               </div>
 
-              {errorMessage && (
-                <div className="alert alert-danger py-2.5 px-3 rounded-3 small d-flex align-items-center gap-2 mb-4" role="alert">
-                  <i className="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
-                  <div>{errorMessage}</div>
-                </div>
-              )}
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">
+                  {language === 'bg' ? 'Име на фирмата или артистичен псевдоним' : 'Business / Stage Name'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  placeholder="Studio Vision"
+                  className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm"
+                />
+              </div>
 
-              <form onSubmit={handleCredsSubmit}>
-                {/* Role Selection Tabs */}
-                <div className="mb-4">
-                  <label className="form-label fw-semibold small text-muted d-block">
-                    {language === 'bg' ? 'Тип на профила' : 'Account Type'}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
+                    {language === 'bg' ? 'Категория' : 'Category'}
                   </label>
-                  <div className="btn-group w-100 p-1 bg-light rounded-pill border" role="group">
-                    <button
-                      type="button"
-                      className={`btn rounded-pill fw-semibold small py-2 ${
-                        role === 'CUSTOMER' ? 'btn-primary shadow-xs' : 'btn-light text-muted'
-                      }`}
-                      onClick={() => setRole('CUSTOMER')}
-                    >
-                      <i className="bi bi-person me-1.5"></i>
-                      {language === 'bg' ? 'Клиент / Организатор' : 'Client / Host'}
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn rounded-pill fw-semibold small py-2 ${
-                        role === 'BUSINESS_OWNER' ? 'btn-primary shadow-xs' : 'btn-light text-muted'
-                      }`}
-                      onClick={() => setRole('BUSINESS_OWNER')}
-                    >
-                      <i className="bi bi-briefcase me-1.5"></i>
-                      {language === 'bg' ? 'Бизнес / Изпълнител' : 'Business / Vendor'}
-                    </button>
-                  </div>
+                  <select
+                    value={categoryName}
+                    onChange={(e) => setCategoryName(e.target.value)}
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.name}>{c.name}</option>
+                    ))}
+                  </select>
                 </div>
 
-                {/* Google Sign Up Button */}
-                <button
-                  type="button"
-                  onClick={handleGoogleSignUp}
-                  disabled={googleLoading || loading}
-                  className="btn btn-google w-100 mb-3"
-                >
-                  {googleLoading ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm text-primary" role="status"></span>
-                      <span className="small">
-                        {language === 'bg' ? 'Свързване с Google...' : 'Connecting to Google...'}
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <GoogleIcon />
-                      <span>
-                        {language === 'bg'
-                          ? role === 'BUSINESS_OWNER' ? 'Регистрация на бизнес с Google' : 'Регистрация с Google'
-                          : role === 'BUSINESS_OWNER' ? 'Sign up Business with Google' : 'Sign up with Google'}
-                      </span>
-                    </>
-                  )}
-                </button>
-
-                <div className="auth-divider">
-                  <span>{language === 'bg' ? 'или с имейл и парола' : 'or with email & password'}</span>
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label fw-semibold small text-muted">
-                    {language === 'bg' ? 'Име и фамилия / Име на фирма' : 'Full Name / Company Name'}
+                <div>
+                  <label className="block text-xs font-bold text-slate-500 mb-1">
+                    {language === 'bg' ? 'Град' : 'City'}
                   </label>
-                  <input
-                    type="text"
-                    className="form-control rounded-3"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder={language === 'bg' ? 'Иван Иванов' : 'John Doe'}
-                    required
+                  <CitySelect
+                    value={city}
+                    onChange={(val) => setCity(val)}
+                    language={language}
+                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-bold"
                   />
                 </div>
+              </div>
 
-                <div className="mb-3">
-                  <label className="form-label fw-semibold small text-muted">
-                    {language === 'bg' ? 'Имейл адрес' : 'Email address'}
-                  </label>
-                  <input
-                    type="email"
-                    className="form-control rounded-3"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@domain.com"
-                    required
-                  />
-                </div>
-
-                <div className="row g-2 mb-3">
-                  <div className="col-6">
-                    <label className="form-label fw-semibold small text-muted">
-                      {language === 'bg' ? 'Град / Област' : 'City / Region'}
-                    </label>
-                    <CitySelect
-                      className="form-select rounded-3"
-                      value={city}
-                      onChange={(val) => setCity(val)}
-                      language={language}
-                    />
-                  </div>
-                  <div className="col-6">
-                    <label className="form-label fw-semibold small text-muted">
-                      {language === 'bg' ? 'Телефон' : 'Phone'}
-                    </label>
-                    <input
-                      type="tel"
-                      className="form-control rounded-3"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      placeholder="+359 ..."
-                    />
-                  </div>
-                </div>
-
-                <div className="mb-4">
-                  <label className="form-label fw-semibold small text-muted">
-                    {language === 'bg' ? 'Парола' : 'Password'}
-                  </label>
-                  <input
-                    type="password"
-                    className="form-control rounded-3"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder={language === 'bg' ? 'Поне 6 символа' : 'At least 6 characters'}
-                    required
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="btn btn-primary w-100 rounded-pill py-2.5 fw-bold shadow-sm mb-3 d-flex align-items-center justify-content-center gap-2"
-                >
-                  {loading ? (
-                    <>
-                      <span className="spinner-border spinner-border-sm" role="status"></span>
-                      <span>{language === 'bg' ? 'Създаване на профил...' : 'Creating Account...'}</span>
-                    </>
-                  ) : (
-                    <span>
-                      {role === 'BUSINESS_OWNER'
-                        ? language === 'bg' ? 'Регистрирай се като Изпълнител' : 'Register as Vendor'
-                        : language === 'bg' ? 'Създай клиентски профил' : 'Create Customer Account'}
-                    </span>
-                  )}
-                </button>
-
-                <div className="text-center small text-muted">
-                  {language === 'bg' ? 'Вече имате профил?' : 'Already have an account?'}{' '}
-                  <Link to="/login" className="text-primary fw-semibold text-decoration-none">
-                    {language === 'bg' ? 'Вход' : 'Sign In'}
-                  </Link>
-                </div>
-              </form>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 mb-1">
+                  {language === 'bg' ? 'Телефон за връзка' : 'Phone'}
+                </label>
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+359 88 123 4567"
+                  className="w-full px-3.5 py-2 bg-white border border-slate-200 rounded-xl text-sm"
+                />
+              </div>
             </div>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 disabled:opacity-60 cursor-pointer pt-2.5"
+          >
+            {loading ? (
+              <span>{language === 'bg' ? 'Регистриране...' : 'Registering...'}</span>
+            ) : (
+              <>
+                <span>{language === 'bg' ? 'Създай профил' : 'Create Account'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </>
+            )}
+          </button>
+        </form>
+
+        <div className="text-center mt-6 text-xs text-slate-500 font-medium">
+          {language === 'bg' ? 'Вече имате профил?' : 'Already have an account?'}{' '}
+          <Link to="/login" className="font-bold text-cyan-600 hover:underline">
+            {language === 'bg' ? 'Влезте тук' : 'Sign In'}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const ForgotPasswordPage: React.FC = () => {
+  const { language } = useTranslation();
+  const { showToast } = useToast();
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+
+  const handleReset = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email || !email.includes('@')) return;
+    setSent(true);
+    showToast(
+      language === 'bg'
+        ? 'Изпратени са инструкции за възстановяване на паролата!'
+        : 'Password reset instructions have been sent!',
+      'success'
+    );
+  };
+
+  return (
+    <div className="min-h-[85vh] flex items-center justify-center bg-slate-50 py-12 px-4">
+      <div className="w-full max-w-md bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-xl shadow-slate-200/40 text-center">
+        <div className="flex justify-center mb-4">
+          <EventorLogo size="lg" clickable={true} />
+        </div>
+
+        <h1 className="text-2xl font-black text-slate-900 tracking-tight mb-2">
+          {language === 'bg' ? 'Забравена парола' : 'Reset Password'}
+        </h1>
+        <p className="text-xs sm:text-sm text-slate-500 mb-6">
+          {language === 'bg'
+            ? 'Въведете вашия имейл, за да получите инструкции за нова парола.'
+            : 'Enter your email address and we will send you recovery instructions.'}
+        </p>
+
+        {sent ? (
+          <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold mb-6">
+            <CheckCircle2 className="w-6 h-6 text-emerald-600 mx-auto mb-2" />
+            <span>
+              {language === 'bg'
+                ? `Изпратихме имейл на ${email}. Моля проверете входящата си поща.`
+                : `We sent a link to ${email}. Please check your inbox.`}
+            </span>
           </div>
+        ) : (
+          <form onSubmit={handleReset} className="space-y-4">
+            <div className="text-left">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                {language === 'bg' ? 'Имейл адрес' : 'Email Address'}
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="name@example.com"
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 cursor-pointer"
+            >
+              <span>{language === 'bg' ? 'Изпрати инструкции' : 'Send Instructions'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </form>
+        )}
+
+        <div className="mt-6">
+          <Link to="/login" className="text-xs font-bold text-slate-500 hover:text-slate-800">
+            ← {language === 'bg' ? 'Обратно към вход' : 'Back to Login'}
+          </Link>
         </div>
       </div>
     </div>

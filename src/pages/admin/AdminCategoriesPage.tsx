@@ -4,6 +4,27 @@ import { storage } from '../../services/storageService';
 import { Category, NavMenuItem } from '../../types';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { 
+  Layers, 
+  Menu as MenuIcon, 
+  Search, 
+  Plus, 
+  RotateCcw, 
+  Pencil, 
+  Trash2, 
+  Check, 
+  X, 
+  Info, 
+  Tag, 
+  Sparkles, 
+  Upload, 
+  Globe, 
+  Link as LinkIcon, 
+  Hash, 
+  Eye, 
+  EyeOff,
+  Image as ImageIcon
+} from 'lucide-react';
 
 export const AdminCategoriesPage: React.FC = () => {
   const { language } = useTranslation();
@@ -272,548 +293,542 @@ export const AdminCategoriesPage: React.FC = () => {
   });
 
   return (
-    <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
-      <div className="container">
-        <div className="row g-4">
-          <div className="col-lg-3 col-12">
-            <AdminSidebar />
-          </div>
+    <div className="min-h-[85vh] bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
+        {/* Sidebar */}
+        <div className="w-full lg:w-72 shrink-0">
+          <AdminSidebar />
+        </div>
 
-          <div className="col-lg-9 col-12">
-            {/* Header with Tab Navigation */}
-            <div className="bg-white rounded-4 border border-light p-4 shadow-sm mb-4">
-              <div className="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+        {/* Main Content Area */}
+        <div className="flex-1 min-w-0">
+          {/* Header Card */}
+          <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80 mb-6">
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 mb-6">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-gradient-to-tr from-cyan-600 to-teal-500 flex items-center justify-center text-white shadow-xs">
+                  <Layers className="w-5 h-5" />
+                </div>
                 <div>
-                  <h2 className="fw-extrabold text-dark mb-1">
+                  <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
                     {isBg ? 'Категории & Меню CMS' : 'Categories & Navigation CMS'}
-                  </h2>
-                  <p className="text-muted small mb-0">
+                  </h1>
+                  <p className="text-sm text-slate-500">
                     {isBg
                       ? 'Пълен контрол над събитийните категории, преводите и всички падащи бутони в главното меню.'
-                      : 'Full editorial control over marketplace categories, Bulgarian/English labels, and dynamic navbar buttons.'}
+                      : 'Full editorial control over marketplace categories, bilingual labels, and dynamic navbar links.'}
                   </p>
-                </div>
-
-                <div className="d-flex align-items-center gap-2">
-                  {activeTab === 'categories' ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2 fw-semibold"
-                        onClick={handleResetCategories}
-                        title={isBg ? 'Възстанови фабрични категории' : 'Reset default categories'}
-                      >
-                        <i className="bi bi-arrow-counterclockwise me-1"></i>
-                        {isBg ? 'Възстанови фабрични' : 'Reset Defaults'}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm"
-                        onClick={handleOpenAddCategory}
-                      >
-                        <i className="bi bi-plus-lg me-1"></i>
-                        {isBg ? 'Добави категория' : 'Add Category'}
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2 fw-semibold"
-                        onClick={handleResetNavMenu}
-                        title={isBg ? 'Възстанови фабрично меню' : 'Reset default menu'}
-                      >
-                        <i className="bi bi-arrow-counterclockwise me-1"></i>
-                        {isBg ? 'Фабрично меню' : 'Reset Menu'}
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm"
-                        onClick={handleOpenAddNav}
-                      >
-                        <i className="bi bi-plus-lg me-1"></i>
-                        {isBg ? 'Нов бутон в менюто' : 'Add Nav Item'}
-                      </button>
-                    </>
-                  )}
                 </div>
               </div>
 
-              {/* Tabs Switcher */}
-              <div className="d-flex gap-2 border-bottom pt-2">
-                <button
-                  type="button"
-                  className={`btn rounded-top-3 rounded-bottom-0 px-4 py-2.5 fw-bold border-bottom-0 transition-all ${
-                    activeTab === 'categories'
-                      ? 'btn-white text-primary border border-light border-bottom-white shadow-xs'
-                      : 'btn-light text-muted'
-                  }`}
-                  onClick={() => setActiveTab('categories')}
-                >
-                  <i className="bi bi-tags-fill me-2"></i>
-                  {isBg ? 'Категории на услугите' : 'Service Categories'}
-                  <span className="badge bg-primary bg-opacity-10 text-primary ms-2 rounded-pill">
-                    {categories.length}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className={`btn rounded-top-3 rounded-bottom-0 px-4 py-2.5 fw-bold border-bottom-0 transition-all ${
-                    activeTab === 'navigation'
-                      ? 'btn-white text-primary border border-light border-bottom-white shadow-xs'
-                      : 'btn-light text-muted'
-                  }`}
-                  onClick={() => setActiveTab('navigation')}
-                >
-                  <i className="bi bi-menu-button-wide-fill me-2"></i>
-                  {isBg ? 'Навигационно меню CMS' : 'Navigation Menu CMS'}
-                  <span className="badge bg-success bg-opacity-10 text-success ms-2 rounded-pill">
-                    {navMenu.length}
-                  </span>
-                </button>
+              {/* Action Buttons */}
+              <div className="flex flex-wrap items-center gap-2">
+                {activeTab === 'categories' ? (
+                  <>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 transition-all"
+                      onClick={handleResetCategories}
+                      title={isBg ? 'Възстанови фабрични категории' : 'Reset default categories'}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{isBg ? 'Фабрични категории' : 'Reset Defaults'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 shadow-xs transition-all active:scale-95"
+                      onClick={handleOpenAddCategory}
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{isBg ? 'Добави категория' : 'Add Category'}</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 hover:border-slate-300 text-xs font-semibold text-slate-600 bg-white hover:bg-slate-50 transition-all"
+                      onClick={handleResetNavMenu}
+                      title={isBg ? 'Възстанови фабрично меню' : 'Reset default menu'}
+                    >
+                      <RotateCcw className="w-3.5 h-3.5 text-slate-400" />
+                      <span>{isBg ? 'Фабрично меню' : 'Reset Menu'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-teal-600 to-emerald-500 hover:from-teal-500 hover:to-emerald-400 shadow-xs transition-all active:scale-95"
+                      onClick={handleOpenAddNav}
+                    >
+                      <Plus className="w-4 h-4" />
+                      <span>{isBg ? 'Нов бутон в менюто' : 'Add Nav Item'}</span>
+                    </button>
+                  </>
+                )}
               </div>
             </div>
 
-            {/* TAB 1: CATEGORIES CMS */}
-            {activeTab === 'categories' && (
-              <>
-                {/* Search Bar */}
-                <div className="d-flex align-items-center justify-content-between mb-3 gap-3">
-                  <div className="position-relative flex-grow-1" style={{ maxWidth: 360 }}>
-                    <i className="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
-                    <input
-                      type="text"
-                      className="form-control rounded-pill ps-5 bg-white border-light"
-                      placeholder={isBg ? 'Търсене на категория по име или слуг...' : 'Search categories...'}
-                      value={categorySearch}
-                      onChange={(e) => setCategorySearch(e.target.value)}
-                    />
-                  </div>
-                  <span className="text-muted small">
-                    {isBg ? `Намерени: ${filteredCategories.length} категории` : `Showing ${filteredCategories.length} categories`}
-                  </span>
-                </div>
+            {/* Navigation Tabs */}
+            <div className="flex gap-2 border-b border-slate-100 -mb-6 pb-2">
+              <button
+                type="button"
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-t-xl text-xs font-bold transition-all border-b-2 ${
+                  activeTab === 'categories'
+                    ? 'border-cyan-600 text-cyan-700 bg-cyan-50/50'
+                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                }`}
+                onClick={() => setActiveTab('categories')}
+              >
+                <Tag className="w-4 h-4" />
+                <span>{isBg ? 'Категории на услугите' : 'Service Categories'}</span>
+                <span className="ml-1 px-2 py-0.5 rounded-full text-2xs bg-cyan-100 text-cyan-800 font-semibold">
+                  {categories.length}
+                </span>
+              </button>
 
-                {/* Add Category Card */}
-                {isAddingCategory && (
-                  <div className="card border-0 rounded-4 shadow-sm bg-white p-4 mb-4 border-start border-4 border-primary">
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                      <h5 className="fw-bold text-dark mb-0">
-                        <i className="bi bi-plus-circle text-primary me-2"></i>
+              <button
+                type="button"
+                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-t-xl text-xs font-bold transition-all border-b-2 ${
+                  activeTab === 'navigation'
+                    ? 'border-teal-600 text-teal-700 bg-teal-50/50'
+                    : 'border-transparent text-slate-500 hover:text-slate-700 hover:bg-slate-50'
+                }`}
+                onClick={() => setActiveTab('navigation')}
+              >
+                <MenuIcon className="w-4 h-4" />
+                <span>{isBg ? 'Навигационно меню CMS' : 'Navigation Menu CMS'}</span>
+                <span className="ml-1 px-2 py-0.5 rounded-full text-2xs bg-teal-100 text-teal-800 font-semibold">
+                  {navMenu.length}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* TAB 1: CATEGORIES CMS */}
+          {activeTab === 'categories' && (
+            <>
+              {/* Search Bar */}
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+                <div className="relative max-w-sm w-full">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    className="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 shadow-2xs placeholder:text-slate-400 transition-all"
+                    placeholder={isBg ? 'Търсене на категория по име или слуг...' : 'Search categories...'}
+                    value={categorySearch}
+                    onChange={(e) => setCategorySearch(e.target.value)}
+                  />
+                </div>
+                <span className="text-xs font-medium text-slate-500">
+                  {isBg ? `Намерени: ${filteredCategories.length} категории` : `Showing ${filteredCategories.length} categories`}
+                </span>
+              </div>
+
+              {/* Add Category Form Card */}
+              {isAddingCategory && (
+                <div className="bg-white rounded-3xl p-6 shadow-md border-2 border-cyan-500/30 mb-8 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center">
+                        <Plus className="w-4 h-4" />
+                      </div>
+                      <h3 className="font-bold text-slate-900 text-base">
                         {isBg ? 'Създаване на нова категория' : 'Create New Category'}
-                      </h5>
-                      <button type="button" className="btn-close" onClick={() => setIsAddingCategory(false)}></button>
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                      onClick={() => setIsAddingCategory(false)}
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
+                  </div>
+
+                  <form onSubmit={handleSaveAddCategory}>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Заглавие (Български) *' : 'Title (Bulgarian) *'}
+                        </label>
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={catNameBg}
+                          onChange={(e) => setCatNameBg(e.target.value)}
+                          placeholder={isBg ? 'напр. Дрон шоу & Пиротехника' : 'e.g. Drone Light Shows'}
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Заглавие (English)' : 'Title (English)'}
+                        </label>
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={catNameEn}
+                          onChange={(e) => setCatNameEn(e.target.value)}
+                          placeholder="e.g. Drone Shows & Pyrotechnics"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'URL слуг (slug)' : 'URL Slug'}
+                        </label>
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={catSlug}
+                          onChange={(e) => setCatSlug(e.target.value)}
+                          placeholder="drone-shows"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Брой изпълнители' : 'Listed Providers'}
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={catCount}
+                          onChange={(e) => setCatCount(parseInt(e.target.value, 10) || 1)}
+                        />
+                      </div>
+
+                      <div className="md:col-span-2">
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'URL на снимка за корица *' : 'Cover Photo URL *'}
+                        </label>
+                        <input
+                          type="url"
+                          className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={catImage}
+                          onChange={(e) => setCatImage(e.target.value)}
+                          required
+                        />
+                        {catImage && (
+                          <img
+                            src={catImage}
+                            alt="Preview"
+                            className="mt-2.5 h-28 w-full object-cover rounded-xl border border-slate-200"
+                          />
+                        )}
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Описание (Български)' : 'Description (Bulgarian)'}
+                        </label>
+                        <textarea
+                          rows={3}
+                          className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={catDescBg}
+                          onChange={(e) => setCatDescBg(e.target.value)}
+                          placeholder={isBg ? 'Кратко привлекателно описание...' : 'Short description...'}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Описание (English)' : 'Description (English)'}
+                        </label>
+                        <textarea
+                          rows={3}
+                          className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={catDescEn}
+                          onChange={(e) => setCatDescEn(e.target.value)}
+                          placeholder="Short summary in English..."
+                        />
+                      </div>
                     </div>
 
-                    <form onSubmit={handleSaveAddCategory}>
-                      <div className="row g-3">
-                        <div className="col-md-6">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Заглавие (Български) *' : 'Title (Bulgarian) *'}
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control rounded-3"
-                            value={catNameBg}
-                            onChange={(e) => setCatNameBg(e.target.value)}
-                            placeholder={isBg ? 'напр. Дрон шоу & Пиротехника' : 'e.g. Drone Light Shows'}
-                            required
-                          />
-                        </div>
-                        <div className="col-md-6">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Заглавие (English)' : 'Title (English)'}
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control rounded-3"
-                            value={catNameEn}
-                            onChange={(e) => setCatNameEn(e.target.value)}
-                            placeholder="e.g. Drone Shows & Pyrotechnics"
-                          />
-                        </div>
-
-                        <div className="col-md-4">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'URL слуг (slug)' : 'URL Slug'}
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control rounded-3 font-monospace small"
-                            value={catSlug}
-                            onChange={(e) => setCatSlug(e.target.value)}
-                            placeholder="drone-shows"
-                          />
-                        </div>
-                        <div className="col-md-4">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Bootstrap икона' : 'Bootstrap Icon'}
-                          </label>
-                          <div className="input-group">
-                            <span className="input-group-text bg-light">
-                              <i className={`bi ${catIcon}`}></i>
-                            </span>
-                            <input
-                              type="text"
-                              className="form-control rounded-end-3 font-monospace small"
-                              value={catIcon}
-                              onChange={(e) => setCatIcon(e.target.value)}
-                              placeholder="bi-stars"
-                            />
-                          </div>
-                        </div>
-                        <div className="col-md-4">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Брой изпълнители' : 'Listed Providers'}
-                          </label>
-                          <input
-                            type="number"
-                            min="1"
-                            className="form-control rounded-3"
-                            value={catCount}
-                            onChange={(e) => setCatCount(parseInt(e.target.value, 10) || 1)}
-                          />
-                        </div>
-
-                        <div className="col-12">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'URL на снимка за корица *' : 'Cover Photo URL *'}
-                          </label>
-                          <input
-                            type="url"
-                            className="form-control rounded-3 font-monospace small"
-                            value={catImage}
-                            onChange={(e) => setCatImage(e.target.value)}
-                            required
-                          />
-                          {catImage && (
-                            <img
-                              src={catImage}
-                              alt="Cover preview"
-                              className="mt-2 rounded-3 object-fit-cover w-100"
-                              style={{ height: '110px' }}
-                            />
-                          )}
-                        </div>
-
-                        <div className="col-md-6">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Описание (Български)' : 'Description (Bulgarian)'}
-                          </label>
-                          <textarea
-                            className="form-control rounded-3"
-                            rows={3}
-                            value={catDescBg}
-                            onChange={(e) => setCatDescBg(e.target.value)}
-                            placeholder={isBg ? 'Кратко привлекателно описание за менюто и каталога...' : 'Short description...'}
-                          ></textarea>
-                        </div>
-                        <div className="col-md-6">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Описание (English)' : 'Description (English)'}
-                          </label>
-                          <textarea
-                            className="form-control rounded-3"
-                            rows={3}
-                            value={catDescEn}
-                            onChange={(e) => setCatDescEn(e.target.value)}
-                            placeholder="Short editorial summary for cards & flyout menus..."
-                          ></textarea>
-                        </div>
-                      </div>
-
-                      <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-                        <button
-                          type="button"
-                          className="btn btn-light rounded-pill px-4"
-                          onClick={() => setIsAddingCategory(false)}
-                        >
-                          {isBg ? 'Отказ' : 'Cancel'}
-                        </button>
-                        <button type="submit" className="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
-                          <i className="bi bi-cloud-upload me-1"></i>
-                          {isBg ? 'Запази и публикувай' : 'Save & Publish'}
-                        </button>
-                      </div>
-                    </form>
-                  </div>
-                )}
-
-                {/* Categories Grid */}
-                <div className="row g-3">
-                  {filteredCategories.map((c) => {
-                    const title = isBg ? (c.nameBg || c.name) : (c.nameEn || c.name);
-                    const desc = isBg ? (c.descriptionBg || c.description) : (c.descriptionEn || c.description);
-                    return (
-                      <div className="col-md-4 col-sm-6 col-12" key={c.id}>
-                        <div className="card border-0 rounded-4 shadow-sm bg-white overflow-hidden h-100 d-flex flex-column transition-all hover-shadow">
-                          <div className="position-relative">
-                            <img
-                              src={c.image}
-                              alt={title}
-                              style={{ height: 130, width: '100%', objectFit: 'cover' }}
-                            />
-                            <div className="position-absolute top-0 end-0 p-2 d-flex gap-1">
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-light rounded-circle shadow-sm d-flex align-items-center justify-content-center"
-                                style={{ width: 32, height: 32 }}
-                                title={isBg ? 'Редактирай' : 'Edit'}
-                                onClick={() => setEditingCategory({ ...c })}
-                              >
-                                <i className="bi bi-pencil-fill text-primary small"></i>
-                              </button>
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-light rounded-circle shadow-sm d-flex align-items-center justify-content-center"
-                                style={{ width: 32, height: 32 }}
-                                title={isBg ? 'Изтрий' : 'Delete'}
-                                onClick={() => handleDeleteCategory(c)}
-                              >
-                                <i className="bi bi-trash-fill text-danger small"></i>
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="p-3 d-flex flex-column flex-grow-1">
-                            <div className="d-flex align-items-center gap-2 mb-1">
-                              <i className={`bi ${c.icon} text-primary fs-5`}></i>
-                              <h6 className="fw-bold text-dark mb-0 text-truncate">{title}</h6>
-                            </div>
-
-                            {c.nameEn && c.nameBg && (
-                              <div className="text-muted small mb-2 font-monospace" style={{ fontSize: '0.72rem' }}>
-                                EN: {c.nameEn}
-                              </div>
-                            )}
-
-                            <p
-                              className="text-secondary small mb-3 flex-grow-1"
-                              style={{
-                                fontSize: '0.78rem',
-                                display: '-webkit-box',
-                                WebkitLineClamp: 2,
-                                WebkitBoxOrient: 'vertical',
-                                overflow: 'hidden',
-                              }}
-                            >
-                              {desc}
-                            </p>
-
-                            <div className="d-flex justify-content-between align-items-center text-muted small border-top pt-2 mt-auto">
-                              <span style={{ fontSize: '0.75rem' }}>
-                                <i className="bi bi-person-badge me-1"></i>
-                                {c.itemCount || 10}+ {isBg ? 'изпълнители' : 'vendors'}
-                              </span>
-                              <div className="d-flex align-items-center gap-2">
-                                <span className="font-monospace text-primary small" style={{ fontSize: '0.72rem' }}>
-                                  /{c.slug}
-                                </span>
-                                <button
-                                  type="button"
-                                  className="btn btn-link p-0 text-decoration-none small text-primary fw-semibold"
-                                  onClick={() => setEditingCategory({ ...c })}
-                                >
-                                  {isBg ? 'Редакция' : 'Edit'}
-                                </button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-
-            {/* TAB 2: NAVIGATION MENU CMS */}
-            {activeTab === 'navigation' && (
-              <>
-                <div className="alert alert-info rounded-4 border-0 shadow-xs mb-4 d-flex align-items-center gap-3">
-                  <i className="bi bi-info-circle-fill fs-4 text-info"></i>
-                  <div className="small">
-                    <strong>{isBg ? 'Динамично меню в реално време:' : 'Real-time dynamic menu:'}</strong>{' '}
-                    {isBg
-                      ? 'Всички промени тук се отразяват директно в падащите менюта на навигатора (Планиране, За бизнеса, Открий). Можете да добавяте нови страници, баджове (напр. "Ново", "PRO") и да включвате/изключвате видимостта.'
-                      : 'Changes made here directly control the navbar dropdown groups (Planning, Business, Explore). You can add new links, custom badges, reorder items, and toggle visibility.'}
-                  </div>
-                </div>
-
-                {/* Add Nav Item Form */}
-                {isAddingNav && (
-                  <div className="card border-0 rounded-4 shadow-sm bg-white p-4 mb-4 border-start border-4 border-success">
-                    <div className="d-flex justify-content-between align-items-center mb-3">
-                      <h5 className="fw-bold text-dark mb-0">
-                        <i className="bi bi-plus-circle text-success me-2"></i>
-                        {isBg ? 'Добавяне на нов елемент в навигацията' : 'Add New Navigation Menu Item'}
-                      </h5>
-                      <button type="button" className="btn-close" onClick={() => setIsAddingNav(false)}></button>
+                    <div className="flex items-center justify-end gap-2.5 mt-5 pt-4 border-t border-slate-100">
+                      <button
+                        type="button"
+                        className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors"
+                        onClick={() => setIsAddingCategory(false)}
+                      >
+                        {isBg ? 'Отказ' : 'Cancel'}
+                      </button>
+                      <button
+                        type="submit"
+                        className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 rounded-xl shadow-xs transition-all active:scale-95"
+                      >
+                        <Check className="w-4 h-4" />
+                        <span>{isBg ? 'Запази и публикувай' : 'Save & Publish'}</span>
+                      </button>
                     </div>
+                  </form>
+                </div>
+              )}
 
-                    <form onSubmit={handleSaveAddNav}>
-                      <div className="row g-3">
-                        <div className="col-md-4">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Група в менюто *' : 'Menu Group *'}
-                          </label>
-                          <select
-                            className="form-select rounded-3"
-                            value={navGroup}
-                            onChange={(e) => setNavGroup(e.target.value as any)}
+              {/* Categories Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredCategories.map((c) => {
+                  const title = isBg ? (c.nameBg || c.name) : (c.nameEn || c.name);
+                  const desc = isBg ? (c.descriptionBg || c.description) : (c.descriptionEn || c.description);
+
+                  return (
+                    <div
+                      key={c.id}
+                      className="group bg-white rounded-3xl shadow-xs border border-slate-200/80 overflow-hidden flex flex-col hover:shadow-md hover:border-slate-300 transition-all"
+                    >
+                      <div className="relative h-36 w-full overflow-hidden bg-slate-100">
+                        <img
+                          src={c.image}
+                          alt={title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent" />
+                        
+                        {/* Overlay Action Buttons */}
+                        <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            className="p-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-700 hover:text-cyan-600 shadow-sm backdrop-blur-xs transition-all"
+                            title={isBg ? 'Редактирай' : 'Edit'}
+                            onClick={() => setEditingCategory({ ...c })}
                           >
-                            <option value="planning">{isBg ? 'Планиране (Planning)' : 'Planning'}</option>
-                            <option value="business">{isBg ? 'За бизнеса (Business)' : 'Business'}</option>
-                            <option value="explore">{isBg ? 'Открий (Explore)' : 'Explore'}</option>
-                          </select>
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            className="p-1.5 rounded-xl bg-white/90 hover:bg-white text-slate-700 hover:text-rose-600 shadow-sm backdrop-blur-xs transition-all"
+                            title={isBg ? 'Изтрий' : 'Delete'}
+                            onClick={() => handleDeleteCategory(c)}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
                         </div>
 
-                        <div className="col-md-4">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Заглавие (Български) *' : 'Label (Bulgarian) *'}
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control rounded-3"
-                            value={navLabelBg}
-                            onChange={(e) => setNavLabelBg(e.target.value)}
-                            placeholder={isBg ? 'напр. Инструменти и Бюджети' : 'e.g. Planning Tools'}
-                            required
-                          />
-                        </div>
-
-                        <div className="col-md-4">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Заглавие (English)' : 'Label (English)'}
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control rounded-3"
-                            value={navLabelEn}
-                            onChange={(e) => setNavLabelEn(e.target.value)}
-                            placeholder="e.g. Tools & Budgets"
-                          />
-                        </div>
-
-                        <div className="col-md-6">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Подтекст (Български)' : 'Subtext (Bulgarian)'}
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control rounded-3"
-                            value={navSubtextBg}
-                            onChange={(e) => setNavSubtextBg(e.target.value)}
-                            placeholder={isBg ? 'Калкулатор за бюджет и график' : 'Budget tracker & timeline guide'}
-                          />
-                        </div>
-
-                        <div className="col-md-6">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Подтекст (English)' : 'Subtext (English)'}
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control rounded-3"
-                            value={navSubtextEn}
-                            onChange={(e) => setNavSubtextEn(e.target.value)}
-                            placeholder="Interactive planning checklists & budget tracker"
-                          />
-                        </div>
-
-                        <div className="col-md-4">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Път на линка (Path) *' : 'Route Path *'}
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control rounded-3 font-monospace small"
-                            value={navPath}
-                            onChange={(e) => setNavPath(e.target.value)}
-                            placeholder="/tools"
-                            required
-                          />
-                        </div>
-
-                        <div className="col-md-3">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Икона (Bootstrap Icon)' : 'Bootstrap Icon'}
-                          </label>
-                          <div className="input-group">
-                            <span className="input-group-text bg-light">
-                              <i className={`bi ${navIcon}`}></i>
-                            </span>
-                            <input
-                              type="text"
-                              className="form-control rounded-end-3 font-monospace small"
-                              value={navIcon}
-                              onChange={(e) => setNavIcon(e.target.value)}
-                              placeholder="bi-calculator-fill"
-                            />
-                          </div>
-                        </div>
-
-                        <div className="col-md-2">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Бадж (Badge)' : 'Badge (Optional)'}
-                          </label>
-                          <input
-                            type="text"
-                            className="form-control rounded-3 font-monospace small"
-                            value={navBadge}
-                            onChange={(e) => setNavBadge(e.target.value)}
-                            placeholder="Ново / PRO"
-                          />
-                        </div>
-
-                        <div className="col-md-1">
-                          <label className="form-label small fw-bold text-dark">
-                            {isBg ? 'Ред' : 'Order'}
-                          </label>
-                          <input
-                            type="number"
-                            min="1"
-                            className="form-control rounded-3"
-                            value={navOrder}
-                            onChange={(e) => setNavOrder(parseInt(e.target.value, 10) || 1)}
-                          />
-                        </div>
-
-                        <div className="col-md-2 d-flex align-items-end pb-2">
-                          <div className="form-check form-switch">
-                            <input
-                              className="form-check-input"
-                              type="checkbox"
-                              id="navActiveSwitch"
-                              checked={navIsActive}
-                              onChange={(e) => setNavIsActive(e.target.checked)}
-                            />
-                            <label className="form-check-label small fw-semibold" htmlFor="navActiveSwitch">
-                              {isBg ? 'Активен' : 'Active'}
-                            </label>
-                          </div>
+                        {/* Category Badge */}
+                        <div className="absolute bottom-2.5 left-3">
+                          <span className="px-2.5 py-0.5 rounded-full text-2xs font-mono font-medium bg-white/90 text-slate-800 backdrop-blur-xs shadow-2xs">
+                            /{c.slug}
+                          </span>
                         </div>
                       </div>
 
-                      <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-                        <button
-                          type="button"
-                          className="btn btn-light rounded-pill px-4"
-                          onClick={() => setIsAddingNav(false)}
-                        >
-                          {isBg ? 'Отказ' : 'Cancel'}
-                        </button>
-                        <button type="submit" className="btn btn-success rounded-pill px-4 fw-bold shadow-sm">
-                          <i className="bi bi-check2-circle me-1"></i>
-                          {isBg ? 'Добави в менюто' : 'Add to Navigation'}
-                        </button>
+                      <div className="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                          <h3 className="font-bold text-slate-900 text-base mb-1 truncate">{title}</h3>
+                          {c.nameEn && c.nameBg && (
+                            <p className="text-2xs font-mono text-slate-400 mb-2">EN: {c.nameEn}</p>
+                          )}
+                          <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-4">
+                            {desc}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-xs text-slate-500">
+                          <span className="font-medium text-slate-600">
+                            {c.itemCount || 10}+ {isBg ? 'изпълнители' : 'vendors'}
+                          </span>
+                          <button
+                            type="button"
+                            className="text-xs font-semibold text-cyan-600 hover:text-cyan-700 transition-colors"
+                            onClick={() => setEditingCategory({ ...c })}
+                          >
+                            {isBg ? 'Редакция' : 'Edit'}
+                          </button>
+                        </div>
                       </div>
-                    </form>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+
+          {/* TAB 2: NAVIGATION MENU CMS */}
+          {activeTab === 'navigation' && (
+            <>
+              {/* Notice Banner */}
+              <div className="rounded-2xl bg-cyan-50/60 border border-cyan-200/80 p-4 mb-6 flex items-start gap-3">
+                <Info className="w-5 h-5 text-cyan-600 shrink-0 mt-0.5" />
+                <div className="text-xs text-slate-700 leading-relaxed">
+                  <span className="font-semibold text-cyan-950">
+                    {isBg ? 'Динамично меню в реално време:' : 'Real-time dynamic menu:'}
+                  </span>{' '}
+                  {isBg
+                    ? 'Всички промени тук се отразяват директно в падащите менюта на навигатора (Планиране, За бизнеса, Открий). Можете да добавяте нови страници, баджове (напр. "Ново", "PRO") и да управлявате видимостта.'
+                    : 'Changes made here directly control navbar dropdown groups (Planning, Business, Explore). You can add new links, badges, reorder items, and toggle visibility.'}
+                </div>
+              </div>
+
+              {/* Add Nav Item Card */}
+              {isAddingNav && (
+                <div className="bg-white rounded-3xl p-6 shadow-md border-2 border-teal-500/30 mb-8 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+                    <div className="flex items-center gap-2">
+                      <div className="w-8 h-8 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center">
+                        <Plus className="w-4 h-4" />
+                      </div>
+                      <h3 className="font-bold text-slate-900 text-base">
+                        {isBg ? 'Добавяне на нов елемент в навигацията' : 'Add New Navigation Menu Item'}
+                      </h3>
+                    </div>
+                    <button
+                      type="button"
+                      className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                      onClick={() => setIsAddingNav(false)}
+                    >
+                      <X className="w-5 h-5" />
+                    </button>
                   </div>
-                )}
 
-                {/* Nav Menu Items List grouped */}
+                  <form onSubmit={handleSaveAddNav}>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Група в менюто *' : 'Menu Group *'}
+                        </label>
+                        <select
+                          className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={navGroup}
+                          onChange={(e) => setNavGroup(e.target.value as any)}
+                        >
+                          <option value="planning">{isBg ? 'Планиране (Planning)' : 'Planning'}</option>
+                          <option value="business">{isBg ? 'За бизнеса (Business)' : 'Business'}</option>
+                          <option value="explore">{isBg ? 'Открий (Explore)' : 'Explore'}</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Заглавие (Български) *' : 'Label (Bulgarian) *'}
+                        </label>
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={navLabelBg}
+                          onChange={(e) => setNavLabelBg(e.target.value)}
+                          placeholder={isBg ? 'напр. Инструменти и Бюджети' : 'e.g. Planning Tools'}
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Заглавие (English)' : 'Label (English)'}
+                        </label>
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={navLabelEn}
+                          onChange={(e) => setNavLabelEn(e.target.value)}
+                          placeholder="e.g. Tools & Budgets"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Подтекст (Български)' : 'Subtext (Bulgarian)'}
+                        </label>
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={navSubtextBg}
+                          onChange={(e) => setNavSubtextBg(e.target.value)}
+                          placeholder={isBg ? 'Калкулатор за бюджет и график' : 'Budget tracker & timeline guide'}
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Подтекст (English)' : 'Subtext (English)'}
+                        </label>
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={navSubtextEn}
+                          onChange={(e) => setNavSubtextEn(e.target.value)}
+                          placeholder="Interactive planning checklists"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Път на линка (Path) *' : 'Route Path *'}
+                        </label>
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={navPath}
+                          onChange={(e) => setNavPath(e.target.value)}
+                          placeholder="/tools"
+                          required
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Бадж (Badge)' : 'Badge (Optional)'}
+                        </label>
+                        <input
+                          type="text"
+                          className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={navBadge}
+                          onChange={(e) => setNavBadge(e.target.value)}
+                          placeholder="Ново / PRO"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-semibold text-slate-700 mb-1">
+                          {isBg ? 'Позиция / Ред' : 'Sort Order'}
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                          value={navOrder}
+                          onChange={(e) => setNavOrder(parseInt(e.target.value, 10) || 1)}
+                        />
+                      </div>
+
+                      <div className="flex items-center pt-6">
+                        <label className="relative inline-flex items-center cursor-pointer gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={navIsActive}
+                            onChange={(e) => setNavIsActive(e.target.checked)}
+                            className="sr-only peer"
+                          />
+                          <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-teal-500"></div>
+                          <span className="text-xs font-semibold text-slate-700">
+                            {isBg ? 'Активен статус' : 'Active'}
+                          </span>
+                        </label>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-end gap-2.5 mt-5 pt-4 border-t border-slate-100">
+                      <button
+                        type="button"
+                        className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors"
+                        onClick={() => setIsAddingNav(false)}
+                      >
+                        {isBg ? 'Отказ' : 'Cancel'}
+                      </button>
+                      <button
+                        type="submit"
+                        className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-teal-600 to-emerald-500 hover:from-teal-500 hover:to-emerald-400 rounded-xl shadow-xs transition-all active:scale-95"
+                      >
+                        <Check className="w-4 h-4" />
+                        <span>{isBg ? 'Добави в менюто' : 'Add to Navigation'}</span>
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              )}
+
+              {/* Grouped Nav Lists */}
+              <div className="space-y-6">
                 {(['planning', 'business', 'explore'] as const).map((groupKey) => {
                   const groupItems = navMenu.filter((i) => i.group === groupKey);
                   const groupTitle =
@@ -823,118 +838,119 @@ export const AdminCategoriesPage: React.FC = () => {
                       ? isBg ? 'Падащо меню: За бизнеса' : 'Dropdown: Business'
                       : isBg ? 'Падащо меню: Открий' : 'Dropdown: Explore';
 
+                  const badgeColor =
+                    groupKey === 'planning'
+                      ? 'bg-cyan-50 text-cyan-700 border-cyan-200/70'
+                      : groupKey === 'business'
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200/70'
+                      : 'bg-indigo-50 text-indigo-700 border-indigo-200/70';
+
                   return (
-                    <div className="bg-white rounded-4 border border-light p-3 shadow-sm mb-3" key={groupKey}>
-                      <div className="d-flex justify-content-between align-items-center mb-3 px-2">
-                        <h6 className="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                          <span
-                            className={`badge rounded-pill ${
-                              groupKey === 'planning'
-                                ? 'bg-primary'
-                                : groupKey === 'business'
-                                ? 'bg-success'
-                                : 'bg-info'
-                            }`}
-                          >
-                            {groupKey.toUpperCase()}
+                    <div
+                      key={groupKey}
+                      className="bg-white rounded-3xl p-5 shadow-xs border border-slate-200/80 overflow-hidden"
+                    >
+                      <div className="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                        <div className="flex items-center gap-2.5">
+                          <span className={`px-2.5 py-0.5 rounded-full text-2xs font-bold uppercase tracking-wider border ${badgeColor}`}>
+                            {groupKey}
                           </span>
-                          <span>{groupTitle}</span>
-                        </h6>
-                        <span className="text-muted small" style={{ fontSize: '0.75rem' }}>
+                          <h3 className="font-bold text-slate-900 text-sm">{groupTitle}</h3>
+                        </div>
+                        <span className="text-xs text-slate-400">
                           {groupItems.length} {isBg ? 'елемента' : 'items'}
                         </span>
                       </div>
 
-                      <div className="table-responsive">
-                        <table className="table table-hover align-middle mb-0">
-                          <thead className="table-light small text-muted">
-                            <tr>
-                              <th style={{ width: 40 }}>#</th>
-                              <th>{isBg ? 'Елемент & Икона' : 'Item & Icon'}</th>
-                              <th>{isBg ? 'Подтекст' : 'Subtext'}</th>
-                              <th>{isBg ? 'Път (Route)' : 'Route'}</th>
-                              <th>{isBg ? 'Бадж' : 'Badge'}</th>
-                              <th className="text-center">{isBg ? 'Статус' : 'Status'}</th>
-                              <th className="text-end">{isBg ? 'Действия' : 'Actions'}</th>
+                      <div className="overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-xs">
+                          <thead>
+                            <tr className="text-slate-400 uppercase font-semibold text-2xs border-b border-slate-100 pb-2">
+                              <th className="py-2 px-3 w-10">#</th>
+                              <th className="py-2 px-3">{isBg ? 'Елемент' : 'Item'}</th>
+                              <th className="py-2 px-3">{isBg ? 'Подтекст' : 'Subtext'}</th>
+                              <th className="py-2 px-3">{isBg ? 'Маршрут' : 'Route'}</th>
+                              <th className="py-2 px-3">{isBg ? 'Бадж' : 'Badge'}</th>
+                              <th className="py-2 px-3 text-center">{isBg ? 'Статус' : 'Status'}</th>
+                              <th className="py-2 px-3 text-right">{isBg ? 'Действия' : 'Actions'}</th>
                             </tr>
                           </thead>
-                          <tbody>
+                          <tbody className="divide-y divide-slate-50">
                             {groupItems.map((item) => (
-                              <tr key={item.id} className={!item.isActive ? 'opacity-50' : ''}>
-                                <td className="fw-bold text-muted small">{item.order}</td>
-                                <td>
-                                  <div className="d-flex align-items-center gap-2">
-                                    <div
-                                      className="p-2 rounded-3 bg-light d-flex align-items-center justify-content-center text-primary"
-                                      style={{ width: 34, height: 34 }}
-                                    >
-                                      <i className={`bi ${item.icon} fs-6`}></i>
-                                    </div>
-                                    <div>
-                                      <div className="fw-bold text-dark small">{item.labelBg}</div>
-                                      {item.labelEn && item.labelEn !== item.labelBg && (
-                                        <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                                          EN: {item.labelEn}
-                                        </div>
-                                      )}
-                                    </div>
+                              <tr
+                                key={item.id}
+                                className={`hover:bg-slate-50/70 transition-colors ${
+                                  !item.isActive ? 'opacity-50' : ''
+                                }`}
+                              >
+                                <td className="py-3 px-3 font-mono text-slate-400 font-medium">
+                                  {item.order}
+                                </td>
+                                <td className="py-3 px-3">
+                                  <div>
+                                    <span className="font-semibold text-slate-900 block">{item.labelBg}</span>
+                                    {item.labelEn && item.labelEn !== item.labelBg && (
+                                      <span className="text-2xs text-slate-400 font-mono">EN: {item.labelEn}</span>
+                                    )}
                                   </div>
                                 </td>
-                                <td className="text-muted small" style={{ maxWidth: 220 }}>
-                                  <div className="text-truncate" style={{ fontSize: '0.75rem' }}>
-                                    {isBg ? item.subtextBg : item.subtextEn || item.subtextBg}
-                                  </div>
+                                <td className="py-3 px-3 max-w-[200px] truncate text-slate-500">
+                                  {isBg ? item.subtextBg : item.subtextEn || item.subtextBg}
                                 </td>
-                                <td>
-                                  <span className="badge bg-light text-dark font-monospace border">
+                                <td className="py-3 px-3">
+                                  <span className="px-2 py-0.5 font-mono text-2xs bg-slate-100 text-slate-700 rounded-md border border-slate-200">
                                     {item.path}
                                   </span>
                                 </td>
-                                <td>
+                                <td className="py-3 px-3 whitespace-nowrap">
                                   {item.badge ? (
-                                    <span className="badge bg-danger rounded-pill px-2" style={{ fontSize: '0.65rem' }}>
+                                    <span className="px-2 py-0.5 rounded-full text-2xs font-bold bg-rose-50 text-rose-700 border border-rose-200/70">
                                       {item.badge}
                                     </span>
                                   ) : (
-                                    <span className="text-muted small">—</span>
+                                    <span className="text-slate-300">—</span>
                                   )}
                                 </td>
-                                <td className="text-center">
+                                <td className="py-3 px-3 text-center">
                                   <button
                                     type="button"
-                                    className={`btn btn-sm rounded-pill px-2.5 py-0.5 fw-semibold ${
-                                      item.isActive
-                                        ? 'btn-success bg-opacity-10 text-success border-success'
-                                        : 'btn-secondary bg-opacity-10 text-muted border-secondary'
-                                    }`}
-                                    style={{ fontSize: '0.72rem' }}
                                     onClick={() => handleToggleNavActive(item)}
-                                    title={isBg ? 'Превключи активност' : 'Toggle active'}
+                                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-2xs font-semibold transition-all ${
+                                      item.isActive
+                                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                                        : 'bg-slate-100 text-slate-500 border border-slate-200 hover:bg-slate-200'
+                                    }`}
                                   >
-                                    {item.isActive
-                                      ? isBg ? 'Активен' : 'Active'
-                                      : isBg ? 'Скрит' : 'Hidden'}
+                                    {item.isActive ? (
+                                      <>
+                                        <Eye className="w-3 h-3" />
+                                        <span>{isBg ? 'Активен' : 'Active'}</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <EyeOff className="w-3 h-3" />
+                                        <span>{isBg ? 'Скрит' : 'Hidden'}</span>
+                                      </>
+                                    )}
                                   </button>
                                 </td>
-                                <td className="text-end">
-                                  <div className="d-flex justify-content-end gap-1">
+                                <td className="py-3 px-3 text-right">
+                                  <div className="flex items-center justify-end gap-1.5">
                                     <button
                                       type="button"
-                                      className="btn btn-sm btn-outline-primary rounded-circle"
-                                      style={{ width: 30, height: 30, padding: 0 }}
+                                      className="p-1 rounded-lg border border-slate-200 hover:border-cyan-500 text-slate-500 hover:text-cyan-600 hover:bg-cyan-50/50 transition-all"
                                       onClick={() => setEditingNav({ ...item })}
                                       title={isBg ? 'Редактирай' : 'Edit'}
                                     >
-                                      <i className="bi bi-pencil-fill small"></i>
+                                      <Pencil className="w-3.5 h-3.5" />
                                     </button>
                                     <button
                                       type="button"
-                                      className="btn btn-sm btn-outline-danger rounded-circle"
-                                      style={{ width: 30, height: 30, padding: 0 }}
+                                      className="p-1 rounded-lg border border-slate-200 hover:border-rose-500 text-slate-500 hover:text-rose-600 hover:bg-rose-50/50 transition-all"
                                       onClick={() => handleDeleteNav(item)}
                                       title={isBg ? 'Изтрий' : 'Delete'}
                                     >
-                                      <i className="bi bi-trash-fill small"></i>
+                                      <Trash2 className="w-3.5 h-3.5" />
                                     </button>
                                   </div>
                                 </td>
@@ -946,197 +962,188 @@ export const AdminCategoriesPage: React.FC = () => {
                     </div>
                   );
                 })}
-              </>
-            )}
-          </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
 
       {/* Edit Category Modal */}
       {editingCategory && (
         <div
-          className="modal fade show d-block"
-          tabIndex={-1}
-          style={{ backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(6px)', zIndex: 1080 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
           onClick={() => setEditingCategory(null)}
         >
-          <div className="modal-dialog modal-dialog-centered modal-lg" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-content rounded-4 border-0 shadow-xl overflow-hidden">
-              <div className="modal-header border-bottom bg-light px-4 py-3">
-                <h5 className="modal-title fw-bold text-dark d-flex align-items-center gap-2">
-                  <i className="bi bi-pencil-square text-primary"></i>
+          <div
+            className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-cyan-100 text-cyan-700 flex items-center justify-center">
+                  <Pencil className="w-4 h-4" />
+                </div>
+                <h3 className="font-bold text-slate-900 text-base">
                   {isBg ? 'Редактиране на категория' : 'Edit Category CMS'}
-                </h5>
-                <button type="button" className="btn-close" onClick={() => setEditingCategory(null)}></button>
+                </h3>
               </div>
+              <button
+                type="button"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                onClick={() => setEditingCategory(null)}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-              <form onSubmit={handleSaveCategoryEdit}>
-                <div className="modal-body p-4">
-                  <div className="row g-3">
-                    <div className="col-md-6">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'Заглавие (Български) *' : 'Title (Bulgarian) *'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3"
-                        value={editingCategory.nameBg || editingCategory.name}
-                        onChange={(e) =>
-                          setEditingCategory({
-                            ...editingCategory,
-                            nameBg: e.target.value,
-                            name: e.target.value,
-                          })
-                        }
-                        required
+            <form onSubmit={handleSaveCategoryEdit}>
+              <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Заглавие (Български) *' : 'Title (Bulgarian) *'}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={editingCategory.nameBg || editingCategory.name}
+                      onChange={(e) =>
+                        setEditingCategory({
+                          ...editingCategory,
+                          nameBg: e.target.value,
+                          name: e.target.value,
+                        })
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Заглавие (English)' : 'Title (English)'}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={editingCategory.nameEn || ''}
+                      onChange={(e) =>
+                        setEditingCategory({
+                          ...editingCategory,
+                          nameEn: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'URL слуг (slug) *' : 'URL Slug *'}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={editingCategory.slug}
+                      onChange={(e) =>
+                        setEditingCategory({ ...editingCategory, slug: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Брой изпълнители' : 'Listed Providers'}
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={editingCategory.itemCount || 10}
+                      onChange={(e) =>
+                        setEditingCategory({
+                          ...editingCategory,
+                          itemCount: parseInt(e.target.value, 10) || 0,
+                        })
+                      }
+                    />
+                  </div>
+
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'URL на снимка за корица *' : 'Cover Photo URL *'}
+                    </label>
+                    <input
+                      type="url"
+                      className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={editingCategory.image}
+                      onChange={(e) =>
+                        setEditingCategory({ ...editingCategory, image: e.target.value })
+                      }
+                      required
+                    />
+                    {editingCategory.image && (
+                      <img
+                        src={editingCategory.image}
+                        alt="Preview"
+                        className="mt-2.5 h-28 w-full object-cover rounded-xl border border-slate-200"
                       />
-                    </div>
+                    )}
+                  </div>
 
-                    <div className="col-md-6">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'Заглавие (English)' : 'Title (English)'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3"
-                        value={editingCategory.nameEn || ''}
-                        onChange={(e) =>
-                          setEditingCategory({
-                            ...editingCategory,
-                            nameEn: e.target.value,
-                          })
-                        }
-                      />
-                    </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Описание (Български)' : 'Description (Bulgarian)'}
+                    </label>
+                    <textarea
+                      rows={3}
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={editingCategory.descriptionBg || editingCategory.description}
+                      onChange={(e) =>
+                        setEditingCategory({
+                          ...editingCategory,
+                          descriptionBg: e.target.value,
+                          description: e.target.value,
+                        })
+                      }
+                    />
+                  </div>
 
-                    <div className="col-md-4">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'URL слуг (slug) *' : 'URL Slug *'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3 font-monospace small"
-                        value={editingCategory.slug}
-                        onChange={(e) =>
-                          setEditingCategory({ ...editingCategory, slug: e.target.value })
-                        }
-                        required
-                      />
-                    </div>
-
-                    <div className="col-md-4">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'Bootstrap икона' : 'Bootstrap Icon'}
-                      </label>
-                      <div className="input-group">
-                        <span className="input-group-text bg-light">
-                          <i className={`bi ${editingCategory.icon}`}></i>
-                        </span>
-                        <input
-                          type="text"
-                          className="form-control rounded-end-3 font-monospace small"
-                          value={editingCategory.icon}
-                          onChange={(e) =>
-                            setEditingCategory({ ...editingCategory, icon: e.target.value })
-                          }
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="col-md-4">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'Брой изпълнители' : 'Listed Providers'}
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        className="form-control rounded-3"
-                        value={editingCategory.itemCount || 10}
-                        onChange={(e) =>
-                          setEditingCategory({
-                            ...editingCategory,
-                            itemCount: parseInt(e.target.value, 10) || 0,
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="col-12">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'URL на снимка за корица *' : 'Cover Photo URL *'}
-                      </label>
-                      <input
-                        type="url"
-                        className="form-control rounded-3 font-monospace small"
-                        value={editingCategory.image}
-                        onChange={(e) =>
-                          setEditingCategory({ ...editingCategory, image: e.target.value })
-                        }
-                        required
-                      />
-                      {editingCategory.image && (
-                        <img
-                          src={editingCategory.image}
-                          alt="Preview"
-                          className="mt-2 rounded-3 object-fit-cover w-100"
-                          style={{ height: '110px' }}
-                        />
-                      )}
-                    </div>
-
-                    <div className="col-md-6">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'Описание (Български)' : 'Description (Bulgarian)'}
-                      </label>
-                      <textarea
-                        className="form-control rounded-3"
-                        rows={3}
-                        value={editingCategory.descriptionBg || editingCategory.description}
-                        onChange={(e) =>
-                          setEditingCategory({
-                            ...editingCategory,
-                            descriptionBg: e.target.value,
-                            description: e.target.value,
-                          })
-                        }
-                      ></textarea>
-                    </div>
-
-                    <div className="col-md-6">
-                      <label className="form-label small fw-semibold text-dark">
-                        {isBg ? 'Описание (English)' : 'Description (English)'}
-                      </label>
-                      <textarea
-                        className="form-control rounded-3"
-                        rows={3}
-                        value={editingCategory.descriptionEn || ''}
-                        onChange={(e) =>
-                          setEditingCategory({
-                            ...editingCategory,
-                            descriptionEn: e.target.value,
-                          })
-                        }
-                      ></textarea>
-                    </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Описание (English)' : 'Description (English)'}
+                    </label>
+                    <textarea
+                      rows={3}
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={editingCategory.descriptionEn || ''}
+                      onChange={(e) =>
+                        setEditingCategory({
+                          ...editingCategory,
+                          descriptionEn: e.target.value,
+                        })
+                      }
+                    />
                   </div>
                 </div>
+              </div>
 
-                <div className="modal-footer border-top bg-light px-4 py-3">
-                  <button
-                    type="button"
-                    className="btn btn-secondary rounded-pill px-4"
-                    onClick={() => setEditingCategory(null)}
-                  >
-                    {isBg ? 'Отказ' : 'Cancel'}
-                  </button>
-                  <button type="submit" className="btn btn-primary rounded-pill px-4 fw-semibold shadow-xs">
-                    <i className="bi bi-check2 me-1"></i>
-                    {isBg ? 'Запази промените' : 'Save Changes'}
-                  </button>
-                </div>
-              </form>
-            </div>
+              <div className="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-slate-100 bg-slate-50/50">
+                <button
+                  type="button"
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors"
+                  onClick={() => setEditingCategory(null)}
+                >
+                  {isBg ? 'Отказ' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 rounded-xl shadow-xs transition-all active:scale-95"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>{isBg ? 'Запази промените' : 'Save Changes'}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
@@ -1144,199 +1151,191 @@ export const AdminCategoriesPage: React.FC = () => {
       {/* Edit Nav Item Modal */}
       {editingNav && (
         <div
-          className="modal fade show d-block"
-          tabIndex={-1}
-          style={{ backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(6px)', zIndex: 1080 }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4"
           onClick={() => setEditingNav(null)}
         >
-          <div className="modal-dialog modal-dialog-centered modal-lg" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-content rounded-4 border-0 shadow-xl overflow-hidden">
-              <div className="modal-header border-bottom bg-light px-4 py-3">
-                <h5 className="modal-title fw-bold text-dark d-flex align-items-center gap-2">
-                  <i className="bi bi-pencil-square text-success"></i>
+          <div
+            className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden animate-in fade-in zoom-in-95 duration-150"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-teal-100 text-teal-700 flex items-center justify-center">
+                  <Pencil className="w-4 h-4" />
+                </div>
+                <h3 className="font-bold text-slate-900 text-base">
                   {isBg ? 'Редактиране на навигационен бутон' : 'Edit Navigation Menu Item'}
-                </h5>
-                <button type="button" className="btn-close" onClick={() => setEditingNav(null)}></button>
+                </h3>
               </div>
+              <button
+                type="button"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+                onClick={() => setEditingNav(null)}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
-              <form onSubmit={handleSaveNavEdit}>
-                <div className="modal-body p-4">
-                  <div className="row g-3">
-                    <div className="col-md-4">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Група в менюто *' : 'Menu Group *'}
-                      </label>
-                      <select
-                        className="form-select rounded-3"
-                        value={editingNav.group}
-                        onChange={(e) =>
-                          setEditingNav({ ...editingNav, group: e.target.value as any })
-                        }
-                      >
-                        <option value="planning">{isBg ? 'Планиране (Planning)' : 'Planning'}</option>
-                        <option value="business">{isBg ? 'За бизнеса (Business)' : 'Business'}</option>
-                        <option value="explore">{isBg ? 'Открий (Explore)' : 'Explore'}</option>
-                      </select>
-                    </div>
+            <form onSubmit={handleSaveNavEdit}>
+              <div className="p-6 space-y-4 max-h-[75vh] overflow-y-auto">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Група в менюто *' : 'Menu Group *'}
+                    </label>
+                    <select
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
+                      value={editingNav.group}
+                      onChange={(e) =>
+                        setEditingNav({ ...editingNav, group: e.target.value as any })
+                      }
+                    >
+                      <option value="planning">{isBg ? 'Планиране (Planning)' : 'Planning'}</option>
+                      <option value="business">{isBg ? 'За бизнеса (Business)' : 'Business'}</option>
+                      <option value="explore">{isBg ? 'Открий (Explore)' : 'Explore'}</option>
+                    </select>
+                  </div>
 
-                    <div className="col-md-4">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Заглавие (Български) *' : 'Label (Bulgarian) *'}
-                      </label>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Заглавие (Български) *' : 'Label (Bulgarian) *'}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
+                      value={editingNav.labelBg}
+                      onChange={(e) =>
+                        setEditingNav({ ...editingNav, labelBg: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Заглавие (English)' : 'Label (English)'}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
+                      value={editingNav.labelEn || ''}
+                      onChange={(e) =>
+                        setEditingNav({ ...editingNav, labelEn: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Подтекст (Български)' : 'Subtext (Bulgarian)'}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
+                      value={editingNav.subtextBg || ''}
+                      onChange={(e) =>
+                        setEditingNav({ ...editingNav, subtextBg: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Подтекст (English)' : 'Subtext (English)'}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
+                      value={editingNav.subtextEn || ''}
+                      onChange={(e) =>
+                        setEditingNav({ ...editingNav, subtextEn: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Път на линка (Path) *' : 'Route Path *'}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
+                      value={editingNav.path}
+                      onChange={(e) =>
+                        setEditingNav({ ...editingNav, path: e.target.value })
+                      }
+                      required
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Бадж (Badge)' : 'Badge'}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
+                      value={editingNav.badge || ''}
+                      onChange={(e) =>
+                        setEditingNav({ ...editingNav, badge: e.target.value })
+                      }
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      {isBg ? 'Позиция / Ред' : 'Sort Order'}
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 transition-all"
+                      value={editingNav.order}
+                      onChange={(e) =>
+                        setEditingNav({
+                          ...editingNav,
+                          order: parseInt(e.target.value, 10) || 1,
+                        })
+                      }
+                    />
+                  </div>
+
+                  <div className="flex items-center pt-6">
+                    <label className="relative inline-flex items-center cursor-pointer gap-2.5">
                       <input
-                        type="text"
-                        className="form-control rounded-3"
-                        value={editingNav.labelBg}
+                        type="checkbox"
+                        checked={editingNav.isActive}
                         onChange={(e) =>
-                          setEditingNav({ ...editingNav, labelBg: e.target.value })
+                          setEditingNav({ ...editingNav, isActive: e.target.checked })
                         }
-                        required
+                        className="sr-only peer"
                       />
-                    </div>
-
-                    <div className="col-md-4">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Заглавие (English)' : 'Label (English)'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3"
-                        value={editingNav.labelEn || ''}
-                        onChange={(e) =>
-                          setEditingNav({ ...editingNav, labelEn: e.target.value })
-                        }
-                      />
-                    </div>
-
-                    <div className="col-md-6">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Подтекст (Български)' : 'Subtext (Bulgarian)'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3"
-                        value={editingNav.subtextBg || ''}
-                        onChange={(e) =>
-                          setEditingNav({ ...editingNav, subtextBg: e.target.value })
-                        }
-                      />
-                    </div>
-
-                    <div className="col-md-6">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Подтекст (English)' : 'Subtext (English)'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3"
-                        value={editingNav.subtextEn || ''}
-                        onChange={(e) =>
-                          setEditingNav({ ...editingNav, subtextEn: e.target.value })
-                        }
-                      />
-                    </div>
-
-                    <div className="col-md-4">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Път на линка (Path) *' : 'Route Path *'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3 font-monospace small"
-                        value={editingNav.path}
-                        onChange={(e) =>
-                          setEditingNav({ ...editingNav, path: e.target.value })
-                        }
-                        required
-                      />
-                    </div>
-
-                    <div className="col-md-3">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Bootstrap икона' : 'Bootstrap Icon'}
-                      </label>
-                      <div className="input-group">
-                        <span className="input-group-text bg-light">
-                          <i className={`bi ${editingNav.icon}`}></i>
-                        </span>
-                        <input
-                          type="text"
-                          className="form-control rounded-end-3 font-monospace small"
-                          value={editingNav.icon}
-                          onChange={(e) =>
-                            setEditingNav({ ...editingNav, icon: e.target.value })
-                          }
-                          required
-                        />
-                      </div>
-                    </div>
-
-                    <div className="col-md-2">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Бадж (Badge)' : 'Badge'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control rounded-3 font-monospace small"
-                        value={editingNav.badge || ''}
-                        onChange={(e) =>
-                          setEditingNav({ ...editingNav, badge: e.target.value })
-                        }
-                      />
-                    </div>
-
-                    <div className="col-md-1">
-                      <label className="form-label small fw-bold text-dark">
-                        {isBg ? 'Ред' : 'Order'}
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        className="form-control rounded-3"
-                        value={editingNav.order}
-                        onChange={(e) =>
-                          setEditingNav({
-                            ...editingNav,
-                            order: parseInt(e.target.value, 10) || 1,
-                          })
-                        }
-                      />
-                    </div>
-
-                    <div className="col-md-2 d-flex align-items-end pb-2">
-                      <div className="form-check form-switch">
-                        <input
-                          className="form-check-input"
-                          type="checkbox"
-                          id="editNavActiveSwitch"
-                          checked={editingNav.isActive}
-                          onChange={(e) =>
-                            setEditingNav({ ...editingNav, isActive: e.target.checked })
-                          }
-                        />
-                        <label className="form-check-label small fw-semibold" htmlFor="editNavActiveSwitch">
-                          {isBg ? 'Активен' : 'Active'}
-                        </label>
-                      </div>
-                    </div>
+                      <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-teal-500"></div>
+                      <span className="text-xs font-semibold text-slate-700">
+                        {isBg ? 'Активен статус' : 'Active'}
+                      </span>
+                    </label>
                   </div>
                 </div>
+              </div>
 
-                <div className="modal-footer border-top bg-light px-4 py-3">
-                  <button
-                    type="button"
-                    className="btn btn-secondary rounded-pill px-4"
-                    onClick={() => setEditingNav(null)}
-                  >
-                    {isBg ? 'Отказ' : 'Cancel'}
-                  </button>
-                  <button type="submit" className="btn btn-success rounded-pill px-4 fw-semibold shadow-xs">
-                    <i className="bi bi-check2 me-1"></i>
-                    {isBg ? 'Запази промените' : 'Save Changes'}
-                  </button>
-                </div>
-              </form>
-            </div>
+              <div className="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-slate-100 bg-slate-50/50">
+                <button
+                  type="button"
+                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors"
+                  onClick={() => setEditingNav(null)}
+                >
+                  {isBg ? 'Отказ' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-semibold text-white bg-gradient-to-r from-teal-600 to-emerald-500 hover:from-teal-500 hover:to-emerald-400 rounded-xl shadow-xs transition-all active:scale-95"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>{isBg ? 'Запази промените' : 'Save Changes'}</span>
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

@@ -1,5 +1,22 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import {
+  Calendar,
+  MapPin,
+  Users,
+  CheckCircle2,
+  ArrowRight,
+  Plus,
+  Pencil,
+  Trash2,
+  PieChart,
+  Clock,
+  ArrowLeft,
+  AlertTriangle,
+  X,
+  ListTodo,
+  Sparkles,
+} from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { CustomerEvent } from '../../types';
 import { EventWizardModal } from '../../components/events/EventWizardModal';
@@ -39,7 +56,7 @@ export const MyEventsPage: React.FC = () => {
     setEditCity(evt.city);
     setEditBudget(evt.budget);
     setEditGuestCount(evt.guestCount);
-    setEditEventType(evt.eventType as any || 'Wedding');
+    setEditEventType((evt.eventType as any) || 'Wedding');
   };
 
   const handleSaveEdit = (e: React.FormEvent) => {
@@ -58,9 +75,7 @@ export const MyEventsPage: React.FC = () => {
 
     storage.saveEvent(updated);
     showToast(
-      isBg
-        ? `Събитието "${updated.title}" беше обновено успешно!`
-        : `Event "${updated.title}" updated successfully!`,
+      isBg ? 'Промените по събитието са запазени.' : 'Event changes have been saved.',
       'success'
     );
     setEditingEvent(null);
@@ -81,7 +96,7 @@ export const MyEventsPage: React.FC = () => {
   const bookings = storage.getBookings();
 
   return (
-    <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
+    <div className="min-h-screen bg-slate-50 py-8">
       <EventWizardModal
         isOpen={isWizardOpen}
         onClose={() => setIsWizardOpen(false)}
@@ -93,47 +108,34 @@ export const MyEventsPage: React.FC = () => {
 
       {/* Delete Confirmation Modal */}
       {deletingEvent && (
-        <div
-          className="modal fade show d-block"
-          tabIndex={-1}
-          style={{ backgroundColor: 'rgba(15, 23, 42, 0.65)', backdropFilter: 'blur(4px)', zIndex: 1075 }}
-          onClick={() => setDeletingEvent(null)}
-        >
-          <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-content border-0 rounded-4 shadow-xl overflow-hidden">
-              <div className="modal-body p-4 text-center">
-                <div
-                  className="rounded-circle d-inline-flex align-items-center justify-content-center bg-danger bg-opacity-10 text-danger mb-3"
-                  style={{ width: 64, height: 64 }}
-                >
-                  <i className="bi bi-exclamation-triangle-fill fs-2"></i>
-                </div>
-                <h4 className="fw-extrabold text-dark mb-2">
-                  {isBg ? 'Изтриване на събитие' : 'Delete Event'}
-                </h4>
-                <p className="text-muted small mb-4">
-                  {isBg
-                    ? `Сигурни ли сте, че искате да изтриете "${deletingEvent.title}"? Всички данни за бюджета, чеклиста и графика ще бъдат премахнати.`
-                    : `Are you sure you want to delete "${deletingEvent.title}"? All budget records, checklists, and timelines will be permanently removed.`}
-                </p>
-                <div className="d-flex justify-content-center gap-2">
-                  <button
-                    type="button"
-                    className="btn btn-secondary rounded-pill px-4"
-                    onClick={() => setDeletingEvent(null)}
-                  >
-                    {isBg ? 'Отказ' : 'Cancel'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-danger rounded-pill px-4 fw-semibold shadow-xs"
-                    onClick={confirmDeleteEvent}
-                  >
-                    <i className="bi bi-trash me-1"></i>
-                    {isBg ? 'Да, изтрий' : 'Yes, Delete'}
-                  </button>
-                </div>
-              </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-md w-full border border-slate-200 shadow-2xl text-center">
+            <div className="w-14 h-14 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-600 mx-auto mb-4">
+              <AlertTriangle className="w-7 h-7" />
+            </div>
+            <h3 className="text-xl font-black text-slate-900 mb-2">
+              {isBg ? 'Изтриване на събитие' : 'Delete Event'}
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-500 mb-6 leading-relaxed">
+              {isBg
+                ? `Сигурни ли сте, че искате да изтриете "${deletingEvent.title}"? Всички данни за бюджета, задачите и графика ще бъдат премахнати.`
+                : `Are you sure you want to delete "${deletingEvent.title}"? All budget records, checklists, and timelines will be removed.`}
+            </p>
+            <div className="flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setDeletingEvent(null)}
+                className="px-5 py-2.5 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+              >
+                {isBg ? 'Отказ' : 'Cancel'}
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteEvent}
+                className="px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 transition shadow-md shadow-rose-600/20 cursor-pointer"
+              >
+                {isBg ? 'Да, изтрий' : 'Yes, Delete'}
+              </button>
             </div>
           </div>
         </div>
@@ -141,146 +143,148 @@ export const MyEventsPage: React.FC = () => {
 
       {/* Edit Event Modal */}
       {editingEvent && (
-        <div
-          className="modal show d-block"
-          tabIndex={-1}
-          style={{ backgroundColor: 'rgba(15, 23, 42, 0.65)', zIndex: 1060 }}
-          onClick={() => setEditingEvent(null)}
-        >
-          <div className="modal-dialog modal-dialog-centered" onClick={(e) => e.stopPropagation()}>
-            <div className="modal-content border-0 rounded-4 shadow-lg overflow-hidden">
-              <div className="modal-header border-0 bg-primary text-white p-4">
-                <h5 className="modal-title fw-bold">
-                  {isBg ? 'Редактиране на събитие' : 'Edit Event Details'}
-                </h5>
-                <button
-                  type="button"
-                  className="btn-close btn-close-white"
-                  onClick={() => setEditingEvent(null)}
-                ></button>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full border border-slate-200 shadow-2xl">
+            <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+              <h3 className="font-extrabold text-base text-slate-900">
+                {isBg ? 'Редактиране на събитие' : 'Edit Event Details'}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingEvent(null)}
+                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  {isBg ? 'Заглавие на събитието' : 'Event Title'}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900"
+                />
               </div>
 
-              <form onSubmit={handleSaveEdit}>
-                <div className="modal-body p-4">
-                  <div className="mb-3">
-                    <label className="form-label small fw-bold text-muted">
-                      {isBg ? 'Заглавие на събитието' : 'Event Title'}
-                    </label>
-                    <input
-                      type="text"
-                      className="form-control rounded-3"
-                      value={editTitle}
-                      onChange={(e) => setEditTitle(e.target.value)}
-                      required
-                    />
-                  </div>
-
-                  <div className="row g-3 mb-3">
-                    <div className="col-6">
-                      <label className="form-label small fw-bold text-muted">
-                        {isBg ? 'Тип събитие' : 'Event Type'}
-                      </label>
-                      <select
-                        className="form-select rounded-3"
-                        value={editEventType}
-                        onChange={(e) => setEditEventType(e.target.value as any)}
-                      >
-                        <option value="Wedding">{isBg ? 'Сватба' : 'Wedding'}</option>
-                        <option value="Birthday">{isBg ? 'Рожден ден' : 'Birthday'}</option>
-                        <option value="Corporate">{isBg ? 'Корпоративно' : 'Corporate'}</option>
-                        <option value="Party">{isBg ? 'Парти' : 'Party'}</option>
-                        <option value="Other">{isBg ? 'Друго' : 'Other'}</option>
-                      </select>
-                    </div>
-                    <div className="col-6">
-                      <label className="form-label small fw-bold text-muted">
-                        {isBg ? 'Град / Област' : 'City / Region'}
-                      </label>
-                      <CitySelect
-                        className="form-select rounded-3"
-                        value={editCity}
-                        onChange={(val) => setEditCity(val)}
-                        language={language}
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="row g-3 mb-3">
-                    <div className="col-6">
-                      <label className="form-label small fw-bold text-muted">
-                        {isBg ? 'Дата на събитието' : 'Event Date'}
-                      </label>
-                      <input
-                        type="date"
-                        className="form-control rounded-3"
-                        value={editDate}
-                        onChange={(e) => setEditDate(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="col-6">
-                      <label className="form-label small fw-bold text-muted">
-                        {isBg ? 'Брой гости' : 'Guest Count'}
-                      </label>
-                      <input
-                        type="number"
-                        className="form-control rounded-3"
-                        value={editGuestCount}
-                        onChange={(e) => setEditGuestCount(Number(e.target.value))}
-                        min={1}
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="mb-2">
-                    <label className="form-label small fw-bold text-muted">
-                      {isBg ? 'Планиран бюджет (€)' : 'Estimated Budget (€)'}
-                    </label>
-                    <input
-                      type="number"
-                      className="form-control rounded-3"
-                      value={editBudget}
-                      onChange={(e) => setEditBudget(Number(e.target.value))}
-                      min={100}
-                      step={100}
-                      required
-                    />
-                  </div>
-                </div>
-
-                <div className="modal-footer border-0 p-4 pt-0">
-                  <button
-                    type="button"
-                    className="btn btn-light rounded-pill px-4"
-                    onClick={() => setEditingEvent(null)}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    {isBg ? 'Тип събитие' : 'Event Type'}
+                  </label>
+                  <select
+                    value={editEventType}
+                    onChange={(e) => setEditEventType(e.target.value as any)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"
                   >
-                    {isBg ? 'Отказ' : 'Cancel'}
-                  </button>
-                  <button type="submit" className="btn btn-primary rounded-pill px-4 fw-bold">
-                    {isBg ? 'Запази промените' : 'Save Changes'}
-                  </button>
+                    <option value="Wedding">{isBg ? 'Сватба' : 'Wedding'}</option>
+                    <option value="Birthday">{isBg ? 'Рожден ден' : 'Birthday'}</option>
+                    <option value="Corporate">{isBg ? 'Корпоративно' : 'Corporate'}</option>
+                    <option value="Party">{isBg ? 'Парти' : 'Party'}</option>
+                    <option value="Other">{isBg ? 'Друго' : 'Other'}</option>
+                  </select>
                 </div>
-              </form>
-            </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    {isBg ? 'Град' : 'City'}
+                  </label>
+                  <CitySelect
+                    value={editCity}
+                    onChange={(val) => setEditCity(val)}
+                    language={language}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    {isBg ? 'Дата на събитието' : 'Event Date'}
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={editDate}
+                    onChange={(e) => setEditDate(e.target.value)}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    {isBg ? 'Брой гости' : 'Guest Count'}
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    required
+                    value={editGuestCount}
+                    onChange={(e) => setEditGuestCount(Number(e.target.value))}
+                    className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  {isBg ? 'Бюджет (€)' : 'Budget (€)'}
+                </label>
+                <input
+                  type="number"
+                  min="100"
+                  step="100"
+                  required
+                  value={editBudget}
+                  onChange={(e) => setEditBudget(Number(e.target.value))}
+                  className="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-4 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingEvent(null)}
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 bg-slate-100 hover:bg-slate-200"
+                >
+                  {isBg ? 'Отказ' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 rounded-xl text-xs font-bold text-white bg-cyan-600 hover:bg-cyan-700 shadow-sm"
+                >
+                  {isBg ? 'Запази' : 'Save'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
 
-      <div className="container">
+      {/* ========================================================================= */}
+      {/* MAIN CONTENT                                                              */}
+      {/* ========================================================================= */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* Header */}
-        <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm">
           <div>
-            <div className="d-flex align-items-center gap-2 mb-1">
-              <Link to="/dashboard" className="text-muted text-decoration-none small">
-                <i className="bi bi-arrow-left me-1"></i> {isBg ? 'Към Таблото' : 'To Dashboard'}
-              </Link>
-            </div>
-            <h1 className="fw-extrabold text-dark fs-2 mb-1">
-              {isBg ? 'Моите Планирани Събития' : 'My Events & Workspaces'}
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-slate-700 mb-2 transition"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>{isBg ? 'Към Таблото' : 'To Dashboard'}</span>
+            </Link>
+            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1">
+              {isBg ? 'Моите Планирани Събития' : 'My Event Workspaces'}
             </h1>
-            <p className="text-muted small mb-0">
+            <p className="text-slate-500 text-xs sm:text-sm">
               {isBg
                 ? 'Управлявайте всички ваши събития, бюджети, чек-листи и резервирани изпълнители.'
                 : 'Manage all your event workspaces, budgets, checklists, and confirmed vendor bookings.'}
@@ -288,170 +292,160 @@ export const MyEventsPage: React.FC = () => {
           </div>
 
           <button
-            className="btn btn-primary rounded-pill px-4 py-2.5 fw-bold shadow-sm d-flex align-items-center gap-2"
+            type="button"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 cursor-pointer"
             onClick={() => setIsWizardOpen(true)}
           >
-            <i className="bi bi-plus-lg"></i>
+            <Plus className="w-4 h-4" />
             <span>{isBg ? 'Ново събитие' : 'New Event'}</span>
           </button>
         </div>
 
         {/* KPIs */}
-        <div className="row g-3 mb-4">
-          <div className="col-md-3 col-6">
-            <div className="card border-0 rounded-4 shadow-sm bg-white p-3">
-              <span className="text-muted small fw-semibold d-block mb-1">
-                {isBg ? 'Общо събития' : 'Total Events'}
-              </span>
-              <h3 className="fw-extrabold text-dark mb-0">{events.length}</h3>
-            </div>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+            <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              {isBg ? 'Общо събития' : 'Total Events'}
+            </span>
+            <div className="text-2xl font-black text-slate-900">{events.length}</div>
           </div>
-          <div className="col-md-3 col-6">
-            <div className="card border-0 rounded-4 shadow-sm bg-white p-3">
-              <span className="text-muted small fw-semibold d-block mb-1">
-                {isBg ? 'Общ бюджет' : 'Total Budget'}
-              </span>
-              <h3 className="fw-extrabold text-primary mb-0">€{totalBudget.toLocaleString()}</h3>
-            </div>
+
+          <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+            <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              {isBg ? 'Общ бюджет' : 'Total Budget'}
+            </span>
+            <div className="text-2xl font-black text-cyan-600">€{totalBudget.toLocaleString()}</div>
           </div>
-          <div className="col-md-3 col-6">
-            <div className="card border-0 rounded-4 shadow-sm bg-white p-3">
-              <span className="text-muted small fw-semibold d-block mb-1">
-                {isBg ? 'Потвърдени договори' : 'Booked Vendors'}
-              </span>
-              <h3 className="fw-extrabold text-success mb-0">{bookings.length}</h3>
-            </div>
+
+          <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+            <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              {isBg ? 'Резервирани изпълнители' : 'Booked Vendors'}
+            </span>
+            <div className="text-2xl font-black text-emerald-600">{bookings.length}</div>
           </div>
-          <div className="col-md-3 col-6">
-            <div className="card border-0 rounded-4 shadow-sm bg-white p-3">
-              <span className="text-muted small fw-semibold d-block mb-1">
-                {isBg ? 'Следваща дата' : 'Next Event Date'}
-              </span>
-              <h5 className="fw-bold text-dark mb-0 text-truncate">
-                {events[0]?.date || (isBg ? 'Няма насрочена' : 'None scheduled')}
-              </h5>
+
+          <div className="bg-white p-5 rounded-3xl border border-slate-200/80 shadow-xs">
+            <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+              {isBg ? 'Следваща дата' : 'Next Event'}
+            </span>
+            <div className="text-lg font-black text-slate-900 truncate">
+              {events[0]?.date || (isBg ? 'Няма насрочена' : 'None scheduled')}
             </div>
           </div>
         </div>
 
-        {/* Events List */}
+        {/* Events Grid */}
         {events.length === 0 ? (
-          <div className="bg-white rounded-4 p-5 text-center border shadow-sm mx-auto" style={{ maxWidth: 520 }}>
-            <div
-              className="rounded-circle d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary mb-3"
-              style={{ width: 64, height: 64 }}
-            >
-              <i className="bi bi-calendar-heart fs-2"></i>
-            </div>
-            <h4 className="fw-extrabold text-dark mb-2">
+          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-sm max-w-md mx-auto">
+            <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+            <h3 className="text-lg font-bold text-slate-900 mb-1">
               {isBg ? 'Все още нямате създадени събития' : 'No Events Created Yet'}
-            </h4>
-            <p className="text-muted small mb-4">
+            </h3>
+            <p className="text-xs text-slate-500 mb-6">
               {isBg
-                ? 'Създайте вашето събитие, за да започнете планиране с интелигентен чеклист, калкулатор за бюджета и директни запитвания към изпълнители.'
-                : 'Create your event workspace to start planning with automated checklists, budget allocations, and custom vendor proposals.'}
+                ? 'Създайте събитие, за да започнете планиране с интелигентен чеклист и бюджетен планьор.'
+                : 'Create an event workspace to begin planning with automated checklists and budget tracker.'}
             </p>
             <button
-              className="btn btn-primary rounded-pill px-4 py-2.5 fw-bold shadow-xs d-flex align-items-center gap-2 mx-auto"
+              type="button"
               onClick={() => setIsWizardOpen(true)}
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-xs text-white bg-cyan-600 hover:bg-cyan-700 transition"
             >
-              <i className="bi bi-plus-lg"></i>
-              <span>{isBg ? 'Създай първо събитие' : 'Create First Event'}</span>
+              <Plus className="w-4 h-4" />
+              <span>{isBg ? 'Създай събитие' : 'Create Event'}</span>
             </button>
           </div>
         ) : (
-          <div className="row g-4">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {events.map((evt) => {
               const eventBookings = bookings.filter((b) => b.eventId === evt.id || b.eventTitle === evt.title);
               return (
-                <div className="col-lg-6 col-12" key={evt.id}>
-                  <div className="card border-0 rounded-4 shadow-sm bg-white p-4 h-100 d-flex flex-column">
-                    <div className="d-flex justify-content-between align-items-start mb-3">
+                <div
+                  key={evt.id}
+                  className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm hover:border-slate-300 transition flex flex-col justify-between space-y-5"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-4 mb-3">
                       <div>
-                        <span className="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1 mb-2 fw-bold">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider bg-cyan-50 text-cyan-700 border border-cyan-200 mb-2">
                           {evt.eventType}
                         </span>
-                        <h4 className="fw-extrabold text-dark mb-1">{evt.title}</h4>
-                        <div className="d-flex flex-wrap align-items-center gap-3 text-muted small">
-                          <span>
-                            <i className="bi bi-calendar3 text-primary me-1"></i>
+                        <h3 className="text-xl font-black text-slate-900">{evt.title}</h3>
+                        <div className="flex items-center gap-3 text-xs font-semibold text-slate-500 mt-1 flex-wrap">
+                          <span className="flex items-center gap-1">
+                            <Calendar className="w-3.5 h-3.5 text-cyan-600" />
                             {evt.date}
                           </span>
                           <span>·</span>
-                          <span>
-                            <i className="bi bi-geo-alt-fill text-danger me-1"></i>
+                          <span className="flex items-center gap-1">
+                            <MapPin className="w-3.5 h-3.5 text-rose-500" />
                             {evt.city}
                           </span>
                           <span>·</span>
-                          <span>
-                            <i className="bi bi-people-fill text-info me-1"></i>
+                          <span className="flex items-center gap-1">
+                            <Users className="w-3.5 h-3.5 text-indigo-500" />
                             {evt.guestCount} {isBg ? 'гости' : 'guests'}
                           </span>
                         </div>
                       </div>
 
-                      <div className="text-end">
-                        <span className="fs-4 fw-extrabold text-primary d-block">
-                          €{evt.budget.toLocaleString()}
-                        </span>
-                        <span className="text-muted small">{isBg ? 'бюджет' : 'budget'}</span>
+                      <div className="text-right">
+                        <span className="text-xl font-black text-slate-900 block">€{evt.budget.toLocaleString()}</span>
+                        <span className="text-[10px] uppercase font-bold text-slate-400">{isBg ? 'бюджет' : 'budget'}</span>
                       </div>
                     </div>
 
                     {/* Progress Bar */}
-                    <div className="p-3 bg-light rounded-3 border mb-3">
-                      <div className="d-flex justify-content-between align-items-center mb-1.5 small">
-                        <span className="fw-bold text-dark">{isBg ? 'Напредък по планирането' : 'Planning Progress'}</span>
-                        <span className="badge bg-success rounded-pill px-2.5 py-0.5">
-                          {evt.progressPercent}% {isBg ? 'завършено' : 'complete'}
-                        </span>
+                    <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/70 space-y-2">
+                      <div className="flex items-center justify-between text-xs font-bold">
+                        <span className="text-slate-500">{isBg ? 'Напредък' : 'Progress'}</span>
+                        <span className="text-emerald-600">{evt.progressPercent}%</span>
                       </div>
-                      <div className="progress" style={{ height: 8 }}>
+                      <div className="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
                         <div
-                          className="progress-bar bg-success rounded-pill"
-                          role="progressbar"
+                          className="h-full bg-gradient-to-r from-cyan-500 to-emerald-500 rounded-full"
                           style={{ width: `${evt.progressPercent}%` }}
-                        ></div>
+                        />
                       </div>
-
-                      <div className="d-flex justify-content-between text-muted small mt-2 pt-2 border-top">
+                      <div className="flex justify-between text-[11px] font-medium text-slate-500 pt-1">
                         <span>
-                          <i className="bi bi-check2-square text-primary me-1"></i>
                           {evt.tasks.filter((t) => t.completed).length} / {evt.tasks.length} {isBg ? 'задачи' : 'tasks'}
                         </span>
                         <span>
-                          <i className="bi bi-building-check text-success me-1"></i>
                           {eventBookings.length} {isBg ? 'изпълнители' : 'vendors'}
                         </span>
                       </div>
                     </div>
+                  </div>
 
-                    {/* Actions */}
-                    <div className="d-flex justify-content-between align-items-center pt-2 border-top mt-auto">
-                      <div className="d-flex gap-2">
-                        <button
-                          type="button"
-                          className="btn btn-outline-secondary btn-sm rounded-pill px-3"
-                          onClick={() => openEditModal(evt)}
-                        >
-                          <i className="bi bi-pencil me-1"></i> {isBg ? 'Редактирай' : 'Edit'}
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-outline-danger btn-sm rounded-pill px-3"
-                          onClick={() => setDeletingEvent(evt)}
-                        >
-                          <i className="bi bi-trash me-1"></i> {isBg ? 'Изтрий' : 'Delete'}
-                        </button>
-                      </div>
-
-                      <Link
-                        to={`/event/${evt.id}`}
-                        className="btn btn-primary btn-sm rounded-pill px-3.5 py-1.5 fw-bold shadow-xs"
+                  {/* Actions */}
+                  <div className="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(evt)}
+                        className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition cursor-pointer"
+                        title="Edit"
                       >
-                        {isBg ? 'Отвори събитие →' : 'Open Workspace →'}
-                      </Link>
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeletingEvent(evt)}
+                        className="p-2 rounded-xl text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer"
+                        title="Delete"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
                     </div>
+
+                    <Link
+                      to={`/events/${evt.id}`}
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-slate-900 hover:bg-cyan-600 transition"
+                    >
+                      <span>{isBg ? 'Отвори събитие' : 'Open Workspace'}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
                   </div>
                 </div>
               );

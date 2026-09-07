@@ -89,7 +89,7 @@ export const FavoritesPage: React.FC = () => {
             </p>
             <Link
               to="/businesses"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] transition shadow-md shadow-indigo-600/20"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-95 transition shadow-md shadow-cyan-600/20"
             >
               <Sparkles className="w-4 h-4" />
               <span>{language === 'bg' ? 'Разгледай Професионалисти' : 'Discover Professionals'}</span>

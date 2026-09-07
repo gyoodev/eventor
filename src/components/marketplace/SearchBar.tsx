@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Search, MapPin, Calendar, Coins, ArrowRight, Sparkles } from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { CitySelect } from '../common/CitySelect';
@@ -11,6 +12,7 @@ interface SearchBarProps {
   initialBudget?: string;
   onSearch?: (params: { category: string; city: string; date: string; budget: string }) => void;
   compact?: boolean;
+  showTrendingTags?: boolean;
 }
 
 const getCategoryDisplayName = (name: string, lang: string) => {
@@ -40,6 +42,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   initialBudget = '',
   onSearch,
   compact = false,
+  showTrendingTags = true,
 }) => {
   const { language } = useTranslation();
   const [category, setCategory] = useState(initialCategory);
@@ -63,22 +66,33 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     }
   };
 
+  const trendingTags = [
+    { label: language === 'bg' ? 'Сватбени фотографи' : 'Wedding Photographers', cat: 'Photography' },
+    { label: language === 'bg' ? 'DJ & Музика' : 'DJs & Music', cat: 'DJs & Music' },
+    { label: language === 'bg' ? 'Локации и зали' : 'Venues', cat: 'Venues' },
+    { label: language === 'bg' ? 'Кетъринг' : 'Catering', cat: 'Catering' },
+    { label: language === 'bg' ? 'Декорация и цветя' : 'Decor & Flowers', cat: 'Decor & Flowers' },
+  ];
+
   return (
-    <form
-      onSubmit={handleExecuteSearch}
-      className={`hero-search-container ${compact ? 'p-2' : 'p-3'}`}
-    >
-      <div className="row g-2 align-items-center">
-        {/* Category Select */}
-        <div className="col-lg-3 col-md-6 col-12">
-          <div className="px-2 py-1">
-            <label className="d-block text-muted small fw-bold text-uppercase" style={{ fontSize: '0.7rem' }}>
+    <div className="w-full max-w-5xl mx-auto">
+      {/* Main Command-Bar Search Container */}
+      <form
+        onSubmit={handleExecuteSearch}
+        className={`bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-3xl sm:rounded-full p-2.5 sm:p-2 shadow-xl shadow-slate-200/50 hover:border-slate-300 transition-all ${
+          compact ? 'py-1.5' : ''
+        }`}
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 items-center divide-y sm:divide-y-0 lg:divide-x divide-slate-100 gap-1 sm:gap-0">
+          {/* 1. Category Selector (4 cols on lg) */}
+          <div className="lg:col-span-3.5 px-4 py-2 sm:py-1">
+            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">
               {language === 'bg' ? 'Какво търсите?' : 'What are you looking for?'}
             </label>
-            <div className="d-flex align-items-center gap-2">
-              <i className="bi bi-search text-primary"></i>
+            <div className="flex items-center gap-2">
+              <Search className="w-4 h-4 text-cyan-600 shrink-0" />
               <select
-                className="form-select form-select-sm border-0 shadow-none p-0 fw-semibold text-dark"
+                className="w-full bg-transparent border-0 p-0 text-sm font-bold text-slate-800 focus:outline-none focus:ring-0 cursor-pointer"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
               >
@@ -91,18 +105,16 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               </select>
             </div>
           </div>
-        </div>
 
-        {/* Location Select */}
-        <div className="col-lg-3 col-md-6 col-12 border-start-lg">
-          <div className="px-2 py-1 border-start-md">
-            <label className="d-block text-muted small fw-bold text-uppercase" style={{ fontSize: '0.7rem' }}>
-              {language === 'bg' ? 'Локация' : 'Location'}
+          {/* 2. City Selector (3 cols on lg) */}
+          <div className="lg:col-span-3 px-4 py-2 sm:py-1">
+            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">
+              {language === 'bg' ? 'Град / Локация' : 'Location'}
             </label>
-            <div className="d-flex align-items-center gap-2">
-              <i className="bi bi-geo-alt text-danger"></i>
+            <div className="flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
               <CitySelect
-                className="form-select form-select-sm border-0 shadow-none p-0 fw-semibold text-dark"
+                className="w-full bg-transparent border-0 p-0 text-sm font-bold text-slate-800 focus:outline-none focus:ring-0 cursor-pointer"
                 value={city}
                 onChange={(val) => setCity(val)}
                 language={language}
@@ -111,38 +123,33 @@ export const SearchBar: React.FC<SearchBarProps> = ({
               />
             </div>
           </div>
-        </div>
 
-        {/* Date Picker */}
-        <div className="col-lg-3 col-md-6 col-12 border-start-lg">
-          <div className="px-2 py-1">
-            <label className="d-block text-muted small fw-bold text-uppercase" style={{ fontSize: '0.7rem' }}>
+          {/* 3. Event Date (2.5 cols on lg) */}
+          <div className="lg:col-span-2.5 px-4 py-2 sm:py-1">
+            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">
               {language === 'bg' ? 'Дата на събитието' : 'Event Date'}
             </label>
-            <div className="d-flex align-items-center gap-2">
-              <i className="bi bi-calendar-event text-secondary"></i>
+            <div className="flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-indigo-500 shrink-0" />
               <input
                 type="date"
-                className="form-control form-control-sm border-0 shadow-none p-0 fw-semibold text-dark"
+                className="w-full bg-transparent border-0 p-0 text-sm font-bold text-slate-800 focus:outline-none focus:ring-0 cursor-pointer"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                placeholder={language === 'bg' ? 'Избери дата' : 'Pick date'}
               />
             </div>
           </div>
-        </div>
 
-        {/* Budget & Search Submit */}
-        <div className="col-lg-3 col-md-6 col-12 border-start-lg">
-          <div className="d-flex align-items-center justify-content-between gap-2 px-2 py-1">
-            <div className="flex-grow-1">
-              <label className="d-block text-muted small fw-bold text-uppercase" style={{ fontSize: '0.7rem' }}>
-                {language === 'bg' ? 'Ориентировъчен бюджет' : 'Est. Budget'}
+          {/* 4. Budget & Search Submit (3 cols on lg) */}
+          <div className="lg:col-span-3 px-3 py-2 sm:py-1 flex items-center justify-between gap-2">
+            <div className="flex-1 min-w-0 pr-1">
+              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5 truncate">
+                {language === 'bg' ? 'Ориентировъчен бюджет' : 'Budget'}
               </label>
-              <div className="d-flex align-items-center gap-1">
-                <i className="bi bi-currency-euro text-success"></i>
+              <div className="flex items-center gap-1.5">
+                <Coins className="w-4 h-4 text-emerald-600 shrink-0" />
                 <select
-                  className="form-select form-select-sm border-0 shadow-none p-0 fw-semibold text-dark"
+                  className="w-full bg-transparent border-0 p-0 text-sm font-bold text-slate-800 focus:outline-none focus:ring-0 cursor-pointer truncate"
                   value={budget}
                   onChange={(e) => setBudget(e.target.value)}
                 >
@@ -157,14 +164,37 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
             <button
               type="submit"
-              className="btn btn-primary rounded-pill px-4 py-2.5 d-flex align-items-center gap-2 shadow-sm text-nowrap"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition-all shadow-md shadow-cyan-600/30 shrink-0 cursor-pointer"
             >
-              <i className="bi bi-search"></i>
-              <span className="fw-bold">{language === 'bg' ? 'Търси' : 'Search'}</span>
+              <Search className="w-4 h-4" />
+              <span className="hidden sm:inline">{language === 'bg' ? 'Търси' : 'Search'}</span>
             </button>
           </div>
         </div>
-      </div>
-    </form>
+      </form>
+
+      {/* Trending Quick Search Tags */}
+      {showTrendingTags && (
+        <div className="flex items-center gap-2 mt-3 px-2 flex-wrap text-xs">
+          <span className="flex items-center gap-1 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+            <Sparkles className="w-3 h-3 text-cyan-600" />
+            {language === 'bg' ? 'Популярни:' : 'Trending:'}
+          </span>
+          {trendingTags.map((tag) => (
+            <button
+              key={tag.cat}
+              type="button"
+              onClick={() => {
+                setCategory(tag.cat);
+                navigate(`/businesses?category=${encodeURIComponent(tag.cat)}`);
+              }}
+              className="px-3 py-1 rounded-full bg-white/70 hover:bg-white text-slate-600 hover:text-cyan-700 border border-slate-200/80 font-medium transition-all shadow-xs"
+            >
+              {tag.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 };

@@ -4,6 +4,7 @@ import { useTranslation } from '../../i18n/LanguageContext';
 import { useToast } from './ToastContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { storage } from '../../services/storageService';
+import { EventorLogo } from './EventorLogo';
 import {
   Sparkles,
   Mail,
@@ -151,14 +152,7 @@ export const Footer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 mb-12">
           {/* Column 1: Brand Identity & Support (4 cols) */}
           <div className="lg:col-span-4 space-y-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-accent shadow-sm">
-                <Sparkles className="w-5 h-5 text-accent" />
-              </div>
-              <span className="font-black text-2xl tracking-tight text-white">
-                Event<span className="text-secondary">or</span>
-              </span>
-            </div>
+            <EventorLogo size="lg" theme="dark" showTagline={true} clickable={true} />
 
             <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
               {isBg

@@ -123,6 +123,7 @@ export interface Business {
   rating: number;
   reviewCount: number;
   startingPrice: number;
+  yearsExperience?: number;
   verified: boolean;
   featured?: boolean;
   instantBooking?: boolean;

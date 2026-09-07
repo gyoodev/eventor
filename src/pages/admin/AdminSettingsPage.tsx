@@ -4,6 +4,19 @@ import { storage } from '../../services/storageService';
 import { PlatformSettings } from '../../types';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { 
+  Settings, 
+  Wallet, 
+  ShieldAlert, 
+  Headphones, 
+  Check, 
+  Mail, 
+  Phone, 
+  Globe, 
+  FileText,
+  Activity,
+  Coins
+} from 'lucide-react';
 
 export const AdminSettingsPage: React.FC = () => {
   const { language } = useTranslation();
@@ -59,269 +72,272 @@ export const AdminSettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
-      <div className="container">
-        <div className="row g-4">
-          <div className="col-lg-3 col-12">
-            <AdminSidebar />
-          </div>
+    <div className="min-h-[85vh] bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
+        {/* Sidebar */}
+        <div className="w-full lg:w-72 shrink-0">
+          <AdminSidebar />
+        </div>
 
-          <div className="col-lg-9 col-12">
-            <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
-              <div>
-                <h2 className="fw-extrabold text-dark mb-1">
-                  {isBg ? 'Настройки на Платформата' : 'Platform Settings'}
-                </h2>
-                <p className="text-muted small mb-0">
-                  {isBg
-                    ? 'Глобални финансови параметри, ескроу защита, системна валута и интеграции.'
-                    : 'Configure marketplace commissions, escrow policies, currency, and system health.'}
-                </p>
+        {/* Main Content */}
+        <div className="flex-1 min-w-0">
+          {/* Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-teal-500 flex items-center justify-center text-white shadow-xs">
+                  <Settings className="w-5 h-5" />
+                </div>
+                <div>
+                  <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+                    {isBg ? 'Настройки на Платформата' : 'Platform Settings'}
+                  </h1>
+                  <p className="text-sm text-slate-500">
+                    {isBg
+                      ? 'Глобални финансови параметри, ескроу защита, системна валута и интеграции.'
+                      : 'Configure marketplace commissions, escrow policies, currency, and system health.'}
+                  </p>
+                </div>
               </div>
-
-              <button
-                type="submit"
-                form="settings-form"
-                className="btn btn-primary rounded-pill px-4 py-2 fw-semibold shadow-xs d-flex align-items-center gap-2"
-                disabled={isSaving}
-              >
-                <i className="bi bi-check2-circle fs-5"></i>
-                <span>{isSaving ? (isBg ? 'Запазване...' : 'Saving...') : (isBg ? 'Запази промените' : 'Save Changes')}</span>
-              </button>
             </div>
 
-            <form id="settings-form" onSubmit={handleSave}>
-              <div className="row g-4">
-                {/* 1. Financial & Escrow Settings */}
-                <div className="col-12">
-                  <div className="card border-0 rounded-4 shadow-sm bg-white p-4">
-                    <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-                      <div className="rounded-circle bg-primary bg-opacity-10 text-primary p-2 d-flex align-items-center justify-content-center" style={{ width: 40, height: 40 }}>
-                        <i className="bi bi-wallet2 fs-5"></i>
-                      </div>
-                      <div>
-                        <h5 className="fw-bold text-dark mb-0">
-                          {isBg ? 'Финансови параметри и Ескроу защита' : 'Commission & Escrow Settings'}
-                        </h5>
-                        <small className="text-muted">
-                          {isBg ? 'Комисионни на платформата и автоматично освобождаване на плащания.' : 'Marketplace commission cuts and automated escrow payouts.'}
-                        </small>
-                      </div>
-                    </div>
+            <button
+              type="submit"
+              form="settings-form"
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 shadow-xs transition-all active:scale-95 disabled:opacity-60 self-start sm:self-auto"
+              disabled={isSaving}
+            >
+              <Check className="w-4 h-4" />
+              <span>{isSaving ? (isBg ? 'Запазване...' : 'Saving...') : (isBg ? 'Запази промените' : 'Save Changes')}</span>
+            </button>
+          </div>
 
-                    <div className="row g-3">
-                      <div className="col-md-4 col-12">
-                        <label className="form-label small fw-semibold text-dark">
-                          {isBg ? 'Комисионна на платформата (%)' : 'Marketplace Fee (%)'}
-                        </label>
-                        <div className="input-group">
-                          <input
-                            type="number"
-                            min="0"
-                            max="50"
-                            step="0.5"
-                            className="form-control"
-                            value={settings.platformFeePercentage}
-                            onChange={(e) => handleChange('platformFeePercentage', parseFloat(e.target.value) || 0)}
-                            required
-                          />
-                          <span className="input-group-text bg-light text-muted">%</span>
-                        </div>
-                        <div className="form-text small">
-                          {isBg ? 'Приспада се автоматично от всяка реализирана резервация.' : 'Deducted automatically from each verified customer booking.'}
-                        </div>
-                      </div>
-
-                      <div className="col-md-4 col-12">
-                        <label className="form-label small fw-semibold text-dark">
-                          {isBg ? 'Срок за ескроу изплащане (дни)' : 'Escrow Hold Duration (Days)'}
-                        </label>
-                        <div className="input-group">
-                          <input
-                            type="number"
-                            min="1"
-                            max="30"
-                            className="form-control"
-                            value={settings.escrowReleaseDays}
-                            onChange={(e) => handleChange('escrowReleaseDays', parseInt(e.target.value, 10) || 1)}
-                            required
-                          />
-                          <span className="input-group-text bg-light text-muted">{isBg ? 'дни' : 'days'}</span>
-                        </div>
-                        <div className="form-text small">
-                          {isBg ? 'Дни след края на събитието преди превеждане към изпълнителя.' : 'Days after event conclusion before releasing funds to vendor.'}
-                        </div>
-                      </div>
-
-                      <div className="col-md-4 col-12">
-                        <label className="form-label small fw-semibold text-dark">
-                          {isBg ? 'Основна валута на системата' : 'Platform Currency'}
-                        </label>
-                        <select
-                          className="form-select"
-                          value={settings.defaultCurrency}
-                          onChange={(e) => handleChange('defaultCurrency', e.target.value)}
-                        >
-                          <option value="EUR">EUR (€) - European Euro</option>
-                          <option value="BGN">BGN (лв) - Български лев</option>
-                          <option value="USD">USD ($) - US Dollar</option>
-                        </select>
-                        <div className="form-text small">
-                          {isBg ? 'Валута по подразбиране за нови оферти и такси.' : 'Default currency used for new invoices and plans.'}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+          <form id="settings-form" onSubmit={handleSave} className="space-y-6">
+            {/* 1. Financial & Escrow Settings */}
+            <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80">
+              <div className="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
+                <div className="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
+                  <Wallet className="w-4 h-4" />
                 </div>
-
-                {/* 2. System Operations & Maintenance */}
-                <div className="col-12">
-                  <div className="card border-0 rounded-4 shadow-sm bg-white p-4">
-                    <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-                      <div className="rounded-circle bg-warning bg-opacity-10 text-warning p-2 d-flex align-items-center justify-content-center" style={{ width: 40, height: 40 }}>
-                        <i className="bi bi-shield-check fs-5"></i>
-                      </div>
-                      <div>
-                        <h5 className="fw-bold text-dark mb-0">
-                          {isBg ? 'Системна синхронизация и режим на поддръжка' : 'Sync & System Maintenance'}
-                        </h5>
-                        <small className="text-muted">
-                          {isBg ? 'Контрол върху базата данни, активността и достъпа.' : 'Manage real-time database sync and platform access status.'}
-                        </small>
-                      </div>
-                    </div>
-
-                    <div className="row g-3">
-                      <div className="col-md-6 col-12">
-                        <div className="p-3 border rounded-3 bg-light bg-opacity-50">
-                          <div className="form-check form-switch mb-1">
-                            <input
-                              className="form-check-input"
-                              type="checkbox"
-                              role="switch"
-                              id="maintenanceToggle"
-                              checked={settings.maintenanceMode}
-                              onChange={(e) => handleChange('maintenanceMode', e.target.checked)}
-                            />
-                            <label className="form-check-label fw-bold text-dark" htmlFor="maintenanceToggle">
-                              {isBg ? 'Режим на техническа поддръжка' : 'Maintenance Mode'}
-                            </label>
-                          </div>
-                          <p className="text-muted small mb-0">
-                            {isBg
-                              ? 'Когато е активиран, само администратори имат достъп до системата. Клиентите виждат съобщение за поддръжка.'
-                              : 'When enabled, only administrators can access the app. Customers see a maintenance screen.'}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="col-md-6 col-12">
-                        <div className="p-3 border rounded-3 bg-light bg-opacity-50">
-                          <div className="form-check form-switch mb-1">
-                            <input
-                              className="form-check-input"
-                              type="checkbox"
-                              role="switch"
-                              id="syncToggle"
-                              checked={settings.enableRealtimeSync}
-                              onChange={(e) => handleChange('enableRealtimeSync', e.target.checked)}
-                            />
-                            <label className="form-check-label fw-bold text-dark" htmlFor="syncToggle">
-                              {isBg ? 'Реално-времева синхронизация (Firestore)' : 'Realtime Firestore Sync'}
-                            </label>
-                          </div>
-                          <p className="text-muted small mb-0">
-                            {isBg
-                              ? 'Автоматично отразяване на събития, резервации и съобщения в облачната база данни.'
-                              : 'Automatically broadcast state mutations and bookings to Google Firebase Firestore.'}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3. Support Contacts & SEO Defaults */}
-                <div className="col-12">
-                  <div className="card border-0 rounded-4 shadow-sm bg-white p-4">
-                    <div className="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-                      <div className="rounded-circle bg-info bg-opacity-10 text-info p-2 d-flex align-items-center justify-content-center" style={{ width: 40, height: 40 }}>
-                        <i className="bi bi-headset fs-5"></i>
-                      </div>
-                      <div>
-                        <h5 className="fw-bold text-dark mb-0">
-                          {isBg ? 'Контакти за поддръжка и SEO параметри' : 'Support Contacts & Platform Identity'}
-                        </h5>
-                        <small className="text-muted">
-                          {isBg ? 'Контакти, показвани във фактури, имейли и заглавия на страници.' : 'Contact info rendered on invoices, email notifications, and footer.'}
-                        </small>
-                      </div>
-                    </div>
-
-                    <div className="row g-3">
-                      <div className="col-md-6 col-12">
-                        <label className="form-label small fw-semibold text-dark">
-                          {isBg ? 'Имейл за контакт и поддръжка' : 'Support Email'}
-                        </label>
-                        <div className="input-group">
-                          <span className="input-group-text bg-light text-muted"><i className="bi bi-envelope"></i></span>
-                          <input
-                            type="email"
-                            className="form-control"
-                            value={settings.supportEmail}
-                            onChange={(e) => handleChange('supportEmail', e.target.value)}
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <div className="col-md-6 col-12">
-                        <label className="form-label small fw-semibold text-dark">
-                          {isBg ? 'Телефон за денонощна поддръжка' : 'Support Telephone'}
-                        </label>
-                        <div className="input-group">
-                          <span className="input-group-text bg-light text-muted"><i className="bi bi-telephone"></i></span>
-                          <input
-                            type="tel"
-                            className="form-control"
-                            value={settings.supportPhone}
-                            onChange={(e) => handleChange('supportPhone', e.target.value)}
-                            required
-                          />
-                        </div>
-                      </div>
-
-                      <div className="col-12">
-                        <label className="form-label small fw-semibold text-dark">
-                          {isBg ? 'Глобално заглавие на платформата (SEO Title)' : 'Default SEO Title'}
-                        </label>
-                        <input
-                          type="text"
-                          className="form-control"
-                          value={settings.seoTitle}
-                          onChange={(e) => handleChange('seoTitle', e.target.value)}
-                          required
-                        />
-                      </div>
-
-                      <div className="col-12">
-                        <label className="form-label small fw-semibold text-dark">
-                          {isBg ? 'Глобално описание за търсачки (Meta Description)' : 'Meta Description'}
-                        </label>
-                        <textarea
-                          className="form-control"
-                          rows={2}
-                          value={settings.seoDescription}
-                          onChange={(e) => handleChange('seoDescription', e.target.value)}
-                          required
-                        ></textarea>
-                      </div>
-                    </div>
-                  </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">
+                    {isBg ? 'Финансови параметри и Ескроу защита' : 'Commission & Escrow Settings'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {isBg ? 'Комисионни на платформата и автоматично освобождаване на плащания.' : 'Marketplace commission cuts and automated escrow payouts.'}
+                  </p>
                 </div>
               </div>
-            </form>
-          </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {isBg ? 'Комисионна на платформата (%)' : 'Marketplace Fee (%)'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min="0"
+                      max="50"
+                      step="0.5"
+                      className="w-full pl-3 pr-8 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={settings.platformFeePercentage}
+                      onChange={(e) => handleChange('platformFeePercentage', parseFloat(e.target.value) || 0)}
+                      required
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">%</span>
+                  </div>
+                  <p className="mt-1 text-2xs text-slate-400">
+                    {isBg ? 'Приспада се автоматично от всяка реализирана резервация.' : 'Deducted automatically from each verified customer booking.'}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {isBg ? 'Срок за ескроу изплащане (дни)' : 'Escrow Hold Duration (Days)'}
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="number"
+                      min="1"
+                      max="30"
+                      className="w-full pl-3 pr-12 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={settings.escrowReleaseDays}
+                      onChange={(e) => handleChange('escrowReleaseDays', parseInt(e.target.value, 10) || 1)}
+                      required
+                    />
+                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 pointer-events-none">
+                      {isBg ? 'дни' : 'days'}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-2xs text-slate-400">
+                    {isBg ? 'Дни след събитието преди превеждане към изпълнителя.' : 'Days after event conclusion before releasing funds.'}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {isBg ? 'Основна валута на системата' : 'Platform Currency'}
+                  </label>
+                  <select
+                    className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all cursor-pointer"
+                    value={settings.defaultCurrency}
+                    onChange={(e) => handleChange('defaultCurrency', e.target.value)}
+                  >
+                    <option value="EUR">EUR (€) - European Euro</option>
+                    <option value="BGN">BGN (лв) - Български лев</option>
+                    <option value="USD">USD ($) - US Dollar</option>
+                  </select>
+                  <p className="mt-1 text-2xs text-slate-400">
+                    {isBg ? 'Валута по подразбиране за нови оферти и планове.' : 'Default currency used for new invoices and plans.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 2. System Operations & Maintenance */}
+            <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80">
+              <div className="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
+                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                  <Activity className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">
+                    {isBg ? 'Системна синхронизация и режим на поддръжка' : 'Sync & System Maintenance'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {isBg ? 'Контрол върху базата данни, активността и достъпа.' : 'Manage database synchronization and platform access status.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/70 flex flex-col justify-between">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-bold text-slate-900 text-xs">
+                      {isBg ? 'Режим на техническа поддръжка' : 'Maintenance Mode'}
+                    </span>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={settings.maintenanceMode}
+                        onChange={(e) => handleChange('maintenanceMode', e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-rose-500"></div>
+                    </label>
+                  </div>
+                  <p className="text-2xs text-slate-500 leading-relaxed">
+                    {isBg
+                      ? 'Когато е активиран, само администратори имат достъп до системата. Клиентите виждат съобщение за поддръжка.'
+                      : 'When enabled, only administrators can access the app. Customers see a maintenance screen.'}
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/70 flex flex-col justify-between">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-bold text-slate-900 text-xs">
+                      {isBg ? 'Реално-времева синхронизация (Firestore)' : 'Realtime Firestore Sync'}
+                    </span>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={settings.enableRealtimeSync}
+                        onChange={(e) => handleChange('enableRealtimeSync', e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-teal-500"></div>
+                    </label>
+                  </div>
+                  <p className="text-2xs text-slate-500 leading-relaxed">
+                    {isBg
+                      ? 'Автоматично отразяване на събития, резервации и съобщения в облачната база данни.'
+                      : 'Automatically broadcast state mutations and bookings to Google Firebase Firestore.'}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Support Contacts & SEO Defaults */}
+            <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80">
+              <div className="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
+                <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center">
+                  <Headphones className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-slate-900 text-base">
+                    {isBg ? 'Контакти за поддръжка и SEO параметри' : 'Support Contacts & Platform Identity'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {isBg ? 'Контакти, показвани във фактури, имейли и заглавия на страници.' : 'Contact info rendered on invoices, notifications, and footer.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {isBg ? 'Имейл за контакт и поддръжка' : 'Support Email'}
+                  </label>
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="email"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={settings.supportEmail}
+                      onChange={(e) => handleChange('supportEmail', e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {isBg ? 'Телефон за денонощна поддръжка' : 'Support Telephone'}
+                  </label>
+                  <div className="relative">
+                    <Phone className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="tel"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={settings.supportPhone}
+                      onChange={(e) => handleChange('supportPhone', e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {isBg ? 'Глобално заглавие на платформата (SEO Title)' : 'Default SEO Title'}
+                  </label>
+                  <div className="relative">
+                    <Globe className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                      value={settings.seoTitle}
+                      onChange={(e) => handleChange('seoTitle', e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    {isBg ? 'Глобално описание за търсачки (Meta Description)' : 'Meta Description'}
+                  </label>
+                  <textarea
+                    rows={2}
+                    className="w-full px-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
+                    value={settings.seoDescription}
+                    onChange={(e) => handleChange('seoDescription', e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+          </form>
         </div>
       </div>
     </div>

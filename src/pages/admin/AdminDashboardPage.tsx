@@ -1,4 +1,26 @@
 import React, { useState, useEffect } from 'react';
+import {
+  Users,
+  Building2,
+  ShieldCheck,
+  Calendar,
+  CalendarCheck,
+  Euro,
+  Database,
+  RefreshCw,
+  CloudUpload,
+  Layers,
+  FileText,
+  Tag,
+  Star,
+  MessageSquare,
+  Megaphone,
+  CreditCard,
+  CheckCircle2,
+  AlertCircle,
+  Activity,
+  HeartHandshake,
+} from 'lucide-react';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
 import { MetricCard } from '../../components/admin/MetricCard';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar } from 'recharts';
@@ -45,7 +67,7 @@ export const AdminDashboardPage: React.FC = () => {
   const handleInitFirestore = async (force: boolean = false) => {
     setIsInitializing(true);
     try {
-      const res = await storage.seedFirestoreCollections(force);
+      const res = await storage.seedFirestoreTaxonomy(force);
       setInitResult(res);
       if (res.success) {
         showToast(res.message, 'success');
@@ -60,214 +82,196 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   return (
-    <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
-      <div className="container">
-        <div className="row g-4">
-          {/* Admin Sidebar Navigation */}
-          <div className="col-lg-3 col-12">
+    <div className="min-h-screen bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          {/* Admin Sidebar */}
+          <div className="lg:col-span-3">
             <AdminSidebar />
           </div>
 
           {/* Admin Main Workspace */}
-          <div className="col-lg-9 col-12">
-            <div className="d-flex justify-content-between align-items-center mb-4">
+          <div className="lg:col-span-9 space-y-6">
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div>
-                <h2 className="fw-extrabold text-dark mb-1">
+                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-2">
                   {isBg ? 'Административен контролен панел' : 'Platform Control Center'}
-                </h2>
-                <p className="text-muted small mb-0">
+                </h1>
+                <p className="text-slate-500 text-sm max-w-2xl leading-relaxed">
                   {isBg
                     ? 'Основни показатели, финансови тенденции, сигурност и логове на платформата.'
                     : 'High-level marketplace KPIs, revenue trends, and security audit logs.'}
                 </p>
               </div>
-              <span className="badge bg-success bg-opacity-10 text-success fw-bold px-3 py-2 rounded-pill">
-                ● {isBg ? 'Всички системи работят нормално' : 'All Systems Operational'}
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>{isBg ? 'Всички системи работят нормално' : 'All Systems Operational'}</span>
               </span>
             </div>
 
             {/* 6 Core Admin Metric Cards */}
-            <div className="row g-3 mb-4">
-              <div className="col-md-4 col-sm-6 col-12">
-                <MetricCard
-                  title={isBg ? 'Общо потребители' : 'Total Users'}
-                  value="12,482"
-                  change="+14.2%"
-                  isPositive={true}
-                  icon="bi-people-fill"
-                  color="#0D8DB8"
-                />
-              </div>
-              <div className="col-md-4 col-sm-6 col-12">
-                <MetricCard
-                  title={isBg ? 'Клиенти и организатори' : 'Customers'}
-                  value="10,842"
-                  change="+12.8%"
-                  isPositive={true}
-                  icon="bi-person-heart"
-                  color="#134576"
-                />
-              </div>
-              <div className="col-md-4 col-sm-6 col-12">
-                <MetricCard
-                  title={isBg ? 'Проверени бизнеси' : 'Verified Businesses'}
-                  value="1,640"
-                  change="+8.4%"
-                  isPositive={true}
-                  icon="bi-patch-check-fill"
-                  color="#10B981"
-                />
-              </div>
-              <div className="col-md-4 col-sm-6 col-12">
-                <MetricCard
-                  title={isBg ? 'Активни събития' : 'Active Events'}
-                  value="3,284"
-                  change="+22.0%"
-                  isPositive={true}
-                  icon="bi-calendar-event-fill"
-                  color="#F59E0B"
-                />
-              </div>
-              <div className="col-md-4 col-sm-6 col-12">
-                <MetricCard
-                  title={isBg ? 'Месечни резервации' : 'Monthly Bookings'}
-                  value="1,248"
-                  change="+19.5%"
-                  isPositive={true}
-                  icon="bi-cart-check-fill"
-                  color="#0D8DB8"
-                />
-              </div>
-              <div className="col-md-4 col-sm-6 col-12">
-                <MetricCard
-                  title={isBg ? 'Приходи на платформата' : 'Platform Revenue'}
-                  value="€24,820"
-                  change="+28.3%"
-                  isPositive={true}
-                  icon="bi-currency-euro"
-                  color="#059669"
-                />
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <MetricCard
+                title={isBg ? 'Общо потребители' : 'Total Users'}
+                value="12,482"
+                change="+14.2%"
+                isPositive={true}
+                IconComponent={Users}
+                color="#0D8DB8"
+              />
+              <MetricCard
+                title={isBg ? 'Клиенти и организатори' : 'Customers'}
+                value="10,842"
+                change="+12.8%"
+                isPositive={true}
+                IconComponent={HeartHandshake}
+                color="#134576"
+              />
+              <MetricCard
+                title={isBg ? 'Проверени бизнеси' : 'Verified Businesses'}
+                value="1,640"
+                change="+8.4%"
+                isPositive={true}
+                IconComponent={ShieldCheck}
+                color="#10B981"
+              />
+              <MetricCard
+                title={isBg ? 'Активни събития' : 'Active Events'}
+                value="3,284"
+                change="+22.0%"
+                isPositive={true}
+                IconComponent={Calendar}
+                color="#F59E0B"
+              />
+              <MetricCard
+                title={isBg ? 'Месечни резервации' : 'Monthly Bookings'}
+                value="1,248"
+                change="+19.5%"
+                isPositive={true}
+                IconComponent={CalendarCheck}
+                color="#0D8DB8"
+              />
+              <MetricCard
+                title={isBg ? 'Приходи на платформата' : 'Platform Revenue'}
+                value="€24,820"
+                change="+28.3%"
+                isPositive={true}
+                IconComponent={Euro}
+                color="#059669"
+              />
             </div>
 
             {/* Charts */}
-            <div className="row g-4 mb-4">
-              <div className="col-lg-8 col-12">
-                <div className="card border-0 rounded-4 shadow-sm bg-white p-4 h-100">
-                  <div className="d-flex justify-content-between align-items-center mb-3">
-                    <div>
-                      <h5 className="fw-bold text-dark mb-0">
-                        {isBg ? 'Оборот (GMV) & Приходи на платформата (€)' : 'Platform GMV & Revenue (€)'}
-                      </h5>
-                      <span className="text-muted small">
-                        {isBg ? 'Общ обем на транзакциите в България' : 'Gross merchandise volume across Bulgaria'}
-                      </span>
-                    </div>
-                    <span className="badge bg-light text-primary fw-bold px-3 py-1 border">
-                      {isBg ? 'Растеж 2026' : '2026 Growth'}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <div className="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm">
+                <div className="flex justify-between items-center mb-4">
+                  <div>
+                    <h3 className="font-extrabold text-slate-900 text-base">
+                      {isBg ? 'Оборот (GMV) & Приходи на платформата (€)' : 'Platform GMV & Revenue (€)'}
+                    </h3>
+                    <span className="text-xs text-slate-400">
+                      {isBg ? 'Общ обем на транзакциите в България' : 'Gross merchandise volume across Bulgaria'}
                     </span>
                   </div>
-                  <div style={{ height: 260 }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <AreaChart data={gmvData}>
-                        <defs>
-                          <linearGradient id="gmvGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#0D8DB8" stopOpacity={0.4} />
-                            <stop offset="95%" stopColor="#0D8DB8" stopOpacity={0.0} />
-                          </linearGradient>
-                        </defs>
-                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
-                        <XAxis dataKey="month" stroke="#94A3B8" />
-                        <YAxis stroke="#94A3B8" />
-                        <Tooltip formatter={(val: number) => [`€${val.toLocaleString()}`, isBg ? 'Сума' : 'Amount']} />
-                        <Area type="monotone" dataKey="gmv" stroke="#0D8DB8" fillOpacity={1} fill="url(#gmvGrad)" />
-                      </AreaChart>
-                    </ResponsiveContainer>
-                  </div>
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-cyan-50 text-cyan-700 border border-cyan-100">
+                    {isBg ? 'Растеж 2026' : '2026 Growth'}
+                  </span>
+                </div>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <AreaChart data={gmvData}>
+                      <defs>
+                        <linearGradient id="gmvGrad" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="5%" stopColor="#0D8DB8" stopOpacity={0.4} />
+                          <stop offset="95%" stopColor="#0D8DB8" stopOpacity={0.0} />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#F1F5F9" />
+                      <XAxis dataKey="month" stroke="#94A3B8" />
+                      <YAxis stroke="#94A3B8" />
+                      <Tooltip formatter={(val: number) => [`€${val.toLocaleString()}`, isBg ? 'Сума' : 'Amount']} />
+                      <Area type="monotone" dataKey="gmv" stroke="#0D8DB8" strokeWidth={2} fillOpacity={1} fill="url(#gmvGrad)" />
+                    </AreaChart>
+                  </ResponsiveContainer>
                 </div>
               </div>
 
-              <div className="col-lg-4 col-12">
-                <div className="card border-0 rounded-4 shadow-sm bg-white p-4 h-100">
-                  <h5 className="fw-bold text-dark mb-1">
+              <div className="lg:col-span-4 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div>
+                  <h3 className="font-extrabold text-slate-900 text-base mb-1">
                     {isBg ? 'Изпълнители по категории' : 'Providers by Category'}
-                  </h5>
-                  <span className="text-muted small mb-3 d-block">
+                  </h3>
+                  <span className="text-xs text-slate-400 block mb-4">
                     {isBg ? 'Активни регистрирани бизнеси' : 'Active registered vendors'}
                   </span>
-                  <div style={{ height: 260 }}>
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={categoryDistribution} layout="vertical">
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#F1F5F9" />
-                        <XAxis type="number" stroke="#94A3B8" />
-                        <YAxis dataKey="name" type="category" width={90} stroke="#94A3B8" tick={{ fontSize: 11 }} />
-                        <Tooltip />
-                        <Bar dataKey="count" fill="#134576" radius={[0, 6, 6, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
+                </div>
+                <div className="h-64">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={categoryDistribution} layout="vertical">
+                      <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#F1F5F9" />
+                      <XAxis type="number" stroke="#94A3B8" />
+                      <YAxis dataKey="name" type="category" width={90} stroke="#94A3B8" tick={{ fontSize: 11 }} />
+                      <Tooltip />
+                      <Bar dataKey="count" fill="#0D8DB8" radius={[0, 6, 6, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
                 </div>
               </div>
             </div>
 
-            {/* Cloud Firestore Database Control & Seeding */}
-            <div className="card border-0 rounded-4 shadow-sm bg-white p-4 mb-4">
-              <div className="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-3">
-                <div className="d-flex align-items-center gap-3">
-                  <div
-                    className="rounded-3 d-flex align-items-center justify-content-center"
-                    style={{ width: 48, height: 48, backgroundColor: '#FFF7ED', color: '#EA580C' }}
-                  >
-                    <i className="bi bi-database-fill-gear fs-4"></i>
+            {/* Cloud Firestore Control */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100 shrink-0">
+                    <Database className="w-6 h-6" />
                   </div>
                   <div>
-                    <div className="d-flex align-items-center gap-2">
-                      <h5 className="fw-bold text-dark mb-0">
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-extrabold text-slate-900 text-base">
                         {isBg ? 'Колекции в Cloud Firestore' : 'Cloud Firestore Collections'}
-                      </h5>
-                      <span className="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 rounded-pill small">
+                      </h3>
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 font-mono">
                         eventor-gkdev
                       </span>
                     </div>
-                    <p className="text-muted small mb-0">
+                    <p className="text-xs text-slate-500 leading-relaxed mt-0.5">
                       {isBg
                         ? 'Управление и синхронизиране на 12-те основни колекции в базата данни с реални примерни данни.'
                         : 'Manage and seed the 12 core marketplace database collections with sample data & security rules.'}
                     </p>
                   </div>
                 </div>
-                <div className="d-flex align-items-center gap-2">
+
+                <div className="flex items-center gap-2 shrink-0">
                   <button
-                    className="btn btn-outline-secondary btn-sm rounded-3 fw-semibold"
+                    type="button"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer disabled:opacity-60"
                     disabled={isInitializing}
                     onClick={() => handleInitFirestore(false)}
                   >
                     {isInitializing ? (
-                      <>
-                        <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-                        {isBg ? 'Проверка...' : 'Checking...'}
-                      </>
+                      <span>{isBg ? 'Проверка...' : 'Checking...'}</span>
                     ) : (
                       <>
-                        <i className="bi bi-cloud-arrow-up me-1"></i>
-                        {isBg ? 'Инициализирай Firestore' : 'Seed Firestore'}
+                        <CloudUpload className="w-3.5 h-3.5" />
+                        <span>{isBg ? 'Инициализирай Firestore' : 'Seed Firestore'}</span>
                       </>
                     )}
                   </button>
+
                   <button
-                    className="btn btn-primary btn-sm rounded-3 fw-semibold shadow-xs"
+                    type="button"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 transition shadow-sm cursor-pointer disabled:opacity-60"
                     disabled={isInitializing}
                     onClick={() => handleInitFirestore(true)}
                   >
                     {isInitializing ? (
-                      <>
-                        <span className="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-                        {isBg ? 'Запис...' : 'Writing...'}
-                      </>
+                      <span>{isBg ? 'Запис...' : 'Writing...'}</span>
                     ) : (
                       <>
-                        <i className="bi bi-arrow-repeat me-1"></i>
-                        {isBg ? 'Презапиши / Ре-инициализирай' : 'Force Overwrite / Re-seed'}
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>{isBg ? 'Презапиши / Ре-инициализирай' : 'Force Overwrite / Re-seed'}</span>
                       </>
                     )}
                   </button>
@@ -275,82 +279,100 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
 
               {/* Collections Grid */}
-              <div className="row g-2 pt-2 border-top">
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 pt-4 border-t border-slate-100">
                 {[
-                  { name: 'categories', label: isBg ? 'Категории' : 'Categories', icon: 'bi-grid' },
-                  { name: 'businesses', label: isBg ? 'Бизнес профили' : 'Businesses', icon: 'bi-building' },
-                  { name: 'users', label: isBg ? 'Потребители' : 'Users', icon: 'bi-people' },
-                  { name: 'events', label: isBg ? 'Събития' : 'Events', icon: 'bi-calendar-event' },
-                  { name: 'requests', label: isBg ? 'Запитвания' : 'Requests (RFQ)', icon: 'bi-file-earmark-text' },
-                  { name: 'offers', label: isBg ? 'Оферти' : 'Offers / Quotes', icon: 'bi-tag' },
-                  { name: 'bookings', label: isBg ? 'Резервации' : 'Bookings', icon: 'bi-bookmark-check' },
-                  { name: 'reviews', label: isBg ? 'Отзиви' : 'Reviews', icon: 'bi-star' },
-                  { name: 'conversations', label: isBg ? 'Съобщения' : 'Messages', icon: 'bi-chat-dots' },
-                  { name: 'verificationApplications', label: isBg ? 'Верификации' : 'Verifications', icon: 'bi-patch-check' },
-                  { name: 'promotions', label: isBg ? 'Промоции' : 'Promotions', icon: 'bi-megaphone' },
-                  { name: 'auditLogs', label: isBg ? 'Одитен журнал' : 'Audit Logs', icon: 'bi-shield-check' },
-                  { name: 'subscriptionPlans', label: isBg ? 'Планове' : 'Subscription Plans', icon: 'bi-credit-card-2-front' },
-                ].map((col) => (
-                  <div className="col-lg-3 col-md-4 col-6" key={col.name}>
-                    <div className="p-2 px-3 bg-light rounded-3 d-flex align-items-center justify-content-between border">
-                      <div className="d-flex align-items-center gap-2 small">
-                        <i className={`bi ${col.icon} text-secondary`}></i>
-                        <span className="font-monospace text-dark fw-medium" style={{ fontSize: '0.8rem' }}>
-                          {col.name}
-                        </span>
+                  { name: 'categories', label: isBg ? 'Категории' : 'Categories', icon: Layers },
+                  { name: 'businesses', label: isBg ? 'Бизнес профили' : 'Businesses', icon: Building2 },
+                  { name: 'users', label: isBg ? 'Потребители' : 'Users', icon: Users },
+                  { name: 'events', label: isBg ? 'Събития' : 'Events', icon: Calendar },
+                  { name: 'requests', label: isBg ? 'Запитвания' : 'Requests (RFQ)', icon: FileText },
+                  { name: 'offers', label: isBg ? 'Оферти' : 'Offers / Quotes', icon: Tag },
+                  { name: 'bookings', label: isBg ? 'Резервации' : 'Bookings', icon: CalendarCheck },
+                  { name: 'reviews', label: isBg ? 'Отзиви' : 'Reviews', icon: Star },
+                  { name: 'conversations', label: isBg ? 'Съобщения' : 'Messages', icon: MessageSquare },
+                  { name: 'verificationApplications', label: isBg ? 'Верификации' : 'Verifications', icon: ShieldCheck },
+                  { name: 'promotions', label: isBg ? 'Промоции' : 'Promotions', icon: Megaphone },
+                  { name: 'auditLogs', label: isBg ? 'Одитен журнал' : 'Audit Logs', icon: FileText },
+                  { name: 'subscriptionPlans', label: isBg ? 'Планове' : 'Subscription Plans', icon: CreditCard },
+                ].map((col) => {
+                  const Icon = col.icon;
+                  return (
+                    <div
+                      key={col.name}
+                      className="p-3 bg-slate-50 rounded-2xl border border-slate-200/60 flex items-center justify-between text-xs"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                        <span className="font-mono text-slate-800 font-semibold truncate">{col.name}</span>
                       </div>
                       {initResult?.counts && initResult.counts[col.name] !== undefined ? (
-                        <span className="badge bg-success bg-opacity-10 text-success rounded-pill" style={{ fontSize: '0.7rem' }}>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0">
                           {initResult.counts[col.name]} docs
                         </span>
                       ) : (
-                        <span className="badge bg-secondary bg-opacity-10 text-secondary rounded-pill" style={{ fontSize: '0.7rem' }}>
-                          {isBg ? 'В готовност' : 'Ready'}
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600 shrink-0">
+                          {isBg ? 'Готов' : 'Ready'}
                         </span>
                       )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               {initResult && (
-                <div className={`mt-3 p-3 rounded-3 small d-flex flex-column gap-2 ${initResult.success ? 'bg-success bg-opacity-10 text-success' : 'bg-warning bg-opacity-10 text-dark border border-warning'}`}>
-                  <div className="d-flex align-items-center gap-2">
-                    <i className={`bi ${initResult.success ? 'bi-check-circle-fill' : 'bi-info-circle-fill'} fs-5 ${initResult.success ? 'text-success' : 'text-warning'}`}></i>
+                <div
+                  className={`p-4 rounded-2xl text-xs flex flex-col gap-2 ${
+                    initResult.success
+                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                      : 'bg-amber-50 text-amber-900 border border-amber-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {initResult.success ? (
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                    ) : (
+                      <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                    )}
                     <div>
-                      <strong>{initResult.success ? (isBg ? 'Статус: Успех' : 'Status: Success') : (isBg ? 'Статус: Известие от Firestore' : 'Status: Firestore Notice')}</strong> — {initResult.message}
+                      <strong>
+                        {initResult.success
+                          ? isBg ? 'Статус: Успех' : 'Status: Success'
+                          : isBg ? 'Статус: Известие от Firestore' : 'Status: Firestore Notice'}
+                      </strong>{' '}
+                      — {initResult.message}
                     </div>
                   </div>
-                  {!initResult.success && (
-                    <div className="mt-1 ps-4 text-muted small border-start border-warning ms-1">
-                      💡 <strong>{isBg ? 'Бърза стъпка за активиране на запис:' : 'Quick Step to Enable Direct Seeding:'}</strong> {isBg ? 'Отворете Firebase Console → Firestore Database → таб Rules и приложете правилата от firestore.rules. След това натиснете "Презапиши / Ре-инициализирай" по-горе.' : 'Go to Firebase Console → Firestore Database → Rules tab, and deploy the rules from firestore.rules (or set allow read, write: if true;). Then click Force Overwrite / Re-seed above.'}
-                    </div>
-                  )}
                 </div>
               )}
             </div>
 
-            {/* Recent Audit Log Activity */}
-            <div className="card border-0 rounded-4 shadow-sm bg-white p-4">
-              <h5 className="fw-bold text-dark mb-3">
-                {isBg ? 'Одитен журнал на събитията в реално време' : 'Live Platform Audit Trail'}
-              </h5>
-              <div className="table-responsive">
-                <table className="table table-hover align-middle mb-0">
-                  <thead className="table-light small text-uppercase">
-                    <tr>
-                      <th>{isBg ? 'Време' : 'Timestamp'}</th>
-                      <th>{isBg ? 'Потребител' : 'Actor'}</th>
-                      <th>{isBg ? 'Роля' : 'Role'}</th>
-                      <th>{isBg ? 'Действие' : 'Action'}</th>
-                      <th>{isBg ? 'Обект' : 'Target'}</th>
-                      <th>{isBg ? 'Статус' : 'Status'}</th>
+            {/* Audit Trail Table */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-4">
+              <div className="flex justify-between items-center">
+                <h3 className="text-base font-extrabold text-slate-900">
+                  {isBg ? 'Одитен журнал на събитията в реално време' : 'Live Platform Audit Trail'}
+                </h3>
+                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+                  {auditLogs.length} {isBg ? 'записа' : 'events'}
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr className="border-b border-slate-100 text-slate-400 font-extrabold uppercase tracking-wider">
+                      <th className="py-3 px-3">{isBg ? 'Време' : 'Timestamp'}</th>
+                      <th className="py-3 px-3">{isBg ? 'Потребител' : 'Actor'}</th>
+                      <th className="py-3 px-3">{isBg ? 'Роля' : 'Role'}</th>
+                      <th className="py-3 px-3">{isBg ? 'Действие' : 'Action'}</th>
+                      <th className="py-3 px-3">{isBg ? 'Обект' : 'Target'}</th>
+                      <th className="py-3 px-3">{isBg ? 'Статус' : 'Status'}</th>
                     </tr>
                   </thead>
-                  <tbody>
+                  <tbody className="divide-y divide-slate-100 text-slate-700">
                     {auditLogs.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="text-center py-4 text-muted small">
+                        <td colSpan={6} className="text-center py-8 text-slate-400">
                           {isBg
                             ? 'Все още няма записани одиторски събития във Firestore.'
                             : 'No audit log activities recorded in Firestore yet.'}
@@ -358,22 +380,24 @@ export const AdminDashboardPage: React.FC = () => {
                       </tr>
                     ) : (
                       auditLogs.slice(0, 10).map((log) => (
-                      <tr key={log.id}>
-                        <td className="text-muted small font-monospace">{log.timestamp}</td>
-                        <td className="fw-semibold text-dark small">{log.actor}</td>
-                        <td>
-                          <span className="badge bg-light text-dark border small">{log.role}</span>
-                        </td>
-                        <td className="small font-monospace text-primary">{log.action}</td>
-                        <td className="small text-secondary">{log.target}</td>
-                        <td>
-                          <span className="badge bg-success bg-opacity-10 text-success small">
-                            {log.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
+                        <tr key={log.id} className="hover:bg-slate-50/60 transition">
+                          <td className="py-3 px-3 text-slate-400 font-mono text-[11px]">{log.timestamp}</td>
+                          <td className="py-3 px-3 font-bold text-slate-900">{log.actor}</td>
+                          <td className="py-3 px-3">
+                            <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">
+                              {log.role}
+                            </span>
+                          </td>
+                          <td className="py-3 px-3 font-mono text-cyan-600 font-semibold">{log.action}</td>
+                          <td className="py-3 px-3 text-slate-500">{log.target}</td>
+                          <td className="py-3 px-3">
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                              {log.status}
+                            </span>
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
