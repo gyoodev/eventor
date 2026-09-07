@@ -2,8 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
 
-// Bootstrap JS
-import 'bootstrap/dist/js/bootstrap.bundle.min.js';
+// Pure Tailwind CSS v4 & Modern Design System
+import './styles/tailwind.css';
 
 // Custom SCSS Theme & Overrides
 import './styles/main.scss';

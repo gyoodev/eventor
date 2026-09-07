@@ -4,6 +4,29 @@ import { storage } from '../../services/storageService';
 import { User, NotificationItem, Category, Business, NavMenuItem } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
+import {
+  Sparkles,
+  Search,
+  ChevronDown,
+  ChevronRight,
+  MapPin,
+  Calendar,
+  Calculator,
+  ShieldCheck,
+  Building2,
+  Plus,
+  Bell,
+  User as UserIcon,
+  LogOut,
+  Menu,
+  X,
+  Send,
+  LayoutDashboard,
+  Tag,
+  Sliders,
+  CheckCircle2,
+  Layers,
+} from 'lucide-react';
 
 type OpenGroup = 'explore' | 'planning' | 'business' | null;
 
@@ -137,52 +160,60 @@ export const Navbar: React.FC = () => {
   );
 
   return (
-    <header className="header-wrapper">
+    <header className="sticky top-0 z-40 transition-all duration-200">
       {/* Redesigned Glassmorphic Main Navbar */}
-      <nav className={`navbar navbar-expand-lg navbar-glass ${isScrolled ? 'is-scrolled' : ''}`}>
-        <div className="container">
+      <nav
+        className={`w-full backdrop-blur-xl border-b transition-all duration-200 ${
+          isScrolled
+            ? 'bg-white/95 shadow-md py-2 border-slate-200'
+            : 'bg-white/90 py-3 border-slate-100'
+        }`}
+      >
+        <div className="container mx-auto px-4 flex items-center justify-between">
           {/* Brand Logo with Multi-Stop Gradient Icon */}
-          <Link to="/" className="navbar-brand d-flex align-items-center gap-2.5 text-decoration-none me-4">
-            <div className="brand-logo-badge">
-              <i className="bi bi-stars fs-5"></i>
+          <Link to="/" className="flex items-center gap-2.5 text-decoration-none group shrink-0 mr-6">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-cyan-600 to-teal-400 flex items-center justify-center text-white shadow-sm shadow-cyan-500/30 group-hover:scale-105 transition-transform">
+              <Sparkles className="w-5 h-5 text-slate-900" />
             </div>
-            <span className="fw-extrabold fs-4 tracking-tight text-dark" style={{ letterSpacing: '-0.03em' }}>
-              Event<span className="text-gradient">or</span>
+            <span className="font-black text-2xl tracking-tight text-slate-900 font-sans">
+              Event<span className="text-cyan-600">or</span>
             </span>
           </Link>
 
           {/* Centered Logical Navigation Groups */}
-          <div className="collapse navbar-collapse d-none d-lg-flex" id="navbarNav" ref={navCenterRef}>
-            <ul className="navbar-nav me-auto align-items-center gap-1">
+          <div className="hidden lg:flex items-center gap-2 flex-1" ref={navCenterRef}>
+            <div className="flex items-center gap-1">
               {/* GROUP 1: EXPLORE & CATEGORIES (Mega Menu) */}
-              <li className="nav-item position-relative">
+              <div className="relative">
                 <button
                   type="button"
-                  className={`nav-link-clean ${openGroup === 'explore' ? 'active' : ''}`}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all cursor-pointer ${
+                    openGroup === 'explore' ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
                   onClick={() => toggleGroup('explore')}
                 >
                   <span>{t('nav.exploreGroup')}</span>
-                  <i className={`bi bi-chevron-${openGroup === 'explore' ? 'up' : 'down'} ms-1.5 small-chevron`}></i>
+                  <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${openGroup === 'explore' ? 'rotate-180' : ''}`} />
                 </button>
 
                 {openGroup === 'explore' && (
-                  <div className="mega-menu-panel" style={{ width: '640px' }}>
-                    <div className="row g-4">
+                  <div className="absolute left-0 mt-2.5 w-[640px] bg-white border border-slate-200 rounded-3xl shadow-2xl p-5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="grid grid-cols-12 gap-5">
                       {/* Left: Top Service Categories */}
-                      <div className="col-7 border-end border-light pe-3">
-                        <div className="d-flex justify-content-between align-items-center mb-2 px-1">
-                          <span className="text-uppercase fw-bold text-muted" style={{ fontSize: '0.7rem', letterSpacing: '0.05em' }}>
+                      <div className="col-span-7 border-r border-slate-100 pr-4">
+                        <div className="flex justify-between items-center mb-3 px-1">
+                          <span className="uppercase font-bold text-slate-400 text-[11px] tracking-wider">
                             {t('nav.allCategories')}
                           </span>
                           <Link
                             to="/businesses"
-                            className="small text-primary text-decoration-none fw-semibold"
+                            className="text-xs text-cyan-600 hover:underline font-semibold"
                             onClick={() => setOpenGroup(null)}
                           >
                             {language === 'bg' ? `Всички (${categories.length})` : `View All (${categories.length})`} →
                           </Link>
                         </div>
-                        <div className="d-flex flex-column gap-1">
+                        <div className="flex flex-column gap-1.5">
                           {categories.slice(0, 6).map((cat) => {
                             const catName = language === 'bg' ? (cat.nameBg || cat.name) : (cat.nameEn || cat.name);
                             const catDesc = language === 'bg' ? (cat.descriptionBg || cat.description) : (cat.descriptionEn || cat.description);
@@ -190,27 +221,21 @@ export const Navbar: React.FC = () => {
                               <Link
                                 key={cat.id}
                                 to={`/category/${cat.slug}`}
-                                className="category-flyout-item"
+                                className="flex items-center gap-3 p-2 rounded-2xl hover:bg-base-200/80 transition-colors group"
                                 onClick={() => setOpenGroup(null)}
                               >
-                                <div
-                                  className="cat-icon-tile shadow-xs"
-                                  style={{
-                                    background: '#F0F9FF',
-                                    color: '#0D8DB8',
-                                  }}
-                                >
-                                  <i className={`bi ${cat.icon}`}></i>
+                                <div className="w-9 h-9 rounded-xl bg-sky-50 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+                                  <Layers className="w-4 h-4" />
                                 </div>
-                                <div className="flex-grow-1 overflow-hidden">
-                                  <div className="fw-bold text-dark text-truncate" style={{ fontSize: '0.86rem' }}>
+                                <div className="flex-1 overflow-hidden">
+                                  <div className="font-bold text-slate-800 text-sm truncate">
                                     {catName}
                                   </div>
-                                  <div className="text-muted small text-truncate" style={{ fontSize: '0.73rem' }}>
+                                  <div className="text-slate-400 text-xs truncate">
                                     {catDesc}
                                   </div>
                                 </div>
-                                <i className="bi bi-chevron-right text-muted opacity-50 small"></i>
+                                <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-primary transition-colors" />
                               </Link>
                             );
                           })}
@@ -218,12 +243,12 @@ export const Navbar: React.FC = () => {
                       </div>
 
                       {/* Right: Popular Cities & RFQ Card */}
-                      <div className="col-5 d-flex flex-column justify-content-between ps-2">
+                      <div className="col-span-5 flex flex-col justify-between">
                         <div>
-                          <span className="text-uppercase fw-bold text-muted d-block mb-2 px-1" style={{ fontSize: '0.7rem', letterSpacing: '0.05em' }}>
+                          <span className="uppercase font-bold text-slate-400 text-[11px] tracking-wider block mb-2 px-1">
                             {t('nav.popularCities')}
                           </span>
-                          <div className="d-flex flex-column gap-1 mb-3">
+                          <div className="flex flex-col gap-1 mb-3">
                             {[
                               { name: language === 'bg' ? 'София' : 'Sofia', param: 'Sofia', count: '640+' },
                               { name: language === 'bg' ? 'Пловдив' : 'Plovdiv', param: 'Plovdiv', count: '380+' },
@@ -233,51 +258,42 @@ export const Navbar: React.FC = () => {
                               <Link
                                 key={city.param}
                                 to={`/businesses?city=${encodeURIComponent(city.param)}`}
-                                className="d-flex align-items-center justify-content-between p-1.5 px-2 rounded-2 text-decoration-none text-dark hover-primary small"
+                                className="flex items-center justify-between p-2 rounded-xl text-slate-700 hover:bg-base-200 hover:text-primary text-xs font-semibold transition-colors"
                                 onClick={() => setOpenGroup(null)}
                               >
-                                <span className="d-flex align-items-center gap-1.5">
-                                  <i className="bi bi-geo-alt-fill text-secondary fs-8"></i>
-                                  <span className="fw-semibold">{city.name}</span>
+                                <span className="flex items-center gap-1.5">
+                                  <MapPin className="w-3.5 h-3.5 text-secondary" />
+                                  <span>{city.name}</span>
                                 </span>
-                                <span className="badge bg-light text-muted" style={{ fontSize: '0.68rem' }}>{city.count}</span>
+                                <span className="badge badge-sm badge-ghost text-[10px]">{city.count}</span>
                               </Link>
                             ))}
                             <Link
                               to="/businesses"
-                              className="d-flex align-items-center justify-content-between p-1.5 px-2 rounded-2 text-decoration-none text-primary hover-bg-light small fw-semibold"
-                              style={{ fontSize: '0.78rem' }}
+                              className="flex items-center gap-1.5 p-2 rounded-xl text-primary hover:bg-primary/5 text-xs font-semibold transition-colors"
                               onClick={() => setOpenGroup(null)}
                             >
-                              <span className="d-flex align-items-center gap-1.5">
-                                <i className="bi bi-pin-map-fill fs-8"></i>
-                                <span>{language === 'bg' ? 'Всички 28 области →' : 'All 28 Provinces →'}</span>
-                              </span>
+                              <MapPin className="w-3.5 h-3.5" />
+                              <span>{language === 'bg' ? 'Всички 28 области →' : 'All 28 Provinces →'}</span>
                             </Link>
                           </div>
                         </div>
 
                         {/* Instant RFQ mini banner */}
-                        <div
-                          className="rounded-3 p-3 text-white position-relative overflow-hidden"
-                          style={{
-                            background: 'linear-gradient(135deg, #134576 0%, #0D8DB8 100%)',
-                          }}
-                        >
-                          <span className="badge bg-warning text-dark fw-bold mb-1" style={{ fontSize: '0.65rem' }}>
+                        <div className="rounded-2xl p-3.5 text-white relative overflow-hidden bg-gradient-to-br from-accent to-primary shadow-sm">
+                          <span className="badge badge-warning badge-xs font-bold mb-1 text-[10px]">
                             {language === 'bg' ? 'БЪРЗО ЗАПИТВАНЕ' : 'INSTANT RFQ'}
                           </span>
-                          <h6 className="fw-bold text-white mb-1" style={{ fontSize: '0.85rem' }}>
+                          <h6 className="font-bold text-white text-xs mb-1">
                             {language === 'bg' ? 'Организирате събитие?' : 'Planning an Event?'}
                           </h6>
-                          <p className="text-white-75 mb-2" style={{ fontSize: '0.72rem', lineHeight: 1.3 }}>
+                          <p className="text-white/80 text-[11px] mb-2.5 line-clamp-2">
                             {language === 'bg' ? 'Публикувайте запитване и сравнете топ оферти.' : 'Post your needs and compare verified quotes.'}
                           </p>
                           <Link
                             to="/events/new"
-                            className="btn btn-sm btn-light w-100 rounded-pill fw-bold text-primary shadow-xs"
+                            className="btn btn-xs bg-white text-primary hover:bg-slate-100 border-0 rounded-full w-full font-bold shadow-xs"
                             onClick={() => setOpenGroup(null)}
-                            style={{ fontSize: '0.76rem' }}
                           >
                             + {t('nav.createEvent')}
                           </Link>
@@ -286,42 +302,44 @@ export const Navbar: React.FC = () => {
                     </div>
                   </div>
                 )}
-              </li>
+              </div>
 
               {/* GROUP 2: PLANNING & HOST TOOLS (Dropdown) */}
-              <li className="nav-item position-relative">
+              <div className="relative">
                 <button
                   type="button"
-                  className={`nav-link-clean ${openGroup === 'planning' ? 'active' : ''}`}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all cursor-pointer ${
+                    openGroup === 'planning' ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
                   onClick={() => toggleGroup('planning')}
                 >
                   <span>{t('nav.planningGroup')}</span>
-                  <i className={`bi bi-chevron-${openGroup === 'planning' ? 'up' : 'down'} ms-1.5 small-chevron`}></i>
+                  <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${openGroup === 'planning' ? 'rotate-180' : ''}`} />
                 </button>
 
                 {openGroup === 'planning' && (
-                  <div className="nav-dropdown-card">
-                    <div className="d-flex flex-column gap-1">
+                  <div className="absolute left-0 mt-2.5 w-72 bg-white border border-slate-200 rounded-3xl shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="flex flex-col gap-1">
                       {planningItems.map((item) => (
                         <Link
                           key={item.id}
                           to={item.path}
-                          className="nav-group-item"
+                          className="flex items-center gap-3 p-2.5 rounded-2xl hover:bg-slate-50 transition-colors"
                           onClick={() => setOpenGroup(null)}
                         >
-                          <div className="nav-group-icon bg-primary bg-opacity-10 text-primary">
-                            <i className={`bi ${item.icon}`}></i>
+                          <div className="w-8 h-8 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center shrink-0">
+                            <Calendar className="w-4 h-4" />
                           </div>
-                          <div className="flex-grow-1">
-                            <div className="fw-bold text-dark small d-flex align-items-center gap-1.5">
+                          <div className="flex-1 overflow-hidden">
+                            <div className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
                               <span>{language === 'bg' ? item.labelBg : (item.labelEn || item.labelBg)}</span>
                               {item.badge && (
-                                <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>
+                                <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold">
                                   {item.badge}
                                 </span>
                               )}
                             </div>
-                            <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                            <div className="text-slate-400 text-[11px] truncate">
                               {language === 'bg' ? item.subtextBg : (item.subtextEn || item.subtextBg)}
                             </div>
                           </div>
@@ -330,42 +348,44 @@ export const Navbar: React.FC = () => {
                     </div>
                   </div>
                 )}
-              </li>
+              </div>
 
               {/* GROUP 3: FOR BUSINESSES (Dropdown) */}
-              <li className="nav-item position-relative">
+              <div className="relative">
                 <button
                   type="button"
-                  className={`nav-link-clean ${openGroup === 'business' ? 'active' : ''}`}
+                  className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all cursor-pointer ${
+                    openGroup === 'business' ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-700 hover:bg-slate-100'
+                  }`}
                   onClick={() => toggleGroup('business')}
                 >
                   <span>{t('nav.businessGroup')}</span>
-                  <i className={`bi bi-chevron-${openGroup === 'business' ? 'up' : 'down'} ms-1.5 small-chevron`}></i>
+                  <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${openGroup === 'business' ? 'rotate-180' : ''}`} />
                 </button>
 
                 {openGroup === 'business' && (
-                  <div className="nav-dropdown-card">
-                    <div className="d-flex flex-column gap-1">
+                  <div className="absolute left-0 mt-2.5 w-72 bg-white border border-slate-200 rounded-3xl shadow-2xl p-3 z-50 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="flex flex-col gap-1">
                       {businessItems.map((item) => (
                         <Link
                           key={item.id}
                           to={item.path}
-                          className="nav-group-item"
+                          className="flex items-center gap-3 p-2.5 rounded-2xl hover:bg-slate-50 transition-colors"
                           onClick={() => setOpenGroup(null)}
                         >
-                          <div className="nav-group-icon bg-success bg-opacity-10 text-success">
-                            <i className={`bi ${item.icon}`}></i>
+                          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                            <Building2 className="w-4 h-4" />
                           </div>
-                          <div className="flex-grow-1">
-                            <div className="fw-bold text-dark small d-flex align-items-center gap-1.5">
+                          <div className="flex-1 overflow-hidden">
+                            <div className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
                               <span>{language === 'bg' ? item.labelBg : (item.labelEn || item.labelBg)}</span>
                               {item.badge && (
-                                <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>
+                                <span className="px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[9px] font-bold">
                                   {item.badge}
                                 </span>
                               )}
                             </div>
-                            <div className="text-muted" style={{ fontSize: '0.72rem' }}>
+                            <div className="text-slate-400 text-[11px] truncate">
                               {language === 'bg' ? item.subtextBg : (item.subtextEn || item.subtextBg)}
                             </div>
                           </div>
@@ -374,577 +394,361 @@ export const Navbar: React.FC = () => {
                     </div>
                   </div>
                 )}
-              </li>
-            </ul>
+              </div>
+            </div>
 
-            {/* Right Action Suite & Controls */}
-            <div className="d-flex align-items-center gap-2.5 ms-auto flex-shrink-0">
-              {/* LANGUAGE SELECTOR: ICON + BG OR EN TEXT */}
-              <LanguageSwitcher variant="nav" />
+            {/* Quick Spotlight Trigger Button */}
+            <button
+              type="button"
+              onClick={() => setShowSpotlight(true)}
+              className="ml-auto flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-400 hover:text-slate-700 text-xs transition-colors border border-slate-200 cursor-pointer"
+              title="Global Search (Ctrl+K)"
+            >
+              <Search className="w-3.5 h-3.5 text-cyan-600" />
+              <span>{language === 'bg' ? 'Търси събития, локации...' : 'Search events, pros...'}</span>
+              <kbd className="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[10px] text-slate-500 font-mono">Ctrl K</kbd>
+            </button>
+          </div>
 
-              {/* Notifications Bell */}
-              <div className="position-relative">
-                <button
-                  type="button"
-                  className="btn-icon-nav"
-                  onClick={() => {
-                    setShowNotifs(!showNotifs);
-                    setShowUserMenu(false);
-                  }}
-                  title={language === 'bg' ? 'Известия' : 'Notifications'}
-                  aria-label="Notifications"
-                >
-                  <i className="bi bi-bell"></i>
-                  {unreadNotifs.length > 0 && <span className="notification-dot"></span>}
-                </button>
+          {/* Right Action Suite & Controls */}
+          <div className="flex items-center gap-2.5 shrink-0">
+            {/* LANGUAGE SELECTOR */}
+            <LanguageSwitcher variant="nav" />
 
-                {/* Notifications Flyout Drawer */}
-                {showNotifs && (
-                  <div
-                    className="position-absolute end-0 mt-2 bg-white border border-light rounded-4 shadow-xl overflow-hidden"
-                    style={{ width: 340, zIndex: 1070 }}
-                  >
-                    <div className="p-3 border-bottom d-flex justify-content-between align-items-center bg-light">
-                      <div className="d-flex align-items-center gap-2">
-                        <i className="bi bi-bell-fill text-primary"></i>
-                        <span className="fw-bold text-dark small">
-                          {language === 'bg' ? 'Известия' : 'Notifications'}
-                        </span>
-                        {unreadNotifs.length > 0 && (
-                          <span className="badge bg-primary rounded-pill px-2" style={{ fontSize: '0.7rem' }}>
-                            {unreadNotifs.length}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-muted small" style={{ fontSize: '0.72rem' }}>
-                        {language === 'bg' ? 'В реално време' : 'Real-time'}
+            {/* Notifications Bell */}
+            <div className="relative">
+              <button
+                type="button"
+                className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-cyan-700 relative flex items-center justify-center transition-colors cursor-pointer"
+                onClick={() => {
+                  setShowNotifs(!showNotifs);
+                  setShowUserMenu(false);
+                }}
+                title={language === 'bg' ? 'Известия' : 'Notifications'}
+                aria-label="Notifications"
+              >
+                <Bell className="w-4 h-4" />
+                {unreadNotifs.length > 0 && (
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-600 ring-2 ring-white"></span>
+                )}
+              </button>
+
+              {/* Notifications Flyout Drawer */}
+              {showNotifs && (
+                <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="p-3.5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                    <div className="flex items-center gap-2">
+                      <Bell className="w-4 h-4 text-cyan-600" />
+                      <span className="font-bold text-slate-800 text-xs">
+                        {language === 'bg' ? 'Известия' : 'Notifications'}
                       </span>
-                    </div>
-
-                    <div className="overflow-y-auto" style={{ maxHeight: '320px' }}>
-                      {notifications.length === 0 ? (
-                        <div className="p-4 text-center text-muted small">
-                          {language === 'bg' ? 'Няма нови известия' : 'No notifications yet'}
-                        </div>
-                      ) : (
-                        notifications.slice(0, 5).map((n) => (
-                          <div
-                            key={n.id}
-                            className={`p-3 border-bottom transition-all ${!n.read ? 'bg-primary bg-opacity-10' : 'hover-bg-light'}`}
-                            onClick={() => handleNotifClick(n)}
-                            style={{ cursor: 'pointer' }}
-                          >
-                            <div className="d-flex align-items-start gap-2.5">
-                              <div
-                                className="rounded-circle mt-0.5 d-flex align-items-center justify-content-center flex-shrink-0"
-                                style={{
-                                  width: 32,
-                                  height: 32,
-                                  background: n.type === 'offer' ? '#E0F4FB' : n.type === 'booking' ? '#D1FAE5' : '#E6FDFB',
-                                  color: n.type === 'offer' ? '#0D8DB8' : n.type === 'booking' ? '#10B981' : '#134576',
-                                }}
-                              >
-                                <i
-                                  className={`bi ${
-                                    n.type === 'offer'
-                                      ? 'bi-tag-fill'
-                                      : n.type === 'booking'
-                                      ? 'bi-calendar-check-fill'
-                                      : 'bi-bell-fill'
-                                  } fs-7`}
-                                ></i>
-                              </div>
-                              <div className="flex-grow-1 overflow-hidden">
-                                <div className="fw-semibold text-dark small text-truncate">{n.title}</div>
-                                <div className="text-muted small text-truncate" style={{ fontSize: '0.75rem' }}>
-                                  {n.message}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ))
+                      {unreadNotifs.length > 0 && (
+                        <span className="px-2 py-0.5 rounded-full bg-cyan-600 text-white font-bold text-[10px]">
+                          {unreadNotifs.length}
+                        </span>
                       )}
                     </div>
+                    <span className="text-slate-400 text-[11px]">
+                      {language === 'bg' ? 'В реално време' : 'Real-time'}
+                    </span>
                   </div>
-                )}
-              </div>
 
-              {currentUser ? (
-                <>
-                  {/* Primary Role Context Action CTA */}
-                  {currentUser.role === 'CUSTOMER' && (
-                    <Link
-                      to="/events/new"
-                      className="btn btn-primary btn-sm rounded-pill px-3.5 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5 shadow-xs text-nowrap"
-                      style={{ fontSize: '0.84rem' }}
-                    >
-                      <i className="bi bi-plus-lg"></i>
-                      <span>{t('nav.createEvent')}</span>
-                    </Link>
-                  )}
-
-                  {currentUser.role === 'BUSINESS_OWNER' && (
-                    <Link
-                      to="/business/leads"
-                      className="btn btn-success btn-sm rounded-pill px-3.5 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5 text-white shadow-xs text-nowrap"
-                      style={{ fontSize: '0.84rem' }}
-                    >
-                      <i className="bi bi-lightning-charge-fill"></i>
-                      <span>{t('nav.newLeads')}</span>
-                      <span className="badge bg-white text-success rounded-pill px-1.5 ms-0.5" style={{ fontSize: '0.68rem' }}>
-                        3
-                      </span>
-                    </Link>
-                  )}
-
-                  {currentUser.role === 'ADMIN' && (
-                    <Link
-                      to="/admin"
-                      className="btn btn-danger btn-sm rounded-pill px-3.5 py-1.5 fw-bold d-inline-flex align-items-center gap-1.5 text-white shadow-xs text-nowrap"
-                      style={{ fontSize: '0.84rem' }}
-                    >
-                      <i className="bi bi-shield-lock-fill"></i>
-                      <span>{t('nav.adminPanel')}</span>
-                    </Link>
-                  )}
-
-                  {/* Modern User Profile Pill Dropdown */}
-                  <div className="position-relative ms-1">
-                    <div
-                      className="nav-user-pill d-inline-flex align-items-center gap-2"
-                      onClick={() => {
-                        setShowUserMenu(!showUserMenu);
-                        setShowNotifs(false);
-                      }}
-                      role="button"
-                      tabIndex={0}
-                    >
-                      <img
-                        src={currentUser.avatar || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80'}
-                        alt={currentUser.name}
-                        className="rounded-circle object-fit-cover shadow-2xs"
-                        style={{ width: 28, height: 28 }}
-                      />
-                      <span className="fw-bold text-dark small text-truncate" style={{ maxWidth: 85, fontSize: '0.82rem' }}>
-                        {currentUser.name.split(' ')[0]}
-                      </span>
-                      <span
-                        className={`badge rounded-pill ${
-                          currentUser.role === 'ADMIN'
-                            ? 'bg-danger bg-opacity-10 text-danger'
-                            : (currentUser.role === 'BUSINESS_OWNER' || currentUser.role === 'BUSINESS')
-                            ? 'bg-success bg-opacity-10 text-success'
-                            : 'bg-primary bg-opacity-10 text-primary'
-                        }`}
-                        style={{ fontSize: '0.65rem' }}
-                      >
-                        {currentUser.role === 'ADMIN' ? 'Admin' : (currentUser.role === 'BUSINESS_OWNER' || currentUser.role === 'BUSINESS') ? 'Pro' : 'Client'}
-                      </span>
-                      <i className="bi bi-chevron-down text-muted" style={{ fontSize: '0.65rem' }}></i>
-                    </div>
-
-                    {/* User Dropdown Menu */}
-                    {showUserMenu && (
-                      <div
-                        className="position-absolute end-0 mt-2 p-2 bg-white border border-light rounded-4 shadow-xl"
-                        style={{ width: 260, zIndex: 1070 }}
-                      >
-                        {/* User Identity Header */}
-                        <div className="px-3 py-2.5 border-bottom mb-2 bg-light rounded-3">
-                          <div className="fw-bold text-dark small text-truncate">{currentUser.name}</div>
-                          <div className="text-muted small text-truncate" style={{ fontSize: '0.75rem' }}>
-                            {currentUser.email}
-                          </div>
-                          <div className="d-flex align-items-center gap-1.5 mt-1">
-                            <span className="badge bg-dark text-white rounded-pill" style={{ fontSize: '0.65rem' }}>
-                              Role: {currentUser.role}
-                            </span>
+                  <div className="max-h-72 overflow-y-auto">
+                    {notifications.length === 0 ? (
+                      <div className="p-6 text-center text-slate-400 text-xs">
+                        {language === 'bg' ? 'Няма нови известия' : 'No notifications yet'}
+                      </div>
+                    ) : (
+                      notifications.slice(0, 5).map((n) => (
+                        <div
+                          key={n.id}
+                          className={`p-3 border-b border-slate-100 transition-colors cursor-pointer ${
+                            !n.read ? 'bg-cyan-50/50' : 'hover:bg-slate-50'
+                          }`}
+                          onClick={() => handleNotifClick(n)}
+                        >
+                          <div className="flex items-start gap-2.5">
+                            <div className="w-7 h-7 rounded-full bg-cyan-50 text-cyan-600 flex items-center justify-center shrink-0 mt-0.5">
+                              <Tag className="w-3.5 h-3.5" />
+                            </div>
+                            <div className="flex-1 overflow-hidden">
+                              <div className="font-semibold text-slate-800 text-xs">{n.title}</div>
+                              <div className="text-slate-500 text-[11px] truncate">{n.message}</div>
+                              <div className="text-slate-400 text-[10px] mt-0.5">{n.createdAt}</div>
+                            </div>
                           </div>
                         </div>
-
-                        {/* Direct Profile Link */}
-                        <Link
-                          to="/profile"
-                          className="dropdown-item py-2 px-3 rounded-3 small fw-semibold text-primary bg-primary bg-opacity-10 mb-2 d-flex align-items-center justify-content-between"
-                          onClick={() => setShowUserMenu(false)}
-                        >
-                          <span><i className="bi bi-person-gear me-2"></i> {t('nav.profile')}</span>
-                          <i className="bi bi-arrow-right-short fs-5"></i>
-                        </Link>
-
-                        {/* Navigation Items by Role */}
-                        {currentUser.role === 'CUSTOMER' && (
-                          <>
-                            <Link to="/my-events" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-calendar-check text-primary"></i> <span>{language === 'bg' ? 'Моите събития' : 'My Events'}</span>
-                            </Link>
-                            <Link to="/messages" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-chat-dots text-primary"></i> <span>{t('nav.messages')}</span>
-                            </Link>
-                            <Link to="/favorites" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-heart text-danger"></i> <span>{t('nav.favorites')}</span>
-                            </Link>
-                            <Link to="/dashboard" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-speedometer2 text-primary"></i> <span>{t('nav.dashboard')}</span>
-                            </Link>
-                            <Link to="/requests" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-send text-primary"></i> <span>{t('nav.requests')}</span>
-                            </Link>
-                            <Link to="/offers" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-tag text-primary"></i> <span>{t('nav.offers')}</span>
-                            </Link>
-                            <Link to="/bookings" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-calendar2-check text-primary"></i> <span>{t('nav.bookings')}</span>
-                            </Link>
-                          </>
-                        )}
-
-                        {(currentUser.role === 'BUSINESS_OWNER' || currentUser.role === 'BUSINESS') && (
-                          <>
-                            <Link to="/messages" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-chat-dots text-success"></i> <span>{t('nav.messages')}</span>
-                            </Link>
-                            <Link to="/business/dashboard" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-speedometer2 text-success"></i> <span>{t('nav.dashboard')}</span>
-                            </Link>
-                            <Link to="/business/leads" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-lightning-charge text-success"></i> <span>{t('nav.newLeads')}</span>
-                            </Link>
-                            <Link to="/business/bookings" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-calendar2-check text-success"></i> <span>{t('nav.bookings')}</span>
-                            </Link>
-                            <Link to="/pricing" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-star-fill text-warning"></i> <span>{t('nav.pricingPlans')}</span>
-                            </Link>
-                          </>
-                        )}
-
-                        {currentUser.role === 'ADMIN' && (
-                          <>
-                            <Link to="/admin" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-shield-check text-danger"></i> <span>{t('nav.adminPanel')}</span>
-                            </Link>
-                            <Link to="/admin/users" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-people text-danger"></i> <span>{language === 'bg' ? 'Потребители' : 'User Directory'}</span>
-                            </Link>
-                            <Link to="/admin/settings" className="dropdown-item py-2 px-3 rounded-3 small d-flex align-items-center gap-2" onClick={() => setShowUserMenu(false)}>
-                              <i className="bi bi-gear text-danger"></i> <span>{language === 'bg' ? 'Настройки' : 'Platform Settings'}</span>
-                            </Link>
-                          </>
-                        )}
-
-                        <hr className="dropdown-divider my-1.5" />
-                        <button
-                          className="dropdown-item py-2 px-3 rounded-3 text-danger small"
-                          onClick={handleLogout}
-                        >
-                          <i className="bi bi-box-arrow-right me-2"></i> {t('nav.logout')}
-                        </button>
-                      </div>
+                      ))
                     )}
                   </div>
-                </>
-              ) : (
-                <div className="d-flex align-items-center gap-2 ms-2">
-                  <Link
-                    to="/login"
-                    className="btn btn-outline-primary btn-sm rounded-pill px-3 py-1.5 fw-bold text-nowrap"
-                    style={{ fontSize: '0.84rem' }}
-                  >
-                    {language === 'bg' ? 'Вход' : 'Log In'}
-                  </Link>
-                  <Link
-                    to="/register"
-                    className="btn btn-primary btn-sm rounded-pill px-3.5 py-1.5 fw-bold text-white shadow-xs text-nowrap"
-                    style={{ fontSize: '0.84rem' }}
-                  >
-                    {language === 'bg' ? 'Регистрация' : 'Sign Up'}
-                  </Link>
                 </div>
               )}
             </div>
-          </div>
 
-          {/* Mobile Actions: Language Icon + BG/EN & Hamburger */}
-          <div className="d-flex align-items-center gap-2 d-lg-none">
-            <LanguageSwitcher variant="nav" />
-            <button
-              className="navbar-toggler border-0 shadow-none p-1"
-              type="button"
-              onClick={() => setShowMobileNav(!showMobileNav)}
-              aria-label="Toggle navigation"
-            >
-              <i className={`bi ${showMobileNav ? 'bi-x-lg' : 'bi-list'} fs-2 text-dark`}></i>
-            </button>
-          </div>
-        </div>
-
-        {/* 3. Perfectly Grouped Mobile Drawer */}
-        {showMobileNav && (
-          <div className="d-lg-none bg-white border-top border-light px-3 py-3 shadow-lg">
-            {/* Quick Profile / Auth Bar */}
+            {/* User Profile Or Guest Auth */}
             {currentUser ? (
-              <div className="d-flex align-items-center justify-content-between p-2.5 mb-3 bg-light rounded-3">
-                <Link
-                  to="/profile"
-                  className="d-flex align-items-center gap-2 text-decoration-none"
-                  onClick={() => setShowMobileNav(false)}
+              <div className="relative">
+                <button
+                  type="button"
+                  className="flex items-center gap-2 p-1 pl-2 pr-3 rounded-full bg-slate-100 hover:bg-slate-200/80 border border-slate-200 transition-colors cursor-pointer"
+                  onClick={() => {
+                    setShowUserMenu(!showUserMenu);
+                    setShowNotifs(false);
+                  }}
                 >
                   <img
-                    src={currentUser.avatar || 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&auto=format&fit=crop&q=80'}
+                    src={currentUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150'}
                     alt={currentUser.name}
-                    className="rounded-circle object-fit-cover"
-                    style={{ width: 36, height: 36 }}
+                    className="w-7 h-7 rounded-full object-cover border border-white"
                   />
-                  <div>
-                    <div className="fw-bold text-dark small">{currentUser.name}</div>
-                    <span className="badge bg-primary bg-opacity-10 text-primary" style={{ fontSize: '0.65rem' }}>
-                      {currentUser.role}
-                    </span>
-                  </div>
-                </Link>
-                <button
-                  className="btn btn-sm btn-outline-danger rounded-pill px-2.5 py-1"
-                  onClick={handleLogout}
-                  title="Logout"
-                >
-                  <i className="bi bi-box-arrow-right"></i>
+                  <span className="font-bold text-slate-800 text-xs max-w-24 truncate">
+                    {currentUser.name.split(' ')[0]}
+                  </span>
+                  <span className="px-1.5 py-0.5 rounded-full bg-cyan-600 text-white font-bold text-[9px]">
+                    {currentUser.role === 'ADMIN' ? 'Admin' : currentUser.role === 'BUSINESS_OWNER' ? 'Pro' : 'Host'}
+                  </span>
+                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
                 </button>
+
+                {showUserMenu && (
+                  <div className="absolute right-0 mt-2 w-56 bg-white border border-slate-200 rounded-3xl shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="px-3 py-2 border-b border-slate-100 mb-1">
+                      <div className="font-bold text-slate-800 text-xs truncate">{currentUser.name}</div>
+                      <div className="text-slate-400 text-[11px] truncate">{currentUser.email}</div>
+                    </div>
+
+                    <Link
+                      to="/profile"
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-slate-50 text-slate-700 text-xs font-semibold"
+                      onClick={() => setShowUserMenu(false)}
+                    >
+                      <UserIcon className="w-4 h-4 text-cyan-600" />
+                      <span>{t('nav.profile')}</span>
+                    </Link>
+
+                    <Link
+                      to="/requests"
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-slate-50 text-slate-700 text-xs font-semibold"
+                      onClick={() => setShowUserMenu(false)}
+                    >
+                      <Send className="w-4 h-4 text-cyan-600" />
+                      <span>{language === 'bg' ? 'Моите запитвания' : 'My Requests'}</span>
+                    </Link>
+
+                    <Link
+                      to="/my-events"
+                      className="flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-slate-50 text-slate-700 text-xs font-semibold"
+                      onClick={() => setShowUserMenu(false)}
+                    >
+                      <Calendar className="w-4 h-4 text-cyan-600" />
+                      <span>{language === 'bg' ? 'Моите събития' : 'My Events'}</span>
+                    </Link>
+
+                    {currentUser.role === 'BUSINESS_OWNER' && (
+                      <Link
+                        to="/business/dashboard"
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-emerald-50 text-emerald-700 text-xs font-semibold"
+                        onClick={() => setShowUserMenu(false)}
+                      >
+                        <Building2 className="w-4 h-4 text-emerald-600" />
+                        <span>{language === 'bg' ? 'Бизнес панел' : 'Business Dashboard'}</span>
+                      </Link>
+                    )}
+
+                    {currentUser.role === 'ADMIN' && (
+                      <Link
+                        to="/admin"
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-rose-50 text-rose-700 text-xs font-semibold"
+                        onClick={() => setShowUserMenu(false)}
+                      >
+                        <LayoutDashboard className="w-4 h-4 text-rose-600" />
+                        <span>{language === 'bg' ? 'Админ панел' : 'Admin Panel'}</span>
+                      </Link>
+                    )}
+
+                    <div className="border-t border-slate-100 my-1"></div>
+
+                    <button
+                      type="button"
+                      onClick={handleLogout}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-rose-50 text-rose-600 text-xs font-semibold cursor-pointer"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span>{language === 'bg' ? 'Изход' : 'Log Out'}</span>
+                    </button>
+                  </div>
+                )}
               </div>
             ) : (
-              <div className="d-flex gap-2 mb-3">
-                <Link
-                  to="/login"
-                  className="btn btn-outline-primary w-50 py-2 small fw-bold text-center rounded-pill"
-                  onClick={() => setShowMobileNav(false)}
-                >
-                  <i className="bi bi-box-arrow-in-right me-1"></i>
-                  {language === 'bg' ? 'Вход' : 'Log In'}
+              <div className="flex items-center gap-2">
+                <Link to="/login" className="px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors">
+                  {t('nav.login')}
                 </Link>
-                <Link
-                  to="/register"
-                  className="btn btn-primary w-50 py-2 small fw-bold text-center text-white rounded-pill shadow-xs"
-                  onClick={() => setShowMobileNav(false)}
-                >
-                  <i className="bi bi-person-plus-fill me-1"></i>
-                  {language === 'bg' ? 'Регистрация' : 'Sign Up'}
+                <Link to="/register" className="btn-primary-modern text-xs py-1.5 px-4 shadow-sm">
+                  {t('nav.register')}
                 </Link>
               </div>
             )}
 
-            {/* GROUP 1: EXPLORE */}
-            <div className="mb-3">
-              <span className="fw-bold text-uppercase text-muted small px-1 d-block mb-1.5" style={{ fontSize: '0.68rem', letterSpacing: '0.05em' }}>
-                {t('nav.exploreGroup')}
-              </span>
-              <div className="d-flex flex-column gap-1">
+            {/* Mobile Hamburger Button */}
+            <button
+              type="button"
+              className="lg:hidden w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+              onClick={() => setShowMobileNav(!showMobileNav)}
+              aria-label="Toggle Navigation"
+            >
+              {showMobileNav ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
+        </div>
+
+        {/* Mobile Navigation Drawer */}
+        {showMobileNav && (
+          <div className="lg:hidden bg-white border-t border-slate-100 p-4 mt-2 animate-in slide-in-from-top-4 duration-200 shadow-xl">
+            <div className="flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMobileNav(false);
+                  setShowSpotlight(true);
+                }}
+                className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 text-slate-500 text-xs font-semibold"
+              >
+                <span className="flex items-center gap-2">
+                  <Search className="w-4 h-4 text-cyan-600" />
+                  <span>{language === 'bg' ? 'Търсене на услуги и локации...' : 'Search services & venues...'}</span>
+                </span>
+                <kbd className="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[10px] text-slate-500 font-mono">Ctrl K</kbd>
+              </button>
+
+              <div className="space-y-1">
                 <Link
                   to="/businesses"
-                  className="nav-link-pill py-2 px-3"
-                  onClick={() => setShowMobileNav(false)}
+                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-semibold text-sm text-slate-800"
                 >
-                  <i className="bi bi-compass text-primary me-2"></i>
-                  {t('nav.findPros')}
+                  <span>{t('nav.exploreGroup')}</span>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
                 </Link>
-                <div className="row g-1 px-2 pt-1">
-                  {categories.slice(0, 4).map((c) => (
-                    <div className="col-6" key={c.id}>
-                      <Link
-                        to={`/category/${c.slug}`}
-                        className="p-1.5 rounded-2 bg-light d-flex align-items-center gap-1.5 text-decoration-none text-dark small"
-                        onClick={() => setShowMobileNav(false)}
-                      >
-                        <i className={`bi ${c.icon} text-primary fs-7`}></i>
-                        <span className="text-truncate" style={{ fontSize: '0.75rem' }}>
-                          {language === 'bg' ? (c.nameBg || c.name) : (c.nameEn || c.name)}
-                        </span>
-                      </Link>
-                    </div>
-                  ))}
-                </div>
+                <Link
+                  to="/tools"
+                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-semibold text-sm text-slate-800"
+                >
+                  <span>{language === 'bg' ? 'Инструменти & Бюджети' : 'Planning Tools'}</span>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </Link>
+                <Link
+                  to="/requests"
+                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-semibold text-sm text-slate-800"
+                >
+                  <span>{language === 'bg' ? 'Моите запитвания' : 'My Requests'}</span>
+                  <ChevronRight className="w-4 h-4 text-slate-400" />
+                </Link>
+                <Link
+                  to="/verified-partner"
+                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-semibold text-sm text-cyan-600"
+                >
+                  <span>{language === 'bg' ? 'Стани Партньор' : 'Become Partner'}</span>
+                  <ChevronRight className="w-4 h-4 text-cyan-600" />
+                </Link>
               </div>
-            </div>
 
-            {/* GROUP 2: PLANNING */}
-            <div className="mb-3 border-top pt-2">
-              <span className="fw-bold text-uppercase text-muted small px-1 d-block mb-1.5" style={{ fontSize: '0.68rem', letterSpacing: '0.05em' }}>
-                {t('nav.planningGroup')}
-              </span>
-              <div className="d-flex flex-column gap-1">
-                {planningItems.map((item) => (
-                  <Link
-                    key={item.id}
-                    to={item.path}
-                    className="nav-link-pill py-2 px-3 d-flex align-items-center justify-content-between"
-                    onClick={() => setShowMobileNav(false)}
-                  >
-                    <span className="d-flex align-items-center">
-                      <i className={`bi ${item.icon} text-primary me-2`}></i>
-                      <span>{language === 'bg' ? item.labelBg : (item.labelEn || item.labelBg)}</span>
-                    </span>
-                    {item.badge && (
-                      <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>
-                        {item.badge}
-                      </span>
-                    )}
-                  </Link>
-                ))}
+              <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
+                <LanguageSwitcher variant="pill" />
+                <Link
+                  to="/events/new"
+                  className="btn-primary-modern text-xs py-2 px-4 shadow-sm"
+                >
+                  <Plus className="w-3.5 h-3.5 mr-1" />
+                  {t('nav.createEvent')}
+                </Link>
               </div>
-            </div>
-
-            {/* GROUP 3: FOR BUSINESSES */}
-            <div className="mb-3 border-top pt-2">
-              <span className="fw-bold text-uppercase text-muted small px-1 d-block mb-1.5" style={{ fontSize: '0.68rem', letterSpacing: '0.05em' }}>
-                {t('nav.businessGroup')}
-              </span>
-              <div className="d-flex flex-column gap-1">
-                {businessItems.map((item) => (
-                  <Link
-                    key={item.id}
-                    to={item.path}
-                    className="nav-link-pill py-2 px-3 d-flex align-items-center justify-content-between"
-                    onClick={() => setShowMobileNav(false)}
-                  >
-                    <span className="d-flex align-items-center">
-                      <i className={`bi ${item.icon} text-success me-2`}></i>
-                      <span>{language === 'bg' ? item.labelBg : (item.labelEn || item.labelBg)}</span>
-                    </span>
-                    {item.badge && (
-                      <span className="badge bg-danger rounded-pill" style={{ fontSize: '0.65rem' }}>
-                        {item.badge}
-                      </span>
-                    )}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* Mobile Shortcuts */}
-            <div className="d-flex gap-2 border-top pt-3">
-              <Link
-                to="/favorites"
-                className="btn btn-light w-50 py-2 small fw-bold d-flex align-items-center justify-content-center gap-1.5"
-                onClick={() => setShowMobileNav(false)}
-              >
-                <i className="bi bi-heart text-danger"></i>
-                <span>{t('nav.favorites')}</span>
-              </Link>
-              <Link
-                to="/messages"
-                className="btn btn-light w-50 py-2 small fw-bold d-flex align-items-center justify-content-center gap-1.5"
-                onClick={() => setShowMobileNav(false)}
-              >
-                <i className="bi bi-chat-dots text-primary"></i>
-                <span>{t('nav.messages')}</span>
-              </Link>
             </div>
           </div>
         )}
       </nav>
 
-      {/* 4. Global Spotlight Search Modal (Ctrl+K) */}
+      {/* Global Spotlight Search Modal */}
       {showSpotlight && (
-        <div className="spotlight-backdrop" onClick={() => setShowSpotlight(false)}>
-          <div className="spotlight-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="p-3 border-bottom d-flex align-items-center gap-3">
-              <i className="bi bi-search text-primary fs-5"></i>
+        <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-slate-950/75 backdrop-blur-md animate-in fade-in duration-150">
+          <div className="w-full max-w-2xl bg-white border border-slate-200 rounded-3xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150">
+            <div className="p-4 border-b border-slate-100 flex items-center gap-3">
+              <Search className="w-5 h-5 text-cyan-600 shrink-0" />
               <input
                 ref={searchInputRef}
                 type="text"
-                className="form-control border-0 shadow-none fs-6 p-0 text-dark"
-                placeholder={t('nav.searchPlaceholder')}
+                className="w-full bg-transparent border-0 outline-none text-base text-slate-800 placeholder:text-slate-400 font-medium"
+                placeholder={language === 'bg' ? 'Търсене на категории, изпълнители, градове...' : 'Search categories, vendors, cities...'}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               <button
-                className="btn btn-sm btn-light rounded-pill px-2.5 py-1 text-muted"
+                type="button"
                 onClick={() => setShowSpotlight(false)}
+                className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
-                ESC
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-3" style={{ maxHeight: 380, overflowY: 'auto' }}>
+            <div className="max-h-96 overflow-y-auto p-4 space-y-4">
               {searchQuery ? (
                 <>
-                  {/* Matching Categories */}
-                  <div className="text-muted small fw-bold text-uppercase mb-2" style={{ fontSize: '0.68rem' }}>
-                    {t('nav.allCategories')}
-                  </div>
-                  <div className="d-flex flex-column gap-1 mb-3">
-                    {filteredCategories.slice(0, 3).map((cat) => (
-                      <Link
-                        key={cat.id}
-                        to={`/category/${cat.slug}`}
-                        className="p-2 rounded-3 text-decoration-none text-dark hover-bg-light d-flex align-items-center justify-content-between"
-                        onClick={() => setShowSpotlight(false)}
-                      >
-                        <div className="d-flex align-items-center gap-2">
-                          <i className={`bi ${cat.icon} text-primary fs-6`}></i>
-                          <span className="fw-semibold small">
-                            {language === 'bg' ? (cat.nameBg || cat.name) : (cat.nameEn || cat.name)}
-                          </span>
-                        </div>
-                        <i className="bi bi-arrow-right-short text-muted"></i>
-                      </Link>
-                    ))}
-                  </div>
+                  {filteredCategories.length > 0 && (
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-2">
+                        {language === 'bg' ? 'Категории' : 'Categories'}
+                      </div>
+                      <div className="space-y-1">
+                        {filteredCategories.map((c) => (
+                          <Link
+                            key={c.id}
+                            to={`/category/${c.slug}`}
+                            onClick={() => setShowSpotlight(false)}
+                            className="flex items-center justify-between p-2.5 rounded-2xl hover:bg-slate-50 text-sm text-slate-700 font-semibold"
+                          >
+                            <span>{language === 'bg' ? (c.nameBg || c.name) : (c.nameEn || c.name)}</span>
+                            <ChevronRight className="w-4 h-4 text-slate-400" />
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
 
-                  {/* Matching Businesses */}
-                  <div className="text-muted small fw-bold text-uppercase mb-2" style={{ fontSize: '0.68rem' }}>
-                    {language === 'bg' ? 'Изпълнители & Зали' : 'Vendors & Venues'}
-                  </div>
-                  <div className="d-flex flex-column gap-1">
-                    {filteredBusinesses.slice(0, 4).map((biz) => (
-                      <Link
-                        key={biz.id}
-                        to={`/business/${biz.slug}`}
-                        className="p-2 rounded-3 text-decoration-none text-dark hover-bg-light d-flex align-items-center justify-content-between"
-                        onClick={() => setShowSpotlight(false)}
-                      >
-                        <div className="d-flex align-items-center gap-2.5">
-                          <img
-                            src={biz.coverImage || biz.logoImage}
-                            alt={biz.name}
-                            className="rounded-2 object-fit-cover"
-                            style={{ width: 34, height: 34 }}
-                          />
-                          <div>
-                            <div className="fw-semibold small">{biz.name}</div>
-                            <div className="text-muted" style={{ fontSize: '0.72rem' }}>
-                              {biz.categoryName} · {biz.city}
+                  {filteredBusinesses.length > 0 && (
+                    <div>
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 px-2">
+                        {language === 'bg' ? 'Изпълнители' : 'Businesses'}
+                      </div>
+                      <div className="space-y-1">
+                        {filteredBusinesses.map((b) => (
+                          <Link
+                            key={b.id}
+                            to={`/business/${b.slug}`}
+                            onClick={() => setShowSpotlight(false)}
+                            className="flex items-center justify-between p-2.5 rounded-2xl hover:bg-slate-50 text-sm text-slate-700 font-semibold"
+                          >
+                            <div>
+                              <div className="font-bold text-slate-900">{b.name}</div>
+                              <div className="text-xs text-slate-400 font-normal">
+                                {b.categoryName} • {b.city}
+                              </div>
                             </div>
-                          </div>
-                        </div>
-                        <span className="badge bg-light text-dark border">
-                          ★ {biz.rating}
-                        </span>
-                      </Link>
-                    ))}
-                  </div>
+                            <ChevronRight className="w-4 h-4 text-slate-400" />
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {filteredCategories.length === 0 && filteredBusinesses.length === 0 && (
+                    <div className="p-8 text-center text-slate-400 text-sm">
+                      {language === 'bg' ? 'Няма намерени резултати.' : 'No results found.'}
+                    </div>
+                  )}
                 </>
               ) : (
-                <div>
-                  <div className="text-muted small fw-bold text-uppercase mb-2" style={{ fontSize: '0.68rem' }}>
-                    {language === 'bg' ? 'Популярни бързи търсения' : 'Trending Searches'}
-                  </div>
-                  <div className="d-flex flex-wrap gap-1.5 mb-3">
-                    {[
-                      { name: 'Sofia Wedding Photographers', link: '/businesses?category=photo-video&city=Sofia' },
-                      { name: 'Plovdiv DJs & Sound', link: '/businesses?category=dj-music&city=Plovdiv' },
-                      { name: 'Luxury Banquet Venues', link: '/businesses?category=venues' },
-                      { name: 'Cocktail Catering', link: '/businesses?category=catering' },
-                    ].map((item) => (
-                      <Link
-                        key={item.name}
-                        to={item.link}
-                        className="badge bg-light text-secondary text-decoration-none p-2 rounded-pill hover-primary border"
-                        onClick={() => setShowSpotlight(false)}
-                      >
-                        <i className="bi bi-search me-1"></i> {item.name}
-                      </Link>
-                    ))}
-                  </div>
+                <div className="p-4 text-center text-slate-400 text-sm">
+                  {language === 'bg' ? 'Въведете ключова дума за търсене...' : 'Type a keyword to start searching...'}
                 </div>
               )}
             </div>

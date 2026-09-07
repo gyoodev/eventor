@@ -4,6 +4,7 @@ import { storage } from '../../services/storageService';
 import { useToast } from '../common/ToastContext';
 import { Business, EventType } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { X, Sparkles, ShieldCheck, Calendar, MapPin, Users, Send, Loader2 } from 'lucide-react';
 
 interface RequestQuoteModalProps {
   isOpen: boolean;
@@ -65,8 +66,8 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
       setSubmitting(false);
       showToast(
         language === 'bg'
-          ? 'Вашето запитване беше изпратено до подходящи професионалисти!'
-          : 'Your quote request has been sent to matching professionals!',
+          ? 'Вашето запитване беше изпратено до подходящи проверени професионалисти!'
+          : 'Your quote request has been sent to matching verified professionals!',
         'success'
       );
       onClose();
@@ -76,205 +77,229 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
   return (
     <AnimatePresence>
       <div
-        className="modal show d-block"
-        tabIndex={-1}
-        style={{ backgroundColor: 'rgba(15, 23, 42, 0.65)', zIndex: 1055 }}
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md overflow-y-auto"
         onClick={onClose}
       >
-        <div
-          className="modal-dialog modal-dialog-centered modal-lg"
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          className="relative w-full max-w-2xl my-8 bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="modal-content border-0 rounded-4 shadow-xl overflow-hidden"
-          >
-            <div className="modal-header bg-light border-bottom p-4">
-              <div>
-                <h4 className="modal-title fw-bold text-dark mb-1">
-                  {targetBusiness
-                    ? (language === 'bg' ? `Запитване за оферта от ${targetBusiness.name}` : `Request Quote from ${targetBusiness.name}`)
-                    : (language === 'bg' ? 'Запитване за оферти от професионалисти' : 'Request Offers from Event Professionals')}
-                </h4>
-                <p className="text-muted small mb-0">
-                  {targetBusiness
-                    ? (language === 'bg' ? 'Попълнете изискванията си, за да получите индивидуално предложение.' : 'Fill out your requirements to receive a customized proposal.')
-                    : (language === 'bg' ? 'Опишете събитието си, за да получите персонализирани оферти и да сравните цени.' : 'Describe your event to receive personalized offers and compare pricing.')}
-                </p>
+          {/* Header */}
+          <div className="p-6 md:p-8 bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white flex items-start justify-between relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
+            <div className="relative z-10">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 text-xs font-bold tracking-wide uppercase mb-3">
+                <Sparkles className="w-3.5 h-3.5" />
+                {targetBusiness ? (language === 'bg' ? 'Директно запитване' : 'Direct RFQ') : (language === 'bg' ? 'Запитване за оферти' : 'Request Quotes')}
               </div>
-              <button
-                type="button"
-                className="btn-close"
-                onClick={onClose}
-                aria-label="Close"
-              ></button>
+              <h3 className="text-2xl font-black text-white tracking-tight">
+                {targetBusiness
+                  ? (language === 'bg' ? `Запитване към ${targetBusiness.name}` : `Request Quote from ${targetBusiness.name}`)
+                  : (language === 'bg' ? 'Поискай индивидуални оферти' : 'Request Offers from Event Specialists')}
+              </h3>
+              <p className="text-slate-300 text-xs md:text-sm mt-1 leading-relaxed">
+                {targetBusiness
+                  ? (language === 'bg' ? 'Попълнете параметрите на събитието, за да получите конкретна оферта.' : 'Fill out your event details to receive an exact tailored offer.')
+                  : (language === 'bg' ? 'Опишете нуждите си и проверените изпълнители ще Ви изпратят персонализирани предложения.' : 'Describe your event and verified vendors will submit custom proposals to your inbox.')}
+              </p>
             </div>
 
-            <form onSubmit={handleSubmit}>
-              <div className="modal-body p-4">
-                <div className="row g-3">
-                  {/* Event Selection or Custom Title */}
-                  <div className="col-md-6">
-                    <label className="form-label fw-semibold small text-muted">
-                      {language === 'bg' ? 'Изберете събитие' : 'Select Event Workspace'}
-                    </label>
-                    <select
-                      className="form-select rounded-3"
-                      value={selectedEventId}
-                      onChange={(e) => {
-                        setSelectedEventId(e.target.value);
-                        const ev = activeEvents.find((x) => x.id === e.target.value);
-                        if (ev) {
-                          setEventTitle(ev.title);
-                          setCity(ev.city);
-                          setDate(ev.date);
-                          setGuestCount(ev.guestCount);
-                          setEventType(ev.eventType);
-                        }
-                      }}
-                    >
-                      {activeEvents.map((ev) => (
-                        <option key={ev.id} value={ev.id}>
-                          {ev.title} ({ev.city})
-                        </option>
-                      ))}
-                      <option value="">{language === 'bg' ? '+ Ново събитие' : '+ New Unlisted Event'}</option>
-                    </select>
-                  </div>
+            <button
+              type="button"
+              className="relative z-10 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+              onClick={onClose}
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
 
-                  <div className="col-md-6">
-                    <label className="form-label fw-semibold small text-muted">
-                      {language === 'bg' ? 'Тип събитие' : 'Event Type'}
-                    </label>
-                    <select
-                      className="form-select rounded-3"
-                      value={eventType}
-                      onChange={(e) => setEventType(e.target.value as EventType)}
-                    >
-                      <option value="Wedding">{language === 'bg' ? 'Сватба' : 'Wedding'}</option>
-                      <option value="Birthday">{language === 'bg' ? 'Рожден ден' : 'Birthday'}</option>
-                      <option value="Corporate Event">{language === 'bg' ? 'Корпоративно събитие' : 'Corporate Event'}</option>
-                      <option value="Party">{language === 'bg' ? 'Парти' : 'Party'}</option>
-                      <option value="Baptism">{language === 'bg' ? 'Кръщене' : 'Baptism'}</option>
-                      <option value="Anniversary">{language === 'bg' ? 'Годишнина' : 'Anniversary'}</option>
-                      <option value="Conference">{language === 'bg' ? 'Конференция' : 'Conference'}</option>
-                      <option value="Other">{language === 'bg' ? 'Друго' : 'Other'}</option>
-                    </select>
-                  </div>
+          {/* Form Content */}
+          <form onSubmit={handleSubmit}>
+            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Event Selection */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    {language === 'bg' ? 'Изберете събитие' : 'Event Workspace'}
+                  </label>
+                  <select
+                    className="input-modern"
+                    value={selectedEventId}
+                    onChange={(e) => {
+                      setSelectedEventId(e.target.value);
+                      const ev = activeEvents.find((x) => x.id === e.target.value);
+                      if (ev) {
+                        setEventTitle(ev.title);
+                        setCity(ev.city);
+                        setDate(ev.date);
+                        setGuestCount(ev.guestCount);
+                        setEventType(ev.eventType);
+                      }
+                    }}
+                  >
+                    {activeEvents.map((ev) => (
+                      <option key={ev.id} value={ev.id}>
+                        {ev.title} ({ev.city})
+                      </option>
+                    ))}
+                    <option value="">{language === 'bg' ? '+ Ново събитие' : '+ New Unlisted Event'}</option>
+                  </select>
+                </div>
 
-                  {/* Location & Date */}
-                  <div className="col-md-6">
-                    <label className="form-label fw-semibold small text-muted">
-                      {language === 'bg' ? 'Локация / Град' : 'Location / City'}
-                    </label>
-                    <input
-                      type="text"
-                      className="form-control rounded-3"
-                      value={city}
-                      onChange={(e) => setCity(e.target.value)}
-                      required
-                    />
-                  </div>
+                {/* Event Type */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    {language === 'bg' ? 'Тип събитие' : 'Event Type'}
+                  </label>
+                  <select
+                    className="input-modern"
+                    value={eventType}
+                    onChange={(e) => setEventType(e.target.value as EventType)}
+                  >
+                    <option value="Wedding">{language === 'bg' ? 'Сватба' : 'Wedding'}</option>
+                    <option value="Birthday">{language === 'bg' ? 'Рожден ден' : 'Birthday'}</option>
+                    <option value="Corporate Event">{language === 'bg' ? 'Корпоративно събитие' : 'Corporate Event'}</option>
+                    <option value="Party">{language === 'bg' ? 'Парти' : 'Party'}</option>
+                    <option value="Baptism">{language === 'bg' ? 'Кръщене' : 'Baptism'}</option>
+                    <option value="Anniversary">{language === 'bg' ? 'Годишнина' : 'Anniversary'}</option>
+                    <option value="Conference">{language === 'bg' ? 'Конференция' : 'Conference'}</option>
+                    <option value="Other">{language === 'bg' ? 'Друго' : 'Other'}</option>
+                  </select>
+                </div>
 
-                  <div className="col-md-6">
-                    <label className="form-label fw-semibold small text-muted">
-                      {language === 'bg' ? 'Дата на събитието' : 'Event Date'}
-                    </label>
-                    <input
-                      type="date"
-                      className="form-control rounded-3"
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                      required
-                    />
-                  </div>
+                {/* City */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-cyan-600" />
+                    {language === 'bg' ? 'Локация / Град' : 'Location / City'}
+                  </label>
+                  <input
+                    type="text"
+                    className="input-modern"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    required
+                  />
+                </div>
 
-                  {/* Guests & Budget */}
-                  <div className="col-md-4">
-                    <label className="form-label fw-semibold small text-muted">
-                      {language === 'bg' ? 'Очаквани гости' : 'Estimated Guests'}
-                    </label>
+                {/* Date */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-cyan-600" />
+                    {language === 'bg' ? 'Дата на събитието' : 'Event Date'}
+                  </label>
+                  <input
+                    type="date"
+                    className="input-modern"
+                    value={date}
+                    onChange={(e) => setDate(e.target.value)}
+                    required
+                  />
+                </div>
+
+                {/* Guests */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <Users className="w-3.5 h-3.5 text-cyan-600" />
+                    {language === 'bg' ? 'Очаквани гости' : 'Estimated Guests'}
+                  </label>
+                  <input
+                    type="number"
+                    className="input-modern"
+                    value={guestCount}
+                    onChange={(e) => setGuestCount(Number(e.target.value))}
+                    min="1"
+                  />
+                </div>
+
+                {/* Budget Range */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    {language === 'bg' ? 'Очакван бюджет (€)' : 'Budget Range (€)'}
+                  </label>
+                  <div className="flex items-center gap-2">
                     <input
                       type="number"
-                      className="form-control rounded-3"
-                      value={guestCount}
-                      onChange={(e) => setGuestCount(Number(e.target.value))}
-                      min="1"
-                    />
-                  </div>
-
-                  <div className="col-md-4">
-                    <label className="form-label fw-semibold small text-muted">
-                      {language === 'bg' ? 'Мин. бюджет (€)' : 'Min Budget (€)'}
-                    </label>
-                    <input
-                      type="number"
-                      className="form-control rounded-3"
+                      className="input-modern"
+                      placeholder="Min"
                       value={budgetMin}
                       onChange={(e) => setBudgetMin(Number(e.target.value))}
                       min="0"
                     />
-                  </div>
-
-                  <div className="col-md-4">
-                    <label className="form-label fw-semibold small text-muted">
-                      {language === 'bg' ? 'Макс. бюджет (€)' : 'Max Budget (€)'}
-                    </label>
+                    <span className="text-slate-400 font-bold">-</span>
                     <input
                       type="number"
-                      className="form-control rounded-3"
+                      className="input-modern"
+                      placeholder="Max"
                       value={budgetMax}
                       onChange={(e) => setBudgetMax(Number(e.target.value))}
                       min={budgetMin}
                     />
                   </div>
-
-                  {/* Requirements description */}
-                  <div className="col-12">
-                    <label className="form-label fw-semibold small text-muted">
-                      {language === 'bg' ? 'Детайлни изисквания и очаквания' : 'Detailed Requirements & Expectations'}
-                    </label>
-                    <textarea
-                      className="form-control rounded-3"
-                      rows={4}
-                      value={requirements}
-                      onChange={(e) => setRequirements(e.target.value)}
-                      placeholder={
-                        language === 'bg'
-                          ? 'Опишете часовете на ангажираност, стилови предпочитания, специални моменти или специфики на локацията...'
-                          : 'Describe hours of coverage, style preferences, special moments, or venue specifics...'
-                      }
-                      required
-                    ></textarea>
-                  </div>
                 </div>
               </div>
 
-              <div className="modal-footer bg-light border-top p-3 d-flex justify-content-between">
-                <span className="text-muted small">
-                  <i className="bi bi-shield-check text-success me-1"></i>
-                  {language === 'bg' ? 'Без обвързване · Безплатни оферти' : 'No obligation · Free quotes'}
-                </span>
-                <div className="d-flex gap-2">
-                  <button type="button" className="btn btn-light rounded-pill px-4" onClick={onClose}>
-                    {language === 'bg' ? 'Отказ' : 'Cancel'}
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn btn-primary rounded-pill px-4 shadow-sm"
-                    disabled={submitting}
-                  >
-                    {submitting
-                      ? (language === 'bg' ? 'Изпращане...' : 'Submitting...')
-                      : (language === 'bg' ? 'Изпрати запитване' : 'Send Request Now')}
-                  </button>
-                </div>
+              {/* Requirements */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  {language === 'bg' ? 'Детайлни изисквания и специфика' : 'Detailed Requirements & Expectations'}
+                </label>
+                <textarea
+                  className="input-modern"
+                  rows={4}
+                  value={requirements}
+                  onChange={(e) => setRequirements(e.target.value)}
+                  placeholder={
+                    language === 'bg'
+                      ? 'Опишете стил, часове, желани специфични услуги, локация...'
+                      : 'Describe hours of coverage, style preferences, special requests, venue details...'
+                  }
+                  required
+                />
               </div>
-            </form>
-          </motion.div>
-        </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 md:p-6 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                <span>{language === 'bg' ? 'Безплатни оферти · Без обвързване' : '100% Free · No obligation'}</span>
+              </div>
+
+              <div className="flex items-center gap-3 w-full sm:w-auto">
+                <button
+                  type="button"
+                  className="btn-secondary-modern text-xs flex-1 sm:flex-none"
+                  onClick={onClose}
+                >
+                  {language === 'bg' ? 'Отказ' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="btn-primary-modern text-xs flex-1 sm:flex-none"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>{language === 'bg' ? 'Изпращане...' : 'Submitting...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>{language === 'bg' ? 'Изпрати запитване' : 'Submit Request'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </form>
+        </motion.div>
       </div>
     </AnimatePresence>
   );

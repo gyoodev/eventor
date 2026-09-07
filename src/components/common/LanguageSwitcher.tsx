@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { Language } from '../../i18n/types';
+import { Globe, ChevronDown, CheckCircle2 } from 'lucide-react';
 
 interface LanguageSwitcherProps {
   className?: string;
@@ -11,7 +12,7 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
   className = '',
   variant = 'nav',
 }) => {
-  const { language, setLanguage, toggleLanguage } = useLanguage();
+  const { language, setLanguage } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -35,12 +36,9 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
   // Segmented Pill Variant (e.g. for mobile drawer or footer)
   if (variant === 'pill') {
     return (
-      <div
-        className={`d-inline-flex align-items-center p-1 rounded-pill bg-light border ${className}`}
-        style={{ fontSize: '0.78rem' }}
-      >
-        <div className="px-1.5 text-muted">
-          <i className="bi bi-globe2 text-primary"></i>
+      <div className={`inline-flex items-center p-1 rounded-full bg-slate-800/80 border border-slate-700/80 ${className}`}>
+        <div className="px-2 text-slate-400">
+          <Globe className="w-4 h-4 text-cyan-400" />
         </div>
         {languages.map((l) => {
           const isActive = language === l.code;
@@ -49,12 +47,11 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
               key={l.code}
               type="button"
               onClick={() => setLanguage(l.code)}
-              className={`btn btn-sm rounded-pill px-2.5 py-1 border-0 fw-bold d-flex align-items-center gap-1 transition-all ${
+              className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer ${
                 isActive
-                  ? 'btn-primary shadow-xs text-white'
-                  : 'text-muted hover-dark bg-transparent'
+                  ? 'bg-cyan-500 text-slate-950 shadow-sm'
+                  : 'text-slate-300 hover:text-white hover:bg-white/10'
               }`}
-              style={{ fontSize: '0.76rem' }}
             >
               <span>{l.text}</span>
             </button>
@@ -66,44 +63,28 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
 
   // Header Nav Variant: Icon + BG or EN text with interactive menu
   return (
-    <div className={`position-relative ${className}`} ref={containerRef}>
+    <div className={`relative ${className}`} ref={containerRef}>
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="btn btn-sm d-inline-flex align-items-center gap-1.5 rounded-pill px-3 py-1.5 transition-all hover-scale"
-        style={{
-          background: variant === 'light' ? 'rgba(255, 255, 255, 0.12)' : '#F0F7FA',
-          border: variant === 'light' ? '1px solid rgba(255, 255, 255, 0.25)' : '1px solid #E1ECF4',
-          color: variant === 'light' ? '#FFFFFF' : '#134576',
-          fontSize: '0.82rem',
-          fontWeight: 700,
-          letterSpacing: '0.04em',
-        }}
+        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-bold transition-all cursor-pointer ${
+          variant === 'light'
+            ? 'bg-white/10 hover:bg-white/20 border border-white/25 text-white'
+            : 'bg-slate-100 hover:bg-slate-200/80 border border-slate-200 text-slate-800'
+        }`}
         aria-expanded={isOpen}
         title="Превключи език / Change language (BG / EN)"
       >
-        <i
-          className="bi bi-globe2"
-          style={{
-            fontSize: '0.9rem',
-            color: variant === 'light' ? '#5CEADB' : '#0D8DB8',
-          }}
-        ></i>
-        <span className="fw-extrabold">{currentLang.text}</span>
-        <i
-          className={`bi bi-chevron-down ms-0.5 transition-transform ${isOpen ? 'rotate-180' : ''}`}
-          style={{ fontSize: '0.65rem', opacity: 0.7 }}
-        ></i>
+        <Globe className={`w-4 h-4 ${variant === 'light' ? 'text-cyan-300' : 'text-cyan-600'}`} />
+        <span className="font-extrabold text-xs tracking-wider">{currentLang.text}</span>
+        <ChevronDown className={`w-3.5 h-3.5 opacity-70 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
 
       {isOpen && (
-        <div
-          className="position-absolute end-0 mt-2 py-1.5 bg-white border border-light rounded-4 shadow-xl z-dropdown"
-          style={{ minWidth: 160, zIndex: 1080 }}
-        >
-          <div className="px-3 py-1.5 text-muted small fw-bold text-uppercase border-bottom mb-1" style={{ fontSize: '0.66rem' }}>
-            <i className="bi bi-translate me-1.5 text-primary"></i>
-            Език / Language
+        <div className="absolute right-0 mt-2 py-2 bg-white border border-slate-200 rounded-2xl shadow-xl z-50 min-w-44 animate-in fade-in zoom-in-95 duration-150">
+          <div className="px-3 py-1 text-slate-400 text-[11px] font-bold uppercase tracking-wider border-b border-slate-100 mb-1 flex items-center gap-1.5">
+            <Globe className="w-3.5 h-3.5 text-cyan-600" />
+            <span>Език / Language</span>
           </div>
 
           {languages.map((l) => {
@@ -112,26 +93,21 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
               <button
                 key={l.code}
                 type="button"
-                className={`dropdown-item d-flex align-items-center justify-content-between px-3 py-2 small fw-semibold transition-all ${
-                  isActive ? 'text-primary bg-light' : 'text-dark hover-primary'
+                className={`w-full flex items-center justify-between px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  isActive ? 'bg-cyan-50 text-cyan-700 font-bold' : 'text-slate-700 hover:bg-slate-50'
                 }`}
                 onClick={() => {
                   setLanguage(l.code);
                   setIsOpen(false);
                 }}
               >
-                <span className="d-flex align-items-center gap-2">
-                  <span
-                    className={`badge rounded-pill px-2 py-1 fw-bold ${
-                      isActive ? 'bg-primary text-white' : 'bg-light text-secondary border'
-                    }`}
-                    style={{ fontSize: '0.72rem' }}
-                  >
+                <span className="flex items-center gap-2">
+                  <span className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold ${isActive ? 'bg-cyan-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
                     {l.text}
                   </span>
-                  <span className={isActive ? 'fw-bold text-primary' : 'text-dark'}>{l.label}</span>
+                  <span>{l.label}</span>
                 </span>
-                {isActive && <i className="bi bi-check2-circle text-primary fs-6 fw-bold"></i>}
+                {isActive && <CheckCircle2 className="w-4 h-4 text-cyan-600" />}
               </button>
             );
           })}

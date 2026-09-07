@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { storage } from '../../services/storageService';
 import { CustomerRequest, BusinessOffer, RequestStatus } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -9,6 +10,33 @@ import { CompareOffersModal } from '../../components/marketplace/CompareOffersMo
 import { CitySelect } from '../../components/common/CitySelect';
 import { RatingStars } from '../../components/common/RatingStars';
 import { VerifiedBadge } from '../../components/common/VerifiedBadge';
+import {
+  Send,
+  Tag,
+  Radio,
+  CheckCircle2,
+  Sparkles,
+  XCircle,
+  Plus,
+  Search,
+  X,
+  Clock,
+  Calendar,
+  Users,
+  Wallet,
+  MapPin,
+  MessageSquare,
+  Columns,
+  MoreVertical,
+  Trash2,
+  Inbox,
+  ChevronDown,
+  ChevronUp,
+  Zap,
+  User as UserIcon,
+  ArrowRight,
+  Filter,
+} from 'lucide-react';
 
 export const MyRequestsPage: React.FC = () => {
   const { language } = useTranslation();
@@ -81,42 +109,47 @@ export const MyRequestsPage: React.FC = () => {
     setComparingOffers(null);
   };
 
-  // Status badge styling
+  // Status badge styling with Lucide icons
   const renderStatusBadge = (status: RequestStatus) => {
     switch (status) {
       case 'Published':
         return (
-          <span className="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1.5 fw-semibold small">
-            <i className="bi bi-broadcast me-1"></i> {isBg ? 'Публикувано / Очаква оферти' : 'Published'}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/25">
+            <Radio className="w-3.5 h-3.5 animate-pulse text-primary" />
+            <span>{isBg ? 'Публикувано / Очаква оферти' : 'Published'}</span>
           </span>
         );
       case 'Offers Received':
         return (
-          <span className="badge bg-warning bg-opacity-15 text-dark border border-warning border-opacity-50 rounded-pill px-3 py-1.5 fw-bold small">
-            <i className="bi bi-tag-fill me-1 text-warning"></i> {isBg ? 'Получени оферти' : 'Offers Received'}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+            <Tag className="w-3.5 h-3.5 text-amber-600" />
+            <span>{isBg ? 'Получени оферти' : 'Offers Received'}</span>
           </span>
         );
       case 'Accepted':
         return (
-          <span className="badge bg-success bg-opacity-15 text-success border border-success border-opacity-25 rounded-pill px-3 py-1.5 fw-bold small">
-            <i className="bi bi-check-circle-fill me-1"></i> {isBg ? 'Приета оферта' : 'Accepted'}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <span>{isBg ? 'Приета оферта' : 'Accepted'}</span>
           </span>
         );
       case 'Completed':
         return (
-          <span className="badge bg-info bg-opacity-15 text-info border border-info border-opacity-25 rounded-pill px-3 py-1.5 fw-bold small">
-            <i className="bi bi-trophy-fill me-1"></i> {isBg ? 'Завършено' : 'Completed'}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-50 text-sky-700 border border-sky-200">
+            <Sparkles className="w-3.5 h-3.5 text-sky-600" />
+            <span>{isBg ? 'Завършено' : 'Completed'}</span>
           </span>
         );
       case 'Cancelled':
         return (
-          <span className="badge bg-secondary bg-opacity-15 text-muted border rounded-pill px-3 py-1.5 small">
-            <i className="bi bi-x-circle me-1"></i> {isBg ? 'Отказано' : 'Cancelled'}
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+            <XCircle className="w-3.5 h-3.5" />
+            <span>{isBg ? 'Отказано' : 'Cancelled'}</span>
           </span>
         );
       default:
         return (
-          <span className="badge bg-light text-dark border rounded-pill px-3 py-1.5 small">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700">
             {status}
           </span>
         );
@@ -150,7 +183,7 @@ export const MyRequestsPage: React.FC = () => {
   const acceptedCount = requests.filter((r) => r.status === 'Accepted' || r.status === 'Completed').length;
 
   return (
-    <div className="py-5 bg-light" style={{ minHeight: '88vh' }}>
+    <div className="py-10 bg-gradient-to-b from-slate-50 via-slate-50 to-white min-h-[90vh]">
       {/* Modals */}
       <RequestQuoteModal
         isOpen={isNewRequestModalOpen}
@@ -164,136 +197,143 @@ export const MyRequestsPage: React.FC = () => {
         onAcceptOffer={handleAcceptOffer}
       />
 
-      <div className="container">
+      <div className="container mx-auto px-4 max-w-6xl">
         {/* Breadcrumb Navigation */}
-        <nav aria-label="breadcrumb" className="mb-3">
-          <ol className="breadcrumb small mb-0">
-            <li className="breadcrumb-item">
-              <Link to="/" className="text-decoration-none text-muted">
-                {isBg ? 'Начало' : 'Home'}
-              </Link>
-            </li>
-            <li className="breadcrumb-item">
-              <Link to="/profile?tab=activity" className="text-decoration-none text-muted">
-                {isBg ? 'Моят профил' : 'My Profile'}
-              </Link>
-            </li>
-            <li className="breadcrumb-item active text-primary fw-semibold" aria-current="page">
-              {isBg ? 'Моите запитвания' : 'My Requests'}
-            </li>
-          </ol>
-        </nav>
+        <motion.div
+          initial={{ opacity: 0, y: -6 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="flex items-center gap-2 text-xs text-slate-400 mb-6"
+        >
+          <Link to="/" className="hover:text-primary transition-colors">
+            {isBg ? 'Начало' : 'Home'}
+          </Link>
+          <span>/</span>
+          <Link to="/profile?tab=activity" className="hover:text-primary transition-colors">
+            {isBg ? 'Моят профил' : 'My Profile'}
+          </Link>
+          <span>/</span>
+          <span className="text-primary font-bold">
+            {isBg ? 'Моите запитвания' : 'My Requests'}
+          </span>
+        </motion.div>
 
-        {/* Page Hero Header */}
-        <div className="card border-0 rounded-4 shadow-sm p-4 p-md-5 mb-4 bg-white overflow-hidden position-relative">
-          <div className="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-4 position-relative" style={{ zIndex: 1 }}>
+        {/* Page Hero Header with Glassmorphism */}
+        <motion.div
+          initial={{ opacity: 0, y: 15 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+          className="relative rounded-3xl p-6 md:p-8 bg-white/90 backdrop-blur-xl border border-slate-200/80 shadow-sm shadow-slate-200/50 mb-6 overflow-hidden"
+        >
+          {/* Subtle Ambient Background Light */}
+          <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-secondary/10 blur-3xl pointer-events-none"></div>
+
+          <div className="flex flex-col lg:flex-row justify-between lg:items-center gap-6 relative z-10">
             <div>
-              <div className="d-flex align-items-center gap-2 mb-2">
-                <span className="badge bg-primary bg-opacity-10 text-primary rounded-pill px-3 py-1.5 fw-bold small">
-                  <i className="bi bi-send-check me-1"></i> {isBg ? 'Клиентски панел' : 'Client Panel'}
+              <div className="flex items-center gap-2 mb-3">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-primary/10 text-primary border border-primary/20">
+                  <Send className="w-3.5 h-3.5" />
+                  <span>{isBg ? 'Клиентски панел' : 'Client Panel'}</span>
                 </span>
-                <span className="badge bg-light text-muted border rounded-pill px-2.5 py-1 small">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
                   {totalCount} {isBg ? 'запитвания' : 'requests'}
                 </span>
               </div>
-              <h1 className="display-6 fw-extrabold text-dark mb-2">
+              <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight mb-2">
                 {isBg ? 'Моите изпратени запитвания' : 'My Service Requests'}
               </h1>
-              <p className="text-muted mb-0 max-w-2xl" style={{ fontSize: '1rem', lineHeight: '1.6' }}>
+              <p className="text-slate-500 text-sm max-w-2xl leading-relaxed">
                 {isBg
                   ? 'Проследявайте статуса на вашите запитвания за услуги, преглеждайте получените оферти от проверени изпълнители и избирайте най-изгодното предложение.'
                   : 'Track the status of your service requests, review incoming offers from verified vendors, compare pricing, and accept the best proposals.'}
               </p>
             </div>
 
-            <div className="d-flex flex-wrap gap-2">
-              <button
+            <div className="flex flex-wrap items-center gap-3">
+              <motion.button
+                whileHover={{ scale: 1.03, y: -2 }}
+                whileTap={{ scale: 0.98 }}
                 type="button"
-                className="btn btn-primary rounded-pill px-4 py-2.5 fw-bold shadow-sm d-flex align-items-center gap-2 hover-scale"
+                className="px-6 py-3 rounded-full font-bold text-xs text-slate-900 bg-gradient-to-r from-primary to-secondary shadow-md shadow-primary/20 hover:shadow-xl hover:shadow-secondary/30 transition-all flex items-center gap-2"
                 onClick={() => setIsNewRequestModalOpen(true)}
               >
-                <i className="bi bi-plus-circle-fill"></i>
+                <Plus className="w-4 h-4" />
                 <span>{isBg ? 'Ново запитване' : 'New Request'}</span>
-              </button>
+              </motion.button>
               <Link
                 to="/profile?tab=activity"
-                className="btn btn-outline-secondary rounded-pill px-4 py-2.5 fw-semibold d-flex align-items-center gap-2"
+                className="px-5 py-3 rounded-full text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors flex items-center gap-2"
               >
-                <i className="bi bi-person"></i>
+                <UserIcon className="w-4 h-4 text-slate-500" />
                 <span>{isBg ? 'Към профила' : 'Back to Profile'}</span>
               </Link>
             </div>
           </div>
-        </div>
+        </motion.div>
 
-        {/* 4 Stat KPI Cards */}
-        <div className="row g-3 mb-4">
-          <div className="col-sm-6 col-xl-3 col-6">
-            <div className="p-3 bg-white rounded-4 border border-light shadow-sm text-center transition-all hover-shadow">
-              <div className="display-6 fw-extrabold text-primary mb-1">{totalCount}</div>
-              <div className="text-muted small fw-semibold">
-                {isBg ? 'Общо изпратени' : 'Total Requests'}
-              </div>
-            </div>
-          </div>
-          <div className="col-sm-6 col-xl-3 col-6">
-            <div className="p-3 bg-white rounded-4 border border-light shadow-sm text-center transition-all hover-shadow">
-              <div className="display-6 fw-extrabold text-secondary mb-1">{publishedCount}</div>
-              <div className="text-muted small fw-semibold">
-                {isBg ? 'Очакващи оферти' : 'Awaiting Offers'}
-              </div>
-            </div>
-          </div>
-          <div className="col-sm-6 col-xl-3 col-6">
-            <div className="p-3 bg-white rounded-4 border border-light shadow-sm text-center transition-all hover-shadow">
-              <div className="display-6 fw-extrabold text-warning mb-1">{offersReceivedCount}</div>
-              <div className="text-muted small fw-semibold">
-                {isBg ? 'С получени оферти' : 'Offers Received'}
-              </div>
-            </div>
-          </div>
-          <div className="col-sm-6 col-xl-3 col-6">
-            <div className="p-3 bg-white rounded-4 border border-light shadow-sm text-center transition-all hover-shadow">
-              <div className="display-6 fw-extrabold text-success mb-1">{acceptedCount}</div>
-              <div className="text-muted small fw-semibold">
-                {isBg ? 'Приети / Завършени' : 'Accepted / Completed'}
-              </div>
-            </div>
-          </div>
+        {/* 4 Stat KPI Cards with Staggered Framer Motion */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          {[
+            { label: isBg ? 'Общо изпратени' : 'Total Requests', count: totalCount, color: 'text-primary', icon: Send, bg: 'bg-sky-50' },
+            { label: isBg ? 'Очакващи оферти' : 'Awaiting Offers', count: publishedCount, color: 'text-[#0D8DB8]', icon: Clock, bg: 'bg-cyan-50' },
+            { label: isBg ? 'С получени оферти' : 'Offers Received', count: offersReceivedCount, color: 'text-amber-500', icon: Tag, bg: 'bg-amber-50' },
+            { label: isBg ? 'Приети / Завършени' : 'Accepted / Completed', count: acceptedCount, color: 'text-emerald-500', icon: CheckCircle2, bg: 'bg-emerald-50' },
+          ].map((stat, idx) => {
+            const Icon = stat.icon;
+            return (
+              <motion.div
+                key={stat.label}
+                initial={{ opacity: 0, y: 15 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: idx * 0.08 }}
+                whileHover={{ y: -3, transition: { duration: 0.2 } }}
+                className="p-5 bg-white rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow relative overflow-hidden"
+              >
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-bold text-slate-500">{stat.label}</span>
+                  <div className={`w-8 h-8 rounded-xl ${stat.bg} ${stat.color} flex items-center justify-center shrink-0`}>
+                    <Icon className="w-4 h-4" />
+                  </div>
+                </div>
+                <div className={`text-3xl font-black ${stat.color} tracking-tight`}>
+                  {stat.count}
+                </div>
+              </motion.div>
+            );
+          })}
         </div>
 
         {/* Filter & Search Bar */}
-        <div className="card border-0 rounded-4 shadow-sm p-3 mb-4 bg-white">
-          <div className="row g-2 align-items-center">
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="p-4 bg-white rounded-3xl border border-slate-200/80 shadow-xs mb-6"
+        >
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             {/* Search Input */}
-            <div className="col-lg-4 col-12">
-              <div className="input-group">
-                <span className="input-group-text bg-light border-0 text-muted ps-3">
-                  <i className="bi bi-search"></i>
-                </span>
-                <input
-                  type="text"
-                  className="form-control bg-light border-0 py-2"
-                  placeholder={isBg ? 'Търсене по събитие, категория или изисквания...' : 'Search title, category, city...'}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-                {searchQuery && (
-                  <button
-                    className="btn btn-light border-0 text-muted"
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                  >
-                    <i className="bi bi-x"></i>
-                  </button>
-                )}
-              </div>
+            <div className="md:col-span-4 relative">
+              <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
+              <input
+                type="text"
+                className="w-full pl-10 pr-9 py-2.5 rounded-2xl text-xs bg-slate-50 border border-slate-200 focus:bg-white focus:border-primary focus:ring-4 focus:ring-primary/10 outline-none transition-all text-slate-800 placeholder:text-slate-400"
+                placeholder={isBg ? 'Търсене по събитие, категория или изисквания...' : 'Search title, category, city...'}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  onClick={() => setSearchQuery('')}
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
             </div>
 
             {/* Status Filter */}
-            <div className="col-lg-3 col-6">
+            <div className="md:col-span-3">
               <select
-                className="form-select bg-light border-0 rounded-3 py-2 fw-semibold text-dark"
+                className="w-full px-3 py-2.5 rounded-2xl text-xs font-semibold bg-slate-50 border border-slate-200 focus:bg-white focus:border-primary outline-none transition-all text-slate-800 cursor-pointer"
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
               >
@@ -307,9 +347,9 @@ export const MyRequestsPage: React.FC = () => {
             </div>
 
             {/* Category Filter */}
-            <div className="col-lg-2 col-6">
+            <div className="md:col-span-2">
               <select
-                className="form-select bg-light border-0 rounded-3 py-2 fw-semibold text-dark"
+                className="w-full px-3 py-2.5 rounded-2xl text-xs font-semibold bg-slate-50 border border-slate-200 focus:bg-white focus:border-primary outline-none transition-all text-slate-800 cursor-pointer"
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value)}
               >
@@ -323,9 +363,9 @@ export const MyRequestsPage: React.FC = () => {
             </div>
 
             {/* City Filter */}
-            <div className="col-lg-3 col-12">
+            <div className="md:col-span-3">
               <CitySelect
-                className="form-select bg-light border-0 rounded-3 py-2 fw-semibold text-dark"
+                className="w-full px-3 py-2.5 rounded-2xl text-xs font-semibold bg-slate-50 border border-slate-200 focus:bg-white focus:border-primary outline-none transition-all text-slate-800 cursor-pointer"
                 value={selectedCity}
                 onChange={(val) => setSelectedCity(val)}
                 language={language}
@@ -334,18 +374,22 @@ export const MyRequestsPage: React.FC = () => {
               />
             </div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Requests Feed */}
         {filteredRequests.length === 0 ? (
-          <div className="card border-0 rounded-4 shadow-sm bg-white p-5 text-center">
-            <div className="rounded-circle bg-primary bg-opacity-10 text-primary d-inline-flex align-items-center justify-content-center mx-auto mb-3" style={{ width: 80, height: 80 }}>
-              <i className="bi bi-inbox fs-1"></i>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="p-12 bg-white rounded-3xl border border-slate-200/80 text-center shadow-xs"
+          >
+            <div className="w-16 h-16 rounded-3xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-4">
+              <Inbox className="w-8 h-8" />
             </div>
-            <h4 className="fw-bold text-dark mb-2">
+            <h4 className="font-extrabold text-slate-900 text-lg mb-2">
               {isBg ? 'Няма намерени запитвания' : 'No Requests Found'}
             </h4>
-            <p className="text-muted small mb-4 max-w-md mx-auto">
+            <p className="text-slate-500 text-xs max-w-md mx-auto mb-6 leading-relaxed">
               {searchQuery || selectedStatus !== 'ALL' || selectedCategory !== 'ALL' || selectedCity
                 ? isBg
                   ? 'Няма резултати, отговарящи на избраните филтри. Опитайте да ги нулирате.'
@@ -354,11 +398,11 @@ export const MyRequestsPage: React.FC = () => {
                 ? 'Все още нямате създадени клиентски запитвания за услуги. Изпратете първото си запитване и получете конкретни оферти от топ изпълнители!'
                 : 'You have not submitted any quote requests yet. Create your first request to receive verified offers!'}
             </p>
-            <div className="d-flex justify-content-center gap-2">
+            <div className="flex justify-center gap-3">
               {searchQuery || selectedStatus !== 'ALL' || selectedCategory !== 'ALL' || selectedCity ? (
                 <button
                   type="button"
-                  className="btn btn-outline-secondary rounded-pill px-4 py-2"
+                  className="px-5 py-2.5 rounded-full text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors"
                   onClick={() => {
                     setSearchQuery('');
                     setSelectedStatus('ALL');
@@ -371,250 +415,275 @@ export const MyRequestsPage: React.FC = () => {
               ) : null}
               <button
                 type="button"
-                className="btn btn-primary rounded-pill px-4 py-2 fw-bold"
+                className="px-6 py-2.5 rounded-full text-xs font-bold text-slate-900 bg-gradient-to-r from-primary to-secondary shadow-md shadow-primary/20 hover:shadow-xl hover:shadow-secondary/30 transition-all flex items-center gap-2"
                 onClick={() => setIsNewRequestModalOpen(true)}
               >
-                <i className="bi bi-plus-lg me-1"></i> {isBg ? 'Публикувай ново запитване' : 'Post New Request'}
+                <Plus className="w-4 h-4" />
+                <span>{isBg ? 'Публикувай ново запитване' : 'Post New Request'}</span>
               </button>
             </div>
-          </div>
+          </motion.div>
         ) : (
-          <div className="d-flex flex-column gap-4">
-            {filteredRequests.map((req) => {
+          <div className="space-y-5">
+            {filteredRequests.map((req, reqIndex) => {
               const reqOffers = getOffersForRequest(req.id);
               const isExpanded = expandedRequestIds.has(req.id);
 
               return (
-                <div key={req.id} className="card border-0 rounded-4 shadow-sm bg-white overflow-hidden transition-all hover-shadow">
+                <motion.div
+                  key={req.id}
+                  initial={{ opacity: 0, y: 15 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.35, delay: reqIndex * 0.05 }}
+                  className="bg-white rounded-3xl border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow overflow-hidden"
+                >
                   {/* Card Header & Summary Bar */}
-                  <div className="p-4 border-bottom bg-light bg-opacity-25">
-                    <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
+                  <div className="p-6 border-b border-slate-100 bg-slate-50/50">
+                    <div className="flex flex-col md:flex-row justify-between md:items-center gap-4">
                       <div>
-                        <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-                          <span className="badge bg-primary rounded-pill px-3 py-1 font-monospace">
+                        <div className="flex flex-wrap items-center gap-2.5 mb-2">
+                          <span className="px-3 py-1 rounded-full text-xs font-bold bg-primary text-white shadow-xs">
                             {req.categoryName}
                           </span>
                           {renderStatusBadge(req.status)}
-                          <span className="text-muted small">
-                            <i className="bi bi-clock me-1"></i>
-                            {isBg ? `Публикувано на ${req.createdAt}` : `Posted on ${req.createdAt}`}
+                          <span className="text-slate-400 text-xs flex items-center gap-1">
+                            <Clock className="w-3.5 h-3.5" />
+                            <span>{isBg ? `Публикувано на ${req.createdAt}` : `Posted on ${req.createdAt}`}</span>
                           </span>
                         </div>
-                        <h4 className="fw-extrabold text-dark mb-1">
+                        <h3 className="font-black text-slate-900 text-xl tracking-tight">
                           {req.eventTitle}
-                        </h4>
+                        </h3>
                       </div>
 
-                      <div className="d-flex flex-wrap align-items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2.5">
                         {reqOffers.length > 0 && (
                           <button
                             type="button"
-                            className={`btn btn-sm rounded-pill px-3.5 py-2 fw-bold d-flex align-items-center gap-2 ${
-                              isExpanded ? 'btn-primary shadow-xs' : 'btn-outline-primary'
+                            className={`px-4 py-2 rounded-full text-xs font-bold transition-all flex items-center gap-2 ${
+                              isExpanded
+                                ? 'bg-primary text-white shadow-sm shadow-primary/30'
+                                : 'bg-primary/10 text-primary hover:bg-primary/20 border border-primary/25'
                             }`}
                             onClick={() => toggleExpand(req.id)}
                           >
-                            <i className={`bi bi-tag-fill ${isExpanded ? 'text-white' : 'text-primary'}`}></i>
+                            <Tag className="w-3.5 h-3.5" />
                             <span>
                               {isBg ? `Оферти (${reqOffers.length})` : `Offers (${reqOffers.length})`}
                             </span>
-                            <i className={`bi bi-chevron-${isExpanded ? 'up' : 'down'} small`}></i>
+                            {isExpanded ? (
+                              <ChevronUp className="w-3.5 h-3.5" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5" />
+                            )}
                           </button>
                         )}
 
                         {req.eventId && (
                           <Link
                             to={`/events/${req.eventId}`}
-                            className="btn btn-sm btn-light border rounded-pill px-3 py-2 fw-semibold text-secondary hover-primary"
+                            className="px-4 py-2 rounded-full text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors flex items-center gap-1.5"
                           >
-                            <i className="bi bi-calendar-event me-1 text-primary"></i>
-                            <span>{isBg ? 'Към събитието' : 'Event Workspace'}</span>
+                            <Calendar className="w-3.5 h-3.5 text-primary" />
+                            <span>{isBg ? 'Към събитието' : 'Workspace'}</span>
                           </Link>
                         )}
 
-                        {/* Actions dropdown */}
-                        <div className="dropdown">
+                        {/* Actions menu */}
+                        <div className="relative group">
                           <button
-                            className="btn btn-light btn-sm rounded-circle p-2 border-0 shadow-none"
                             type="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
+                            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
                           >
-                            <i className="bi bi-three-dots-vertical"></i>
+                            <MoreVertical className="w-4 h-4" />
                           </button>
-                          <ul className="dropdown-menu dropdown-menu-end rounded-3 shadow-sm border-0 small">
+                          <div className="absolute right-0 mt-1 w-48 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-20">
                             {req.status !== 'Cancelled' && req.status !== 'Accepted' && (
-                              <li>
-                                <button
-                                  className="dropdown-item text-warning d-flex align-items-center gap-2"
-                                  onClick={() => handleCancelRequest(req.id)}
-                                >
-                                  <i className="bi bi-x-circle"></i> {isBg ? 'Откажи запитването' : 'Cancel Request'}
-                                </button>
-                              </li>
-                            )}
-                            <li>
                               <button
-                                className="dropdown-item text-danger d-flex align-items-center gap-2"
-                                onClick={() => handleDeleteRequest(req.id, req.eventTitle)}
+                                type="button"
+                                className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-amber-600 hover:bg-amber-50 transition-colors"
+                                onClick={() => handleCancelRequest(req.id)}
                               >
-                                <i className="bi bi-trash"></i> {isBg ? 'Изтрий запитването' : 'Delete Request'}
+                                <XCircle className="w-4 h-4" />
+                                <span>{isBg ? 'Откажи запитването' : 'Cancel Request'}</span>
                               </button>
-                            </li>
-                          </ul>
+                            )}
+                            <button
+                              type="button"
+                              className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50 transition-colors"
+                              onClick={() => handleDeleteRequest(req.id, req.eventTitle)}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                              <span>{isBg ? 'Изтрий запитването' : 'Delete Request'}</span>
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>
 
                     {/* Metadata Badges Strip */}
-                    <div className="d-flex flex-wrap gap-3 mt-3 pt-3 border-top small text-secondary">
-                      <div className="d-flex align-items-center gap-1.5">
-                        <i className="bi bi-geo-alt-fill text-danger"></i>
-                        <span className="fw-semibold text-dark">{req.city}</span>
+                    <div className="flex flex-wrap items-center gap-5 mt-4 pt-4 border-t border-slate-200/60 text-xs text-slate-500">
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4 text-rose-500" />
+                        <span className="font-semibold text-slate-800">{req.city}</span>
                       </div>
-                      <div className="d-flex align-items-center gap-1.5">
-                        <i className="bi bi-calendar-event text-primary"></i>
+                      <div className="flex items-center gap-1.5">
+                        <Calendar className="w-4 h-4 text-primary" />
                         <span>{isBg ? `Дата: ${req.date}` : `Date: ${req.date}`}</span>
                       </div>
-                      <div className="d-flex align-items-center gap-1.5">
-                        <i className="bi bi-people-fill text-info"></i>
+                      <div className="flex items-center gap-1.5">
+                        <Users className="w-4 h-4 text-sky-500" />
                         <span>{req.guestCount} {isBg ? 'гости' : 'guests'}</span>
                       </div>
-                      <div className="d-flex align-items-center gap-1.5">
-                        <i className="bi bi-wallet2 text-success"></i>
+                      <div className="flex items-center gap-1.5">
+                        <Wallet className="w-4 h-4 text-emerald-500" />
                         <span>
-                          {isBg ? 'Бюджет:' : 'Budget:'} <strong className="text-dark">€{req.budgetMin} – €{req.budgetMax}</strong>
+                          {isBg ? 'Бюджет:' : 'Budget:'} <strong className="text-slate-900 font-bold">€{req.budgetMin} – €{req.budgetMax}</strong>
                         </span>
                       </div>
                     </div>
                   </div>
 
                   {/* Requirements Section */}
-                  <div className="p-4">
-                    <h6 className="fw-bold text-dark small text-uppercase mb-2" style={{ letterSpacing: '0.04em' }}>
+                  <div className="p-6">
+                    <h6 className="font-bold text-slate-400 text-[11px] uppercase tracking-wider mb-2">
                       {isBg ? 'Изисквания & Детайли за услугата:' : 'Requirements & Details:'}
                     </h6>
-                    <p className="text-secondary mb-0" style={{ lineHeight: '1.6', fontSize: '0.94rem' }}>
+                    <p className="text-slate-700 text-sm leading-relaxed">
                       {req.requirements}
                     </p>
                   </div>
 
-                  {/* Offers Section (Collapsible / Expandable) */}
-                  {reqOffers.length > 0 && isExpanded && (
-                    <div className="p-4 bg-light border-top">
-                      <div className="d-flex justify-content-between align-items-center mb-3">
-                        <div className="d-flex align-items-center gap-2">
-                          <i className="bi bi-inbox-fill text-primary"></i>
-                          <h6 className="fw-extrabold text-dark mb-0">
-                            {isBg ? `Получени оферти от професионалисти (${reqOffers.length})` : `Offers from Professionals (${reqOffers.length})`}
-                          </h6>
+                  {/* Offers Section with Smooth Height Animation */}
+                  <AnimatePresence>
+                    {reqOffers.length > 0 && isExpanded && (
+                      <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                        className="overflow-hidden border-t border-slate-100 bg-slate-50/70 p-6"
+                      >
+                        <div className="flex justify-between items-center mb-4">
+                          <div className="flex items-center gap-2">
+                            <Inbox className="w-4 h-4 text-primary" />
+                            <h5 className="font-extrabold text-slate-800 text-sm">
+                              {isBg ? `Получени оферти от професионалисти (${reqOffers.length})` : `Offers from Professionals (${reqOffers.length})`}
+                            </h5>
+                          </div>
+
+                          {reqOffers.length >= 2 && (
+                            <button
+                              type="button"
+                              className="px-3.5 py-1.5 rounded-full text-xs font-bold text-primary bg-white border border-primary/30 hover:bg-primary hover:text-white transition-all shadow-2xs flex items-center gap-1.5"
+                              onClick={() => setComparingOffers(reqOffers)}
+                            >
+                              <Columns className="w-3.5 h-3.5" />
+                              <span>{isBg ? 'Сравни офертите един до друг' : 'Compare Side-by-Side'}</span>
+                            </button>
+                          )}
                         </div>
 
-                        {reqOffers.length >= 2 && (
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-bold d-flex align-items-center gap-1.5"
-                            onClick={() => setComparingOffers(reqOffers)}
-                          >
-                            <i className="bi bi-columns-gap"></i>
-                            <span>{isBg ? 'Сравни офертите един до друг' : 'Compare Side-by-Side'}</span>
-                          </button>
-                        )}
-                      </div>
+                        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                          {reqOffers.map((offer) => (
+                            <motion.div
+                              key={offer.id}
+                              whileHover={{ y: -2 }}
+                              className="p-5 bg-white rounded-2xl border border-slate-200/80 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between"
+                            >
+                              <div>
+                                <div className="flex justify-between items-start gap-3 mb-3">
+                                  <div className="flex items-center gap-3">
+                                    <img
+                                      src={offer.businessLogo}
+                                      alt={offer.businessName}
+                                      className="w-12 h-12 rounded-2xl object-cover shadow-xs border border-slate-100"
+                                    />
+                                    <div>
+                                      <div className="flex items-center gap-1.5">
+                                        <Link
+                                          to={`/business/${offer.businessSlug || offer.businessId}`}
+                                          className="font-bold text-slate-900 hover:text-primary transition-colors text-sm"
+                                        >
+                                          {offer.businessName}
+                                        </Link>
+                                        {offer.businessVerified && <VerifiedBadge size="sm" />}
+                                      </div>
+                                      <div className="flex items-center gap-2 text-xs mt-0.5">
+                                        <RatingStars rating={offer.businessRating} size="sm" />
+                                        <span className="text-slate-400 text-[11px]">
+                                          ({offer.businessReviewCount} {isBg ? 'отзива' : 'reviews'})
+                                        </span>
+                                      </div>
+                                    </div>
+                                  </div>
 
-                      <div className="row g-3">
-                        {reqOffers.map((offer) => (
-                          <div key={offer.id} className="col-12 col-xl-6">
-                            <div className="card h-100 border rounded-4 p-3.5 bg-white shadow-xs transition-all hover-shadow">
-                              <div className="d-flex justify-content-between align-items-start gap-3 mb-2">
-                                <div className="d-flex align-items-center gap-3">
-                                  <img
-                                    src={offer.businessLogo}
-                                    alt={offer.businessName}
-                                    className="rounded-circle object-fit-cover shadow-xs"
-                                    style={{ width: 48, height: 48 }}
-                                  />
-                                  <div>
-                                    <div className="d-flex align-items-center gap-1.5">
-                                      <Link
-                                        to={`/business/${offer.businessSlug || offer.businessId}`}
-                                        className="fw-bold text-dark text-decoration-none hover-primary"
-                                      >
-                                        {offer.businessName}
-                                      </Link>
-                                      {offer.businessVerified && <VerifiedBadge />}
+                                  <div className="text-right">
+                                    <div className="text-xl font-black text-slate-900">
+                                      €{offer.price}
                                     </div>
-                                    <div className="d-flex align-items-center gap-2 small">
-                                      <RatingStars rating={offer.businessRating} />
-                                      <span className="text-muted" style={{ fontSize: '0.78rem' }}>
-                                        ({offer.businessReviewCount} {isBg ? 'отзива' : 'reviews'})
-                                      </span>
-                                    </div>
+                                    <span className="text-slate-400 text-[11px]">
+                                      {offer.durationHours} {isBg ? 'часа ангажимент' : 'hours included'}
+                                    </span>
                                   </div>
                                 </div>
 
-                                <div className="text-end">
-                                  <div className="display-6 fw-extrabold text-dark mb-0" style={{ fontSize: '1.4rem' }}>
-                                    €{offer.price}
-                                  </div>
-                                  <span className="text-muted small" style={{ fontSize: '0.74rem' }}>
-                                    {offer.durationHours} {isBg ? 'часа ангажимент' : 'hours included'}
-                                  </span>
-                                </div>
+                                <p className="text-slate-600 text-xs mb-4 leading-relaxed line-clamp-2">
+                                  {offer.description}
+                                </p>
                               </div>
 
-                              <p className="text-secondary small mb-3" style={{ lineHeight: '1.5' }}>
-                                {offer.description}
-                              </p>
-
-                              <div className="d-flex justify-content-between align-items-center pt-2 border-top mt-auto">
-                                <span className="text-muted small" style={{ fontSize: '0.75rem' }}>
-                                  <i className="bi bi-lightning-charge text-warning me-1"></i>
-                                  {isBg ? `Отговор до ${offer.responseTimeMin} мин.` : `Replies in ${offer.responseTimeMin} min`}
+                              <div className="flex justify-between items-center pt-3 border-t border-slate-100 mt-2">
+                                <span className="text-slate-400 text-[11px] flex items-center gap-1">
+                                  <Zap className="w-3.5 h-3.5 text-amber-500" />
+                                  <span>{isBg ? `Отговор до ${offer.responseTimeMin} мин.` : `Replies in ${offer.responseTimeMin} min`}</span>
                                 </span>
 
-                                <div className="d-flex gap-2">
+                                <div className="flex gap-2">
                                   <Link
-                                    to={`/messages`}
-                                    className="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1 fw-semibold"
+                                    to="/messages"
+                                    className="px-3 py-1.5 rounded-full text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center gap-1"
                                   >
-                                    <i className="bi bi-chat-dots me-1"></i>
-                                    {isBg ? 'Чат' : 'Chat'}
+                                    <MessageSquare className="w-3.5 h-3.5" />
+                                    <span>{isBg ? 'Чат' : 'Chat'}</span>
                                   </Link>
 
                                   {offer.status === 'Accepted' ? (
-                                    <span className="badge bg-success bg-opacity-15 text-success rounded-pill px-3 py-1.5 fw-bold">
-                                      <i className="bi bi-check-lg me-1"></i> {isBg ? 'Приета' : 'Accepted'}
+                                    <span className="px-3.5 py-1.5 rounded-full text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 flex items-center gap-1">
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                      <span>{isBg ? 'Приета' : 'Accepted'}</span>
                                     </span>
                                   ) : (
                                     <button
                                       type="button"
-                                      className="btn btn-success btn-sm rounded-pill px-3.5 py-1 fw-bold shadow-xs hover-scale"
+                                      className="px-4 py-1.5 rounded-full text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 transition-colors shadow-xs flex items-center gap-1"
                                       onClick={() => handleAcceptOffer(offer)}
                                     >
-                                      <i className="bi bi-check-circle me-1"></i>
-                                      {isBg ? 'Приеми офертата' : 'Accept Offer'}
+                                      <CheckCircle2 className="w-3.5 h-3.5" />
+                                      <span>{isBg ? 'Приеми офертата' : 'Accept'}</span>
                                     </button>
                                   )}
                                 </div>
                               </div>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                            </motion.div>
+                          ))}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
 
                   {/* Empty offers notification bar */}
                   {reqOffers.length === 0 && (
-                    <div className="p-3 bg-light bg-opacity-50 border-top text-center text-muted small">
-                      <i className="bi bi-hourglass-split me-1 text-warning"></i>
-                      {isBg
-                        ? 'Запитването се разглежда от професионалисти в платформата. Очаквайте първите конкретни предложения скоро!'
-                        : 'Your request is currently being reviewed by local professionals. Offers will appear here soon!'}
+                    <div className="p-4 bg-amber-50/50 border-t border-amber-100 text-center text-slate-500 text-xs flex items-center justify-center gap-2">
+                      <Clock className="w-4 h-4 text-amber-500 animate-pulse" />
+                      <span>
+                        {isBg
+                          ? 'Запитването се разглежда от проверени професионалисти в платформата. Очаквайте първите конкретни предложения скоро!'
+                          : 'Your request is currently being reviewed by local professionals. Offers will appear here soon!'}
+                      </span>
                     </div>
                   )}
-                </div>
+                </motion.div>
               );
             })}
           </div>

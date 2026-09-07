@@ -4,6 +4,7 @@ import { storage } from '../../services/storageService';
 import { useToast } from '../common/ToastContext';
 import { CustomerRequest } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { X, Sparkles, Send, Loader2, Zap, Clock, Gift, Calendar, CheckCircle2 } from 'lucide-react';
 
 interface SendOfferModalProps {
   isOpen: boolean;
@@ -85,205 +86,221 @@ export const SendOfferModal: React.FC<SendOfferModalProps> = ({ isOpen, onClose,
   return (
     <AnimatePresence>
       <div
-        className="modal show d-block"
-        tabIndex={-1}
-        style={{ backgroundColor: 'rgba(15, 23, 42, 0.75)', zIndex: 1055 }}
+        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-md overflow-y-auto"
         onClick={onClose}
       >
-        <div
-          className="modal-dialog modal-dialog-centered modal-lg"
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          className="relative w-full max-w-2xl my-8 bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="modal-content border-0 rounded-4 shadow-2xl overflow-hidden"
-          >
-            <div className="modal-header bg-light border-bottom p-4">
-              <div>
-                <span className="badge bg-success rounded-pill px-3 py-1 mb-2">
-                  <i className="bi bi-lightning-charge-fill me-1"></i>{' '}
-                  {isBg ? 'Бърза оферта (до 1 мин)' : 'Quick Offer (Under 60s)'}
-                </span>
-                <h4 className="modal-title fw-bold text-dark">
-                  {isBg
-                    ? `Изпращане на официална оферта до ${request.customerName}`
-                    : `Send Formal Offer to ${request.customerName}`}
-                </h4>
-                <p className="text-muted small mb-0">
-                  {request.eventTitle} · {request.city} · {request.date}
-                </p>
+          {/* Header */}
+          <div className="p-6 md:p-8 bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white flex items-start justify-between relative overflow-hidden">
+            <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
+            <div className="relative z-10">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold tracking-wide uppercase mb-3">
+                <Zap className="w-3.5 h-3.5" />
+                {isBg ? 'Бърза оферта (до 1 мин)' : 'Quick Offer (Under 60s)'}
               </div>
-              <button type="button" className="btn-close" onClick={onClose} aria-label="Close"></button>
+              <h3 className="text-2xl font-black text-white tracking-tight">
+                {isBg
+                  ? `Изпращане на оферта до ${request.customerName}`
+                  : `Send Proposal to ${request.customerName}`}
+              </h3>
+              <p className="text-slate-300 text-xs md:text-sm mt-1">
+                {request.eventTitle} · {request.city} · {request.date}
+              </p>
             </div>
 
-            <form onSubmit={handleSubmit}>
-              <div className="modal-body p-4">
-                {/* Customer Budget Context */}
-                <div className="p-3 bg-light rounded-3 mb-4 d-flex align-items-center justify-content-between border">
-                  <div>
-                    <span className="text-muted small d-block">
-                      {isBg ? 'Ориентировъчен бюджет на клиента' : 'Customer Estimated Budget'}
-                    </span>
-                    <span className="fw-bold text-dark fs-6">
-                      €{request.budgetMin} – €{request.budgetMax} ({request.guestCount}{' '}
-                      {isBg ? 'гости' : 'guests'})
-                    </span>
-                  </div>
-                  <div className="text-end">
-                    <span className="badge bg-primary px-3 py-1.5 rounded-pill">
-                      {isBg ? 'Високо съвпадение' : 'High Conversion Match'}
-                    </span>
-                  </div>
+            <button
+              type="button"
+              className="relative z-10 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors cursor-pointer"
+              onClick={onClose}
+              aria-label="Close"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Form Content */}
+          <form onSubmit={handleSubmit}>
+            <div className="p-6 space-y-4 max-h-[70vh] overflow-y-auto">
+              {/* Customer Budget Context Banner */}
+              <div className="p-4 rounded-2xl bg-cyan-50/60 border border-cyan-100 flex items-center justify-between">
+                <div>
+                  <span className="text-xs text-slate-500 font-semibold block">
+                    {isBg ? 'Ориентировъчен бюджет на клиента' : 'Customer Estimated Budget'}
+                  </span>
+                  <span className="text-base font-extrabold text-cyan-900">
+                    €{request.budgetMin} – €{request.budgetMax} ({request.guestCount} {isBg ? 'гости' : 'guests'})
+                  </span>
                 </div>
-
-                <div className="row g-3">
-                  {/* Price & Duration */}
-                  <div className="col-md-6">
-                    <label className="form-label fw-bold small text-muted">
-                      {isBg ? 'Крайна цена на офертата (€)' : 'Total Offer Price (€)'}
-                    </label>
-                    <div className="input-group">
-                      <span className="input-group-text bg-white">€</span>
-                      <input
-                        type="number"
-                        className="form-control form-control-lg fw-bold text-primary"
-                        value={price}
-                        onChange={(e) => setPrice(Number(e.target.value))}
-                        required
-                        min="1"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="col-md-6">
-                    <label className="form-label fw-bold small text-muted">
-                      {isBg ? 'Продължителност (часове)' : 'Coverage Hours'}
-                    </label>
-                    <div className="input-group">
-                      <input
-                        type="number"
-                        className="form-control form-control-lg"
-                        value={durationHours}
-                        onChange={(e) => setDurationHours(Number(e.target.value))}
-                        required
-                        min="1"
-                        max="24"
-                      />
-                      <span className="input-group-text bg-white">{isBg ? 'часа' : 'hours'}</span>
-                    </div>
-                  </div>
-
-                  {/* Description message */}
-                  <div className="col-12">
-                    <label className="form-label fw-bold small text-muted">
-                      {isBg ? 'Персонално послание и представяне' : 'Proposal Pitch & Note'}
-                    </label>
-                    <textarea
-                      className="form-control rounded-3"
-                      rows={3}
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      required
-                    ></textarea>
-                  </div>
-
-                  {/* Included deliverables checklist */}
-                  <div className="col-12">
-                    <label className="form-label fw-bold small text-muted">
-                      {isBg ? 'Включени услуги и резултати' : 'Included Deliverables'}
-                    </label>
-                    <div className="d-flex flex-column gap-2">
-                      <input
-                        type="text"
-                        className="form-control form-control-sm rounded-3"
-                        value={service1}
-                        onChange={(e) => setService1(e.target.value)}
-                        placeholder={isBg ? 'Услуга / Резултат 1' : 'Deliverable 1'}
-                      />
-                      <input
-                        type="text"
-                        className="form-control form-control-sm rounded-3"
-                        value={service2}
-                        onChange={(e) => setService2(e.target.value)}
-                        placeholder={isBg ? 'Услуга / Резултат 2' : 'Deliverable 2'}
-                      />
-                      <input
-                        type="text"
-                        className="form-control form-control-sm rounded-3"
-                        value={service3}
-                        onChange={(e) => setService3(e.target.value)}
-                        placeholder={isBg ? 'Услуга / Резултат 3' : 'Deliverable 3'}
-                      />
-                      <input
-                        type="text"
-                        className="form-control form-control-sm rounded-3"
-                        value={service4}
-                        onChange={(e) => setService4(e.target.value)}
-                        placeholder={isBg ? 'Услуга / Резултат 4' : 'Deliverable 4'}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Extras */}
-                  <div className="col-md-6">
-                    <label className="form-label fw-bold small text-muted">
-                      {isBg ? 'Безплатен бонус към офертата' : 'Complimentary Extra (Bonus)'}
-                    </label>
-                    <input
-                      type="text"
-                      className="form-control rounded-3"
-                      value={extras}
-                      onChange={(e) => setExtras(e.target.value)}
-                      placeholder={isBg ? 'напр. Безплатни въздушни кадри с дрон' : 'e.g. Free drone portraits'}
-                    />
-                  </div>
-
-                  {/* Valid Until */}
-                  <div className="col-md-6">
-                    <label className="form-label fw-bold small text-muted">
-                      {isBg ? 'Офертата е валидна до' : 'Offer Valid Until'}
-                    </label>
-                    <input
-                      type="date"
-                      className="form-control rounded-3"
-                      value={validUntil}
-                      onChange={(e) => setValidUntil(e.target.value)}
-                      required
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="modal-footer bg-light border-top p-3 d-flex justify-content-between">
-                <span className="text-muted small">
-                  {isBg
-                    ? 'Клиентът ще получи незабавно push известие и имейл.'
-                    : 'Customer will receive instant push notification & email.'}
+                <span className="px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-700 text-xs font-bold border border-cyan-200">
+                  {isBg ? 'Високо съвпадение' : 'High Match'}
                 </span>
-                <div className="d-flex gap-2">
-                  <button type="button" className="btn btn-outline-secondary rounded-pill px-4" onClick={onClose}>
-                    {isBg ? 'Отказ' : 'Cancel'}
-                  </button>
-                  <button
-                    type="submit"
-                    className="btn btn-primary rounded-pill px-4 fw-bold shadow-sm"
-                    disabled={submitting}
-                  >
-                    {submitting
-                      ? isBg
-                        ? 'Изпращане...'
-                        : 'Sending...'
-                      : isBg
-                      ? `Изпрати оферта (€${price})`
-                      : `Send Offer (€${price})`}
-                  </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Price */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                    {isBg ? 'Крайна цена на офертата (€)' : 'Total Offer Price (€)'}
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 font-bold text-slate-400">€</span>
+                    <input
+                      type="number"
+                      className="input-modern pl-8 font-extrabold text-cyan-700 text-base"
+                      value={price}
+                      onChange={(e) => setPrice(Number(e.target.value))}
+                      required
+                      min="1"
+                    />
+                  </div>
+                </div>
+
+                {/* Duration */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5 text-cyan-600" />
+                    {isBg ? 'Продължителност (часове)' : 'Coverage Hours'}
+                  </label>
+                  <input
+                    type="number"
+                    className="input-modern"
+                    value={durationHours}
+                    onChange={(e) => setDurationHours(Number(e.target.value))}
+                    required
+                    min="1"
+                    max="24"
+                  />
                 </div>
               </div>
-            </form>
-          </motion.div>
-        </div>
+
+              {/* Description message */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
+                  {isBg ? 'Персонално послание и представяне' : 'Proposal Pitch & Note'}
+                </label>
+                <textarea
+                  className="input-modern"
+                  rows={3}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  required
+                />
+              </div>
+
+              {/* Included deliverables */}
+              <div>
+                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                  {isBg ? 'Включени услуги и резултати' : 'Included Deliverables'}
+                </label>
+                <div className="space-y-2">
+                  <input
+                    type="text"
+                    className="input-modern text-xs"
+                    value={service1}
+                    onChange={(e) => setService1(e.target.value)}
+                    placeholder={isBg ? 'Услуга 1' : 'Deliverable 1'}
+                  />
+                  <input
+                    type="text"
+                    className="input-modern text-xs"
+                    value={service2}
+                    onChange={(e) => setService2(e.target.value)}
+                    placeholder={isBg ? 'Услуга 2' : 'Deliverable 2'}
+                  />
+                  <input
+                    type="text"
+                    className="input-modern text-xs"
+                    value={service3}
+                    onChange={(e) => setService3(e.target.value)}
+                    placeholder={isBg ? 'Услуга 3' : 'Deliverable 3'}
+                  />
+                  <input
+                    type="text"
+                    className="input-modern text-xs"
+                    value={service4}
+                    onChange={(e) => setService4(e.target.value)}
+                    placeholder={isBg ? 'Услуга 4' : 'Deliverable 4'}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Extras */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <Gift className="w-3.5 h-3.5 text-rose-500" />
+                    {isBg ? 'Безплатен бонус към офертата' : 'Complimentary Extra (Bonus)'}
+                  </label>
+                  <input
+                    type="text"
+                    className="input-modern"
+                    value={extras}
+                    onChange={(e) => setExtras(e.target.value)}
+                    placeholder={isBg ? 'напр. Безплатни въздушни кадри с дрон' : 'e.g. Free drone portraits'}
+                  />
+                </div>
+
+                {/* Valid Until */}
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-cyan-600" />
+                    {isBg ? 'Офертата е валидна до' : 'Offer Valid Until'}
+                  </label>
+                  <input
+                    type="date"
+                    className="input-modern"
+                    value={validUntil}
+                    onChange={(e) => setValidUntil(e.target.value)}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 md:p-6 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <span className="text-xs text-slate-400 font-medium">
+                {isBg
+                  ? 'Клиентът ще получи незабавно известие в платформата.'
+                  : 'Customer will receive instant in-app notification.'}
+              </span>
+              <div className="flex items-center gap-3 w-full sm:w-auto">
+                <button
+                  type="button"
+                  className="btn-secondary-modern text-xs flex-1 sm:flex-none"
+                  onClick={onClose}
+                >
+                  {isBg ? 'Отказ' : 'Cancel'}
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="btn-primary-modern text-xs flex-1 sm:flex-none"
+                >
+                  {submitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>{isBg ? 'Изпращане...' : 'Sending...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>{isBg ? `Изпрати оферта (€${price})` : `Send Offer (€${price})`}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          </form>
+        </motion.div>
       </div>
     </AnimatePresence>
   );

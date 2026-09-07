@@ -4,9 +4,26 @@ import { useTranslation } from '../../i18n/LanguageContext';
 import { useToast } from './ToastContext';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { storage } from '../../services/storageService';
+import {
+  Sparkles,
+  Mail,
+  Phone,
+  ArrowRight,
+  ArrowUp,
+  CheckCircle2,
+  ShieldCheck,
+  Lock,
+  BadgeCheck,
+  Globe,
+  ExternalLink,
+  Calculator,
+  MapPin,
+  Zap,
+} from 'lucide-react';
 
 export const Footer: React.FC = () => {
   const { t, language } = useTranslation();
+  const isBg = language === 'bg';
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);
@@ -15,113 +32,114 @@ export const Footer: React.FC = () => {
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !email.includes('@')) {
-      showToast(language === 'bg' ? 'Моля, въведете валиден имейл адрес.' : 'Please enter a valid email address.', 'warning');
+      showToast(isBg ? 'Моля, въведете валиден имейл адрес.' : 'Please enter a valid email address.', 'warning');
       return;
     }
     setIsSubscribed(true);
     showToast(t('footer.newsletterSuccess'), 'success');
   };
 
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="footer-redesign position-relative mt-auto text-white overflow-hidden" style={{ backgroundColor: '#134576' }}>
-      {/* 1. Multi-Layered SVG Wave Header Separator */}
-      <div className="footer-waves-container position-relative w-100 overflow-hidden" style={{ lineHeight: 0, marginTop: '-1px' }}>
+    <footer className="relative bg-gradient-to-b from-[#0A192F] to-[#06101E] text-slate-200 overflow-hidden mt-auto">
+      {/* 1. Ambient Background Glow Orbs */}
+      <div className="absolute top-10 -left-20 w-[500px] h-[500px] rounded-full bg-secondary/10 blur-[100px] pointer-events-none"></div>
+      <div className="absolute bottom-10 -right-20 w-[600px] h-[600px] rounded-full bg-primary/15 blur-[120px] pointer-events-none"></div>
+
+      {/* 2. Top Horizon Glowing Hairline */}
+      <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-secondary/60 to-transparent z-10"></div>
+
+      {/* 3. Top Decorative SVG Transition Wave */}
+      <div className="relative w-full overflow-hidden leading-none z-10 opacity-70">
         <svg
-          viewBox="0 0 1440 120"
+          viewBox="0 0 1440 60"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          className="w-100 d-block"
-          style={{ height: '70px', minWidth: '1000px' }}
+          className="w-full block h-10 min-w-[960px]"
           preserveAspectRatio="none"
         >
-          {/* Layer 1: Soft Cyan Accent Wave */}
           <path
-            d="M0,32L60,42.7C120,53,240,75,360,69.3C480,64,600,32,720,32C840,32,960,64,1080,69.3C1200,75,1320,53,1380,42.7L1440,32L1440,0L1380,0C1320,0,1200,0,1080,0C960,0,840,0,720,0C600,0,480,0,360,0C240,0,120,0,60,0L0,0Z"
-            fill="#5CEADB"
-            fillOpacity="0.35"
-          />
-          {/* Layer 2: Vivid Cerulean Wave */}
-          <path
-            d="M0,50L48,58.7C96,67,192,83,288,80C384,77,480,53,576,48C672,43,768,53,864,64C960,75,1056,85,1152,80C1248,75,1344,53,1392,43L1440,32L1440,0L1392,0C1344,0,1248,0,1152,0C1056,0,960,0,864,0C768,0,672,0,576,0C480,0,384,0,288,0C192,0,96,0,48,0L0,0Z"
-            fill="#0D8DB8"
-            fillOpacity="0.65"
-          />
-          {/* Layer 3: Solid Navy Base Wave */}
-          <path
-            d="M0,70L60,74.7C120,79,240,89,360,85.3C480,82,600,64,720,64C840,64,960,82,1080,85.3C1200,89,1320,79,1380,74.7L1440,70L1440,0L1380,0C1320,0,1200,0,1080,0C960,0,840,0,720,0C600,0,480,0,360,0C240,0,120,0,60,0L0,0Z"
-            fill="#134576"
+            d="M0,20L48,25C96,30,192,40,288,38C384,36,480,24,576,23C672,24,768,36,864,40C960,45,1056,42,1152,36C1248,28,1344,16,1392,11L1440,7L1440,0L1392,0C1344,0,1248,0,1152,0C1056,0,960,0,864,0C768,0,672,0,576,0C480,0,384,0,288,0C192,0,96,0,48,0L0,0Z"
+            fill="#FFFFFD"
+            fillOpacity="0.04"
           />
         </svg>
       </div>
 
-      <div className="container position-relative pt-3 pb-5" style={{ zIndex: 3 }}>
-        {/* 2. Interactive Pre-Footer Newsletter & Experience Card */}
-        <div
-          className="card border-0 rounded-4 shadow-lg p-4 p-md-5 mb-5"
-          style={{
-            background: 'linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(13, 141, 184, 0.18) 100%)',
-            backdropFilter: 'blur(16px)',
-            border: '1px solid rgba(92, 234, 219, 0.25)',
-          }}
-        >
-          <div className="row align-items-center g-4">
-            <div className="col-lg-6 col-12">
-              <div className="d-flex align-items-center gap-2 mb-2">
-                <span className="badge rounded-pill bg-secondary text-dark fw-bold px-3 py-1">
-                  {language === 'bg' ? 'НОВИНИ & ТЕНДЕНЦИИ' : 'NEWSLETTER & INSPIRATION'}
+      <div className="container mx-auto px-4 relative pt-4 pb-8 z-20">
+        {/* 4. Interactive Pre-Footer Bento Newsletter Card */}
+        <div className="rounded-3xl p-6 md:p-10 mb-12 bg-white/[0.04] backdrop-blur-2xl border border-white/10 shadow-2xl hover:border-secondary/30 transition-all duration-300">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-6 space-y-3">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tracking-wider bg-secondary/15 text-secondary border border-secondary/30">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{isBg ? 'НОВИНИ & ТЕНДЕНЦИИ 2026/2027' : 'EVENT TRENDS 2026/2027'}</span>
                 </span>
-                <span className="badge rounded-pill bg-light bg-opacity-20 text-white px-2.5 py-1 small">
-                  2026 / 2027
+                <span className="badge badge-sm badge-ghost text-slate-300 border-white/10">
+                  Eventor Community
                 </span>
               </div>
-              <h3 className="fw-extrabold text-white mb-2" style={{ letterSpacing: '-0.02em' }}>
-                {t('footer.newsletterTitle')}
+              <h3 className="text-2xl md:text-3xl font-black text-white tracking-tight">
+                {isBg ? 'Планирайте събития с лекота и увереност' : 'Plan Events with Ease & Confidence'}
               </h3>
-              <p className="text-white mb-0 small" style={{ maxWidth: 520, lineHeight: 1.65, opacity: 0.95 }}>
+              <p className="text-sm text-slate-300 max-w-lg leading-relaxed">
                 {t('footer.newsletterDesc')}
               </p>
+
+              {/* Trust Pills */}
+              <div className="flex flex-wrap items-center gap-4 pt-1 text-xs text-slate-300">
+                <span className="flex items-center gap-1.5">
+                  <CheckCircle2 className="w-4 h-4 text-secondary" /> {isBg ? 'Без спам' : 'No spam ever'}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-secondary" /> {isBg ? 'Отписване по всяко време' : 'One-click unsubscribe'}
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <Zap className="w-4 h-4 text-amber-400" /> {isBg ? 'Ексклузивни оферти' : 'Exclusive offers'}
+                </span>
+              </div>
             </div>
 
-            <div className="col-lg-6 col-12">
+            <div className="lg:col-span-6">
               {isSubscribed ? (
-                <div className="p-3 bg-white bg-opacity-15 rounded-4 border border-secondary border-opacity-50 text-white d-flex align-items-center gap-3">
-                  <div
-                    className="rounded-circle d-flex align-items-center justify-content-center bg-secondary text-dark fw-bold flex-shrink-0"
-                    style={{ width: 44, height: 44 }}
-                  >
-                    <i className="bi bi-check-lg fs-4"></i>
+                <div className="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-white flex items-center gap-4 shadow-sm animate-in fade-in">
+                  <div className="w-12 h-12 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
+                    <CheckCircle2 className="w-6 h-6 text-white" />
                   </div>
                   <div>
-                    <h6 className="fw-bold text-white mb-0">
-                      {language === 'bg' ? 'Благодарим ви за абонамента!' : 'Subscription Confirmed!'}
+                    <h6 className="font-bold text-white text-base">
+                      {isBg ? 'Благодарим ви за абонамента!' : 'Subscription Confirmed!'}
                     </h6>
-                    <span className="small text-white-75">
+                    <p className="text-xs text-slate-300">
                       {t('footer.newsletterSuccess')}
-                    </span>
+                    </p>
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubscribe} className="d-flex flex-column flex-sm-row gap-2">
-                  <div className="position-relative flex-grow-1">
-                    <i className="bi bi-envelope text-white-50 position-absolute top-50 start-0 translate-middle-y ms-3"></i>
+                <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-3">
+                  <div className="relative flex-1">
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
                     <input
                       type="email"
-                      className="form-control rounded-pill ps-5 pe-3 py-3 border-0 shadow-sm text-dark"
+                      className="input input-bordered w-full rounded-full pl-11 pr-4 bg-white/5 border-white/15 text-white placeholder:text-slate-400 focus:border-secondary focus:ring-2 focus:ring-secondary/20"
                       placeholder={t('footer.newsletterPlaceholder')}
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
-                      style={{ background: '#FFFFFD' }}
                     />
                   </div>
                   <button
                     type="submit"
-                    className="btn btn-secondary-custom rounded-pill px-4 py-3 fw-bold shadow-md d-inline-flex align-items-center justify-content-center gap-2"
+                    className="btn btn-primary rounded-full px-6 text-primary-content font-bold shadow-lg shadow-primary/30 hover:scale-[1.02] transition-all"
                   >
                     <span>{t('footer.newsletterButton')}</span>
-                    <i className="bi bi-arrow-right"></i>
+                    <ArrowRight className="w-4 h-4" />
                   </button>
                 </form>
               )}
@@ -129,112 +147,145 @@ export const Footer: React.FC = () => {
           </div>
         </div>
 
-        {/* 3. Main Footer Columns */}
-        <div className="row g-4 mb-5">
-          {/* Column 1: Brand & Identity */}
-          <div className="col-lg-4 col-md-6 col-12">
-            <div className="d-flex align-items-center gap-2 mb-3">
-              <div
-                className="brand-logo-badge"
-                style={{ width: 42, height: 42 }}
-              >
-                <i className="bi bi-stars fs-4"></i>
+        {/* 5. Main Navigation Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 mb-12">
+          {/* Column 1: Brand Identity & Support (4 cols) */}
+          <div className="lg:col-span-4 space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-primary to-secondary flex items-center justify-center text-accent shadow-sm">
+                <Sparkles className="w-5 h-5 text-accent" />
               </div>
-              <span className="fw-extrabold fs-3 tracking-tight text-white">
-                Event<span className="text-gradient">or</span>
+              <span className="font-black text-2xl tracking-tight text-white">
+                Event<span className="text-secondary">or</span>
               </span>
             </div>
 
-            <p className="text-white-75 small mb-4" style={{ lineHeight: 1.7, maxWidth: 360 }}>
-              {t('footer.about')}
+            <p className="text-xs text-slate-400 leading-relaxed max-w-sm">
+              {isBg
+                ? 'Водещата интелигентна екосистема за планиране на сватби, рождени дни и корпоративни събития в България. Свързваме организатори с проверени първокласни изпълнители.'
+                : 'The premier smart marketplace connecting event hosts with verified pros, venues, photographers, and entertainment across Bulgaria.'}
             </p>
 
             {/* Live Operational Status Capsule */}
-            <div className="d-inline-flex align-items-center gap-2 px-3 py-1.5 rounded-pill bg-white bg-opacity-10 border border-white border-opacity-15 mb-4">
-              <span className="rounded-circle bg-success d-inline-block" style={{ width: 8, height: 8 }}></span>
-              <span className="small text-white fw-semibold" style={{ fontSize: '0.78rem' }}>
-                {t('footer.operationalStatus')}
-              </span>
+            <div>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 text-xs font-semibold">
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span>{t('footer.operationalStatus')}</span>
+              </div>
             </div>
 
-            {/* Social Media Links with Interactive Hover */}
-            <div className="d-flex gap-2">
-              {[
-                { icon: 'bi-instagram', href: 'https://instagram.com', title: 'Instagram' },
-                { icon: 'bi-facebook', href: 'https://facebook.com', title: 'Facebook' },
-                { icon: 'bi-linkedin', href: 'https://linkedin.com', title: 'LinkedIn' },
-                { icon: 'bi-youtube', href: 'https://youtube.com', title: 'YouTube' },
-              ].map((s) => (
-                <a
-                  key={s.icon}
-                  href={s.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-outline-light btn-sm rounded-circle d-flex align-items-center justify-content-center p-0 transition-all hover-scale"
-                  style={{
-                    width: 38,
-                    height: 38,
-                    background: 'rgba(255, 255, 255, 0.08)',
-                    borderColor: 'rgba(255, 255, 255, 0.2)',
-                  }}
-                  title={s.title}
-                >
-                  <i className={`bi ${s.icon} fs-6 text-white`}></i>
-                </a>
-              ))}
+            {/* Direct Contact Links */}
+            <div className="space-y-1.5 text-xs text-slate-300">
+              <a href="mailto:support@eventor.bg" className="flex items-center gap-2 hover:text-secondary transition-colors">
+                <Mail className="w-3.5 h-3.5 text-secondary" />
+                <span>support@eventor.bg</span>
+              </a>
+              <a href="tel:+35924930123" className="flex items-center gap-2 hover:text-secondary transition-colors">
+                <Phone className="w-3.5 h-3.5 text-secondary" />
+                <span>+359 2 493 0123 (Пон - Пет: 09:00 - 18:00)</span>
+              </a>
+            </div>
+
+            {/* Social Media Buttons */}
+            <div className="flex gap-2 pt-1">
+              <a
+                href="https://instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-xl bg-white/5 hover:bg-secondary/20 hover:text-secondary border border-white/10 hover:border-secondary/40 flex items-center justify-center text-slate-300 transition-all hover:-translate-y-1"
+                title="Instagram"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/>
+                </svg>
+              </a>
+              <a
+                href="https://facebook.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-xl bg-white/5 hover:bg-secondary/20 hover:text-secondary border border-white/10 hover:border-secondary/40 flex items-center justify-center text-slate-300 transition-all hover:-translate-y-1"
+                title="Facebook"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M9 8H6v4h3v12h5V12h3.642L18 8h-4V6.333C14 5.374 14.5 5 15.57 5H18V0h-3.808C10.595 0 9 1.583 9 4.615V8z"/>
+                </svg>
+              </a>
+              <a
+                href="https://linkedin.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-xl bg-white/5 hover:bg-secondary/20 hover:text-secondary border border-white/10 hover:border-secondary/40 flex items-center justify-center text-slate-300 transition-all hover:-translate-y-1"
+                title="LinkedIn"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M4.98 3.5c0 1.381-1.11 2.5-2.48 2.5s-2.48-1.119-2.48-2.5c0-1.38 1.11-2.5 2.48-2.5s2.48 1.12 2.48 2.5zm.02 4.5h-5v16h5v-16zm7.982 0h-4.968v16h4.969v-8.399c0-4.67 6.029-5.052 6.029 0v8.399h4.988v-10.131c0-7.88-8.922-7.593-11.018-3.714v-2.155z"/>
+                </svg>
+              </a>
+              <a
+                href="https://youtube.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-9 h-9 rounded-xl bg-white/5 hover:bg-secondary/20 hover:text-secondary border border-white/10 hover:border-secondary/40 flex items-center justify-center text-slate-300 transition-all hover:-translate-y-1"
+                title="YouTube"
+              >
+                <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                  <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                </svg>
+              </a>
             </div>
           </div>
 
-          {/* Column 2: Event Categories */}
-          <div className="col-lg-2 col-md-6 col-6">
-            <h6 className="footer-column-title">
+          {/* Column 2: Categories (2 cols) */}
+          <div className="lg:col-span-2 space-y-3">
+            <h6 className="font-bold text-white text-sm tracking-wide">
               {t('footer.categoriesTitle')}
             </h6>
-            <ul className="list-unstyled mb-0 d-flex flex-column gap-2 small">
+            <ul className="space-y-2 text-xs">
               {categories.slice(0, 6).map((c) => (
                 <li key={c.id}>
                   <Link
                     to={`/category/${c.slug}`}
-                    className="text-white-75 text-decoration-none hover-cyan transition-all d-inline-flex align-items-center gap-1.5"
+                    className="text-slate-400 hover:text-secondary transition-colors flex items-center gap-1.5 group"
                   >
-                    <i className="bi bi-chevron-right fs-8 opacity-50"></i>
-                    <span>{language === 'bg' ? (c.nameBg || c.name) : (c.nameEn || c.name)}</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-slate-600 group-hover:bg-secondary transition-colors"></span>
+                    <span>{isBg ? (c.nameBg || c.name) : (c.nameEn || c.name)}</span>
                   </Link>
                 </li>
               ))}
               <li className="pt-1">
                 <Link
                   to="/businesses"
-                  className="badge bg-secondary text-dark text-decoration-none fw-bold px-2.5 py-1 rounded-pill"
+                  className="badge badge-sm badge-ghost text-secondary border-secondary/30 hover:bg-secondary/20 gap-1"
                 >
-                  {language === 'bg' ? 'Всички категории →' : 'All Categories →'}
+                  <span>{isBg ? 'Всички категории' : 'All Categories'}</span>
+                  <ArrowRight className="w-3 h-3" />
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 3: Popular Cities / Locations */}
-          <div className="col-lg-2 col-md-6 col-6">
-            <h6 className="footer-column-title">
+          {/* Column 3: Top Cities (2 cols) */}
+          <div className="lg:col-span-2 space-y-3">
+            <h6 className="font-bold text-white text-sm tracking-wide">
               {t('footer.locationsTitle')}
             </h6>
-            <ul className="list-unstyled mb-0 d-flex flex-column gap-2 small">
+            <ul className="space-y-2 text-xs">
               {[
-                { name: language === 'bg' ? 'София' : 'Sofia', param: 'Sofia' },
-                { name: language === 'bg' ? 'Пловдив' : 'Plovdiv', param: 'Plovdiv' },
-                { name: language === 'bg' ? 'Варна' : 'Varna', param: 'Varna' },
-                { name: language === 'bg' ? 'Бургас' : 'Burgas', param: 'Burgas' },
-                { name: language === 'bg' ? 'Русе' : 'Ruse', param: 'Ruse' },
-                { name: language === 'bg' ? 'Стара Загора' : 'Stara Zagora', param: 'Stara Zagora' },
-                { name: language === 'bg' ? 'Велико Търново' : 'Veliko Tarnovo', param: 'Veliko Tarnovo' },
-                { name: language === 'bg' ? 'Банско & Боровец' : 'Bansko & Borovets', param: 'Bansko' },
+                { name: isBg ? 'София' : 'Sofia', param: 'Sofia' },
+                { name: isBg ? 'Пловдив' : 'Plovdiv', param: 'Plovdiv' },
+                { name: isBg ? 'Варна' : 'Varna', param: 'Varna' },
+                { name: isBg ? 'Бургас' : 'Burgas', param: 'Burgas' },
+                { name: isBg ? 'Русе' : 'Ruse', param: 'Ruse' },
+                { name: isBg ? 'Стара Загора' : 'Stara Zagora', param: 'Stara Zagora' },
+                { name: isBg ? 'Велико Търново' : 'Veliko Tarnovo', param: 'Veliko Tarnovo' },
+                { name: isBg ? 'Банско & Боровец' : 'Bansko & Borovets', param: 'Bansko' },
               ].map((loc) => (
                 <li key={loc.param}>
                   <Link
                     to={`/businesses?city=${encodeURIComponent(loc.param)}`}
-                    className="text-white-75 text-decoration-none hover-cyan transition-all d-inline-flex align-items-center gap-1.5"
+                    className="text-slate-400 hover:text-secondary transition-colors flex items-center gap-1.5"
                   >
-                    <i className="bi bi-geo-alt-fill text-secondary fs-8 opacity-75"></i>
+                    <MapPin className="w-3 h-3 text-secondary" />
                     <span>{loc.name}</span>
                   </Link>
                 </li>
@@ -242,190 +293,213 @@ export const Footer: React.FC = () => {
               <li className="pt-1">
                 <Link
                   to="/businesses"
-                  className="text-cyan text-decoration-none hover-cyan transition-all d-inline-flex align-items-center gap-1.5 fw-semibold"
-                  style={{ fontSize: '0.8rem' }}
+                  className="text-secondary hover:underline font-semibold flex items-center gap-1"
                 >
-                  <i className="bi bi-pin-map-fill fs-8"></i>
-                  <span>{language === 'bg' ? 'Всички 28 области →' : 'All 28 Provinces →'}</span>
+                  <MapPin className="w-3 h-3" />
+                  <span>{isBg ? 'Всички 28 области →' : 'All 28 Regions →'}</span>
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 4: For Planners */}
-          <div className="col-lg-2 col-md-6 col-6">
-            <h6 className="footer-column-title">
+          {/* Column 4: For Planners (2 cols) */}
+          <div className="lg:col-span-2 space-y-3">
+            <h6 className="font-bold text-white text-sm tracking-wide">
               {t('footer.forPlannersTitle')}
             </h6>
-            <ul className="list-unstyled mb-0 d-flex flex-column gap-2 small">
+            <ul className="space-y-2 text-xs">
               <li>
-                <Link to="/tools" className="text-white-75 text-decoration-none hover-cyan transition-all fw-semibold">
-                  <i className="bi bi-calculator me-1 text-secondary"></i>
-                  {language === 'bg' ? 'Инструменти & Бюджети' : 'Planning Tools & Budgets'}
+                <Link to="/tools" className="text-secondary font-semibold hover:underline flex items-center gap-1.5">
+                  <Calculator className="w-3.5 h-3.5" />
+                  <span>{isBg ? 'Инструменти & Бюджети' : 'Planning Tools'}</span>
                 </Link>
               </li>
               <li>
-                <Link to="/events/new" className="text-white-75 text-decoration-none hover-cyan transition-all">
+                <Link to="/events/new" className="text-slate-400 hover:text-secondary transition-colors block">
                   {t('nav.createEvent')}
                 </Link>
               </li>
               <li>
-                <Link to="/how-it-works" className="text-white-75 text-decoration-none hover-cyan transition-all">
+                <Link to="/how-it-works" className="text-slate-400 hover:text-secondary transition-colors block">
                   {t('nav.howItWorks')}
                 </Link>
               </li>
               <li>
-                <Link to="/businesses" className="text-white-75 text-decoration-none hover-cyan transition-all">
+                <Link to="/businesses" className="text-slate-400 hover:text-secondary transition-colors block">
                   {t('nav.findPros')}
                 </Link>
               </li>
               <li>
-                <Link to="/faq" className="text-white-75 text-decoration-none hover-cyan transition-all">
-                  {language === 'bg' ? 'Често задавани въпроси' : 'Planning FAQs'}
+                <Link to="/requests" className="text-slate-400 hover:text-secondary transition-colors block">
+                  {isBg ? 'Моите запитвания' : 'My Requests'}
                 </Link>
               </li>
               <li>
-                <Link to="/profile" className="text-white-75 text-decoration-none hover-cyan transition-all">
+                <Link to="/faq" className="text-slate-400 hover:text-secondary transition-colors block">
+                  {isBg ? 'Често задавани въпроси' : 'Planning FAQs'}
+                </Link>
+              </li>
+              <li>
+                <Link to="/profile" className="text-slate-400 hover:text-secondary transition-colors block">
                   {t('nav.profile')}
                 </Link>
               </li>
             </ul>
           </div>
 
-          {/* Column 5: For Providers */}
-          <div className="col-lg-2 col-md-6 col-6">
-            <h6 className="footer-column-title">
+          {/* Column 5: For Providers (2 cols) */}
+          <div className="lg:col-span-2 space-y-3">
+            <h6 className="font-bold text-white text-sm tracking-wide">
               {t('footer.forProvidersTitle')}
             </h6>
-            <ul className="list-unstyled mb-0 d-flex flex-column gap-2 small">
+            <ul className="space-y-2 text-xs">
               <li>
-                <Link to="/verified-partner" className="text-white-75 text-decoration-none hover-cyan transition-all fw-semibold">
-                  <i className="bi bi-shield-check me-1 text-secondary"></i>
-                  {language === 'bg' ? 'Стани Верифициран Партньор' : 'Become Verified Partner'}
+                <Link to="/verified-partner" className="text-sky-400 font-semibold hover:underline flex items-center gap-1.5">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>{isBg ? 'Стани Партньор' : 'Become Partner'}</span>
                 </Link>
               </li>
               <li>
-                <Link to="/pricing" className="text-white-75 text-decoration-none hover-cyan transition-all">
-                  {language === 'bg' ? 'Абонаментни планове' : 'Membership Plans'}
+                <Link to="/pricing" className="text-slate-400 hover:text-secondary transition-colors block">
+                  {isBg ? 'Абонаментни планове' : 'Membership Plans'}
                 </Link>
               </li>
               <li>
-                <Link to="/business/leads" className="text-white-75 text-decoration-none hover-cyan transition-all">
+                <Link to="/business/leads" className="text-slate-400 hover:text-secondary transition-colors block">
                   {t('nav.newLeads')}
                 </Link>
               </li>
               <li>
-                <Link to="/pricing" className="text-white-75 text-decoration-none hover-cyan transition-all">
-                  {language === 'bg' ? 'Проверка & Верификация' : 'Get Verified'}
+                <Link to="/verified-partner" className="text-slate-400 hover:text-secondary transition-colors block">
+                  {isBg ? 'Проверка & Верификация' : 'Get Verified'}
                 </Link>
               </li>
               <li>
-                <Link to="/pricing" className="text-white-75 text-decoration-none hover-cyan transition-all">
-                  {language === 'bg' ? 'Реклама и промоции' : 'Promotions'}
+                <Link to="/pricing" className="text-slate-400 hover:text-secondary transition-colors block">
+                  {isBg ? 'Реклама и промоции' : 'Promotions'}
                 </Link>
               </li>
               <li>
-                <Link to="/login" className="text-white-75 text-decoration-none hover-cyan transition-all">
-                  {language === 'bg' ? 'Бизнес вход' : 'Provider Portal'}
+                <Link to="/login" className="text-slate-400 hover:text-secondary transition-colors block">
+                  {isBg ? 'Бизнес вход' : 'Provider Portal'}
                 </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* 4. Trust and Security Guarantees Bar */}
-        <div
-          className="p-3.5 rounded-4 mb-4"
-          style={{
-            background: 'rgba(255, 255, 255, 0.05)',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
-          }}
-        >
-          <div className="row align-items-center g-3 text-center text-lg-start">
-            {/* 1. Secure Payment Methods */}
-            <div className="col-12 col-md-6 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-start gap-2.5">
-              <i className="bi bi-shield-lock-fill text-cyan fs-4 flex-shrink-0"></i>
+        {/* 6. Redesigned 4-Pillars Trust & Security Bento Dock */}
+        <div className="rounded-3xl p-3 bg-white/[0.03] backdrop-blur-md border border-white/10 mb-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+            {/* Pillar 1 */}
+            <div className="p-3.5 rounded-2xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-secondary/30 transition-all flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-secondary/15 text-secondary border border-secondary/30 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
               <div>
-                <div className="fw-bold text-white small">
-                  {language === 'bg' ? 'Сигурни методи за плащане' : 'Secure Payment Methods'}
+                <div className="font-bold text-white text-xs">
+                  {isBg ? 'Сигурни методи за плащане' : 'Secure Payment Methods'}
                 </div>
-                <div style={{ fontSize: '0.74rem', color: '#CBD5E1' }}>
-                  {language === 'bg' ? 'Високо ниво на системна защита' : 'High-grade system encryption'}
+                <div className="text-[11px] text-slate-400">
+                  {isBg ? 'Високо ниво на системна защита' : 'High-grade 256-bit encryption'}
                 </div>
               </div>
             </div>
 
-            {/* 2. Privacy & Confidentiality */}
-            <div className="col-12 col-md-6 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-start gap-2.5">
-              <i className="bi bi-lock-fill text-info fs-4 flex-shrink-0"></i>
+            {/* Pillar 2 */}
+            <div className="p-3.5 rounded-2xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-secondary/30 transition-all flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/20 text-sky-400 border border-sky-400/30 flex items-center justify-center shrink-0">
+                <Lock className="w-5 h-5" />
+              </div>
               <div>
-                <div className="fw-bold text-white small">
-                  {language === 'bg' ? 'Поверителност и конфиденциалност' : 'Privacy & Confidentiality'}
+                <div className="font-bold text-white text-xs">
+                  {isBg ? 'Поверителност и конфиденциалност' : 'Privacy & Confidentiality'}
                 </div>
-                <div style={{ fontSize: '0.74rem', color: '#CBD5E1' }}>
-                  {language === 'bg' ? 'Между бизнеса и клиента' : 'Between businesses and clients'}
+                <div className="text-[11px] text-slate-400">
+                  {isBg ? 'Между бизнеса и клиента' : 'End-to-end client confidentiality'}
                 </div>
               </div>
             </div>
 
-            {/* 3. 100% Verified Providers */}
-            <div className="col-12 col-md-6 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-start gap-2.5">
-              <i className="bi bi-patch-check-fill text-warning fs-4 flex-shrink-0"></i>
+            {/* Pillar 3 */}
+            <div className="p-3.5 rounded-2xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-secondary/30 transition-all flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-400/15 text-amber-400 border border-amber-400/30 flex items-center justify-center shrink-0">
+                <BadgeCheck className="w-5 h-5" />
+              </div>
               <div>
-                <div className="fw-bold text-white small">
-                  {language === 'bg' ? '100% Проверени изпълнители' : '100% Verified Providers'}
+                <div className="font-bold text-white text-xs">
+                  {isBg ? '100% Проверени изпълнители' : '100% Verified Providers'}
                 </div>
-                <div style={{ fontSize: '0.74rem', color: '#CBD5E1' }}>
-                  {language === 'bg' ? 'Ръчно одобрени фирмени профили' : 'Manually approved vendor profiles'}
+                <div className="text-[11px] text-slate-400">
+                  {isBg ? 'Ръчно одобрени фирмени профили' : 'Manually vetted vendor profiles'}
                 </div>
               </div>
             </div>
 
-            {/* 4. Language Switcher */}
-            <div className="col-12 col-md-6 col-lg-3 d-flex align-items-center justify-content-center justify-content-lg-end gap-2">
-              <span className="small fw-medium" style={{ color: '#E2E8F0' }}>{language === 'bg' ? 'Избор на език:' : 'Language:'}</span>
+            {/* Pillar 4 */}
+            <div className="p-3.5 rounded-2xl bg-white/[0.02] hover:bg-white/[0.05] border border-white/5 hover:border-secondary/30 transition-all flex items-center justify-between gap-2">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center justify-center shrink-0">
+                  <Globe className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="font-bold text-white text-xs">{isBg ? 'Избор на език' : 'Language'}</div>
+                  <div className="text-[11px] text-slate-400">{isBg ? 'Български / English' : 'Switch locale'}</div>
+                </div>
+              </div>
               <LanguageSwitcher variant="light" />
             </div>
           </div>
         </div>
 
-        {/* 5. Bottom Copyright & GKDEV Credit Bar */}
-        <div className="pt-3 border-top border-white border-opacity-25 d-flex flex-column flex-md-row align-items-center justify-content-between gap-3 small" style={{ color: '#E2E8F0' }}>
-          <div>
-            © {currentYear} <strong className="text-white">Eventor Technologies</strong>. {t('footer.rightsReserved')}
+        {/* 7. Bottom Sub-Bar */}
+        <div className="pt-4 border-t border-white/10 flex flex-col lg:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <div className="flex items-center gap-3 order-2 lg:order-1">
+            <span>
+              © {currentYear} <strong className="text-white">Eventor Technologies Inc.</strong> {t('footer.rightsReserved')}
+            </span>
+            <button
+              type="button"
+              className="btn btn-xs rounded-full bg-white/5 hover:bg-secondary/20 hover:text-secondary border-white/10 gap-1.5 text-slate-300"
+              onClick={scrollToTop}
+              title={isBg ? 'Към началото на страницата' : 'Scroll to top'}
+            >
+              <ArrowUp className="w-3 h-3" />
+              <span>{isBg ? 'Към началото' : 'Top'}</span>
+            </button>
           </div>
 
-          {/* DEVELOPED BY GKDEV LINK WITH PROMINENT DESIGN */}
-          <div className="d-flex align-items-center gap-2">
-            <span style={{ color: '#CBD5E1' }}>{language === 'bg' ? 'Разработено от' : 'Developed by'}</span>
+          {/* GKDEV Credit Badge */}
+          <div className="flex items-center gap-2 order-1 lg:order-2">
+            <span>{isBg ? 'Разработено от' : 'Developed by'}</span>
             <a
               href="https://www.gkdev.org"
               target="_blank"
               rel="noopener noreferrer"
-              className="badge rounded-pill px-3 py-1.5 fw-bold text-decoration-none shadow-sm transition-all hover-scale"
-              style={{
-                background: 'linear-gradient(135deg, #0D8DB8 0%, #5CEADB 100%)',
-                color: '#134576',
-                border: '1px solid rgba(255, 255, 255, 0.5)',
-                letterSpacing: '0.05em',
-              }}
-              title="Visit GKDEV - High-Performance Web Development"
+              className="badge badge-sm font-bold tracking-wider rounded-full px-3 py-2 bg-gradient-to-r from-primary/20 to-secondary/20 text-secondary border border-secondary/40 hover:from-primary hover:to-secondary hover:text-accent hover:shadow-lg hover:shadow-secondary/30 transition-all gap-1"
+              title="GKDEV — High-Performance Web Development"
             >
-              GKDEV <i className="bi bi-box-arrow-up-right ms-1" style={{ fontSize: '0.7rem' }}></i>
+              <span>GKDEV</span>
+              <ExternalLink className="w-2.5 h-2.5" />
             </a>
           </div>
 
-          <div className="d-flex align-items-center gap-3">
-            <Link to="/about" className="text-decoration-none hover-cyan" style={{ color: '#F1F5F9' }}>
-              {language === 'bg' ? 'За нас' : 'About'}
+          {/* Legal Links */}
+          <div className="flex items-center gap-3 order-3">
+            <Link to="/about" className="hover:text-secondary transition-colors">
+              {isBg ? 'За нас' : 'About'}
             </Link>
-            <span style={{ color: '#94A3B8' }}>·</span>
-            <Link to="/faq" className="text-decoration-none hover-cyan" style={{ color: '#F1F5F9' }}>
+            <span className="text-slate-600">·</span>
+            <Link to="/faq" className="hover:text-secondary transition-colors">
               {t('footer.termsOfService')}
             </Link>
-            <span style={{ color: '#94A3B8' }}>·</span>
-            <Link to="/faq" className="text-decoration-none hover-cyan" style={{ color: '#F1F5F9' }}>
+            <span className="text-slate-600">·</span>
+            <Link to="/faq" className="hover:text-secondary transition-colors">
               {t('footer.privacyPolicy')}
+            </Link>
+            <span className="text-slate-600">·</span>
+            <Link to="/faq" className="hover:text-secondary transition-colors">
+              {isBg ? 'Бисквитки' : 'Cookies'}
             </Link>
           </div>
         </div>

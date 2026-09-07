@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { CheckCircle2, AlertOctagon, AlertTriangle, Info, X } from 'lucide-react';
 
 export type ToastType = 'success' | 'danger' | 'warning' | 'info';
 
@@ -31,55 +32,63 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  const getIcon = (type: ToastType) => {
+  const getToastStyle = (type: ToastType) => {
     switch (type) {
       case 'success':
-        return 'bi-check-circle-fill text-success';
+        return {
+          icon: <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0" />,
+          alertClass: 'alert-success bg-emerald-50/95 border-emerald-200 text-emerald-950',
+        };
       case 'danger':
-        return 'bi-exclamation-octagon-fill text-danger';
+        return {
+          icon: <AlertOctagon className="w-5 h-5 text-rose-500 shrink-0" />,
+          alertClass: 'alert-error bg-rose-50/95 border-rose-200 text-rose-950',
+        };
       case 'warning':
-        return 'bi-exclamation-triangle-fill text-warning';
+        return {
+          icon: <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0" />,
+          alertClass: 'alert-warning bg-amber-50/95 border-amber-200 text-amber-950',
+        };
       case 'info':
-        return 'bi-info-circle-fill text-info';
+        return {
+          icon: <Info className="w-5 h-5 text-sky-500 shrink-0" />,
+          alertClass: 'alert-info bg-sky-50/95 border-sky-200 text-sky-950',
+        };
     }
   };
 
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div
-        className="toast-container position-fixed top-0 end-0 p-3"
-        style={{ zIndex: 9999 }}
-      >
+      <div className="toast toast-top toast-end z-[9999] p-4 pointer-events-none">
         <AnimatePresence>
-          {toasts.map((toast) => (
-            <motion.div
-              key={toast.id}
-              initial={{ opacity: 0, y: -20, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
-              className="toast show align-items-center shadow-lg border-0 mb-2"
-              role="alert"
-              style={{
-                borderRadius: '12px',
-                background: '#FFFFFF',
-                boxShadow: '0 10px 30px rgba(0,0,0,0.12)',
-              }}
-            >
-              <div className="d-flex p-3 align-items-center">
-                <i className={`bi ${getIcon(toast.type)} fs-4 me-3`}></i>
-                <div className="toast-body p-0 fw-medium text-dark flex-grow-1">
-                  {toast.message}
+          {toasts.map((toast) => {
+            const { icon, alertClass } = getToastStyle(toast.type);
+            return (
+              <motion.div
+                key={toast.id}
+                initial={{ opacity: 0, y: -20, scale: 0.95 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.2 } }}
+                className="pointer-events-auto shadow-2xl rounded-2xl mb-2"
+              >
+                <div className={`alert ${alertClass} shadow-lg border flex items-center justify-between gap-3 py-3 px-4 rounded-2xl backdrop-blur-md`}>
+                  <div className="flex items-center gap-3">
+                    {icon}
+                    <span className="text-sm font-semibold">{toast.message}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => removeToast(toast.id)}
+                    className="btn btn-ghost btn-xs btn-circle opacity-70 hover:opacity-100"
+                    aria-label="Close"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="btn-close btn-close-dark ms-2"
-                  onClick={() => removeToast(toast.id)}
-                  aria-label="Close"
-                ></button>
-              </div>
-            </motion.div>
-          ))}
+              </motion.div>
+            );
+          })}
         </AnimatePresence>
       </div>
     </ToastContext.Provider>

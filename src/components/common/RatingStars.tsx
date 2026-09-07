@@ -1,4 +1,5 @@
 import React from 'react';
+import { Star } from 'lucide-react';
 
 interface RatingStarsProps {
   rating: number;
@@ -15,28 +16,46 @@ export const RatingStars: React.FC<RatingStarsProps> = ({
 }) => {
   const fullStars = Math.floor(rating);
   const hasHalf = rating % 1 >= 0.4;
-  const starClass = size === 'sm' ? 'fs-7' : size === 'lg' ? 'fs-5' : 'fs-6';
+  const starSize = size === 'sm' ? 'w-3.5 h-3.5' : size === 'lg' ? 'w-5 h-5' : 'w-4 h-4';
+  const textSize = size === 'sm' ? 'text-xs' : size === 'lg' ? 'text-base' : 'text-sm';
 
   return (
-    <div className="d-inline-flex align-items-center gap-1">
-      <div className={`text-warning ${starClass} d-flex align-items-center`}>
+    <div className="inline-flex items-center gap-1.5">
+      <div className="flex items-center gap-0.5 text-amber-400">
         {[...Array(5)].map((_, i) => {
           if (i < fullStars) {
-            return <i key={i} className="bi bi-star-fill me-0.5"></i>;
+            return (
+              <Star
+                key={i}
+                className={`${starSize} fill-amber-400 text-amber-400`}
+              />
+            );
           } else if (i === fullStars && hasHalf) {
-            return <i key={i} className="bi bi-star-half me-0.5"></i>;
+            return (
+              <div key={i} className="relative">
+                <Star className={`${starSize} text-slate-200 fill-slate-200`} />
+                <div className="absolute inset-0 overflow-hidden w-1/2">
+                  <Star className={`${starSize} fill-amber-400 text-amber-400`} />
+                </div>
+              </div>
+            );
           } else {
-            return <i key={i} className="bi bi-star text-black-50 me-0.5"></i>;
+            return (
+              <Star
+                key={i}
+                className={`${starSize} text-slate-200 fill-slate-200`}
+              />
+            );
           }
         })}
       </div>
       {showNumber && (
-        <span className="fw-bold text-dark ms-1" style={{ fontSize: size === 'sm' ? '0.8rem' : '0.9rem' }}>
+        <span className={`font-bold text-slate-800 ${textSize}`}>
           {rating.toFixed(1)}
         </span>
       )}
       {reviewCount !== undefined && (
-        <span className="text-muted ms-1" style={{ fontSize: size === 'sm' ? '0.75rem' : '0.85rem' }}>
+        <span className={`text-slate-400 ${size === 'sm' ? 'text-[11px]' : 'text-xs'}`}>
           ({reviewCount})
         </span>
       )}
