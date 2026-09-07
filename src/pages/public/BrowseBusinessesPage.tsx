@@ -60,13 +60,11 @@ export const BrowseBusinessesPage: React.FC = () => {
   useEffect(() => {
     const cat = searchParams.get('category');
     const city = searchParams.get('city');
-    if (cat !== null || city !== null) {
-      setFilters((prev) => ({
-        ...prev,
-        category: cat || prev.category,
-        city: city || prev.city,
-      }));
-    }
+    setFilters((prev) => ({
+      ...prev,
+      category: cat !== null ? cat : '',
+      city: city !== null ? city : '',
+    }));
   }, [searchParams]);
 
   const filteredBusinesses = useMemo(() => {
@@ -85,7 +83,17 @@ export const BrowseBusinessesPage: React.FC = () => {
       if (filters.category && b.categoryName !== filters.category) return false;
 
       // City
-      if (filters.city && b.city !== filters.city) return false;
+      if (filters.city) {
+        const targetCity = filters.city.trim().toLowerCase();
+        const bCity = (b.city || '').trim().toLowerCase();
+        const cityMatch =
+          bCity === targetCity ||
+          getCityDisplayName(b.city, 'bg').toLowerCase() === getCityDisplayName(filters.city, 'bg').toLowerCase() ||
+          getCityDisplayName(b.city, 'en').toLowerCase() === getCityDisplayName(filters.city, 'en').toLowerCase() ||
+          bCity.includes(targetCity) ||
+          targetCity.includes(bCity);
+        if (!cityMatch) return false;
+      }
 
       // Max price
       if (b.startingPrice > filters.maxPrice) return false;

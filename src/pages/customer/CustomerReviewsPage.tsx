@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ShieldCheck, Star, Send, MessageSquare, Award, CheckCircle2 } from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { RatingStars } from '../../components/common/RatingStars';
 import { useToast } from '../../components/common/ToastContext';
@@ -94,151 +95,187 @@ export const CustomerReviewsPage: React.FC = () => {
   ];
 
   return (
-    <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
-      <div className="container">
-        <div className="mb-4">
-          <h1 className="fw-extrabold text-dark fs-2 mb-1">
+    <div className="min-h-[85vh] bg-slate-50 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <div className="mb-8">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold mb-3">
+            <ShieldCheck className="w-4 h-4 text-emerald-600" />
+            <span>{language === 'bg' ? '100% Проверени оценки' : '100% Verified Reviews'}</span>
+          </div>
+          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
             {language === 'bg' ? 'Отзиви и Оценки от Клиенти' : 'Customer Reviews & Ratings'}
           </h1>
-          <p className="text-muted small mb-0">
+          <p className="text-slate-500 text-sm max-w-2xl">
             {language === 'bg'
-              ? 'Оставете проверен отзив за вашите резервирани изпълнители и вижте отговорите им.'
-              : 'Submit verified reviews for your booked vendors and view responses.'}
+              ? 'Оставете проверен отзив за вашите резервирани изпълнители и вижте отговорите им от общността.'
+              : 'Submit verified reviews for your booked vendors and view responses from the community.'}
           </p>
         </div>
 
-        <div className="row g-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Submit Review Box */}
-          <div className="col-lg-5 col-12">
-            <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
-              <span className="badge bg-success rounded-pill px-3 py-1 mb-2">
-                <i className="bi bi-shield-check me-1"></i>
-                {language === 'bg' ? 'Проверен отзив от резервация' : 'Verified Booking Review'}
-              </span>
-              <h4 className="fw-bold text-dark mb-3">
-                {language === 'bg' ? 'Оценете вашия изпълнител' : 'Rate Your Vendor'}
-              </h4>
-
-              <form onSubmit={handleReviewSubmit}>
-                <div className="mb-3">
-                  <label className="form-label small fw-bold text-muted">
-                    {language === 'bg' ? 'Изберете потвърдена резервация' : 'Select Confirmed Booking'}
-                  </label>
-                  <select
-                    className="form-select rounded-3"
-                    value={selectedBookingId}
-                    onChange={(e) => setSelectedBookingId(e.target.value)}
-                  >
-                    {bookings.length === 0 ? (
-                      <option value="">
-                        {language === 'bg' ? 'Няма потвърдени резервации' : 'No confirmed bookings'}
-                      </option>
-                    ) : (
-                      bookings.map((bk) => (
-                        <option key={bk.id} value={bk.id}>
-                          {bk.businessName} ({bk.businessCategory})
-                        </option>
-                      ))
-                    )}
-                  </select>
-                </div>
-
-                {/* Criteria Ratings */}
-                <div className="p-3 bg-light rounded-3 mb-3 border">
-                  {criteria.map((c) => (
-                    <div className="d-flex justify-content-between align-items-center mb-2" key={c.label}>
-                      <span className="small text-dark fw-semibold">{c.label}</span>
-                      <div className="d-flex gap-1 text-warning fs-6 cursor-pointer">
-                        {[1, 2, 3, 4, 5].map((star) => (
-                          <i
-                            key={star}
-                            className={`bi ${star <= c.val ? 'bi-star-fill' : 'bi-star'} cursor-pointer`}
-                            onClick={() => c.setVal(star)}
-                          ></i>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mb-3">
-                  <label className="form-label small fw-bold text-muted">
-                    {language === 'bg' ? 'Вашият отзив и коментар' : 'Your Written Feedback'}
-                  </label>
-                  <textarea
-                    className="form-control rounded-3"
-                    rows={4}
-                    placeholder={
-                      language === 'bg'
-                        ? 'Споделете впечатления за точността, оборудването, комуникацията и общото качество...'
-                        : 'Tell other planners about punctuality, creativity, equipment, and overall impression...'
-                    }
-                    value={comment}
-                    onChange={(e) => setComment(e.target.value)}
-                    required
-                  ></textarea>
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn btn-primary w-100 rounded-pill py-2.5 fw-bold shadow-sm"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting
-                    ? (language === 'bg' ? 'Публикуване...' : 'Publishing...')
-                    : (language === 'bg' ? 'Публикувай проверен отзив' : 'Submit Verified Review')}
-                </button>
-              </form>
+          <div className="lg:col-span-5 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold w-fit mb-4">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+              <span>{language === 'bg' ? 'Проверен отзив от резервация' : 'Verified Booking Review'}</span>
             </div>
+
+            <h2 className="text-xl font-bold text-slate-900 mb-4">
+              {language === 'bg' ? 'Оценете вашия изпълнител' : 'Rate Your Vendor'}
+            </h2>
+
+            <form onSubmit={handleReviewSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                  {language === 'bg' ? 'Изберете потвърдена резервация' : 'Select Confirmed Booking'}
+                </label>
+                <select
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  value={selectedBookingId}
+                  onChange={(e) => setSelectedBookingId(e.target.value)}
+                >
+                  {bookings.length === 0 ? (
+                    <option value="">
+                      {language === 'bg' ? 'Няма потвърдени резервации' : 'No confirmed bookings'}
+                    </option>
+                  ) : (
+                    bookings.map((bk) => (
+                      <option key={bk.id} value={bk.id}>
+                        {bk.businessName} ({bk.businessCategory})
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+
+              {/* Criteria Ratings */}
+              <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/80 space-y-3">
+                {criteria.map((c) => (
+                  <div className="flex items-center justify-between gap-2" key={c.label}>
+                    <span className="text-xs font-semibold text-slate-700">{c.label}</span>
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <button
+                          type="button"
+                          key={star}
+                          onClick={() => c.setVal(star)}
+                          className="p-1 text-amber-400 hover:scale-110 active:scale-95 transition-transform"
+                          title={`${star} / 5`}
+                        >
+                          <Star
+                            className={`w-4 h-4 ${
+                              star <= c.val
+                                ? 'fill-amber-400 text-amber-400'
+                                : 'text-slate-300'
+                            }`}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                  {language === 'bg' ? 'Вашият отзив и коментар' : 'Your Written Feedback'}
+                </label>
+                <textarea
+                  rows={4}
+                  className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 placeholder:text-slate-400"
+                  placeholder={
+                    language === 'bg'
+                      ? 'Споделете впечатления за точността, оборудването, комуникацията и общото качество...'
+                      : 'Tell other planners about punctuality, creativity, equipment, and overall impression...'
+                  }
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  required
+                ></textarea>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl font-semibold text-sm text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] transition shadow-md shadow-indigo-600/20 disabled:opacity-60"
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? (
+                  <span>{language === 'bg' ? 'Публикуване...' : 'Publishing...'}</span>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4" />
+                    <span>{language === 'bg' ? 'Публикувай проверен отзив' : 'Submit Verified Review'}</span>
+                  </>
+                )}
+              </button>
+            </form>
           </div>
 
           {/* Published Reviews Feed */}
-          <div className="col-lg-7 col-12">
-            <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
-              <h4 className="fw-bold text-dark mb-3">
+          <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+            <div className="flex items-center justify-between gap-4 mb-6">
+              <h2 className="text-xl font-bold text-slate-900">
                 {language === 'bg' ? 'Публикувани отзиви от общността' : 'Published Community Reviews'}
-              </h4>
+              </h2>
+              <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+                {reviews.length} {language === 'bg' ? 'отзива' : 'reviews'}
+              </span>
+            </div>
 
-              <div className="d-flex flex-column gap-3">
-                {reviews.length === 0 ? (
-                  <p className="text-muted py-3">
+            <div className="space-y-4">
+              {reviews.length === 0 ? (
+                <div className="text-center py-12 text-slate-400">
+                  <MessageSquare className="w-12 h-12 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm font-medium">
                     {language === 'bg' ? 'Все още няма публикувани отзиви.' : 'No published reviews yet.'}
                   </p>
-                ) : (
-                  reviews.map((rev) => (
-                    <div key={rev.id} className="p-3 bg-light rounded-3 border">
-                      <div className="d-flex justify-content-between align-items-start mb-2">
-                        <div className="d-flex align-items-center gap-2">
-                          <img src={rev.customerAvatar} alt="" className="rounded-circle object-fit-cover" style={{ width: 42, height: 42 }} />
-                          <div>
-                            <div className="d-flex align-items-center gap-2">
-                              <span className="fw-bold text-dark">{rev.customerName}</span>
-                              {rev.verified && (
-                                <span className="badge bg-success bg-opacity-10 text-success rounded-pill px-2 py-0.5" style={{ fontSize: '0.65rem' }}>
-                                  {language === 'bg' ? 'Потвърдена резервация' : 'Verified Booking'}
-                                </span>
-                              )}
-                            </div>
-                            <span className="text-muted small">{rev.eventTitle} · {rev.date}</span>
+                </div>
+              ) : (
+                reviews.map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="p-5 bg-slate-50/70 rounded-2xl border border-slate-200/70 hover:border-slate-300 transition"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={rev.customerAvatar}
+                          alt=""
+                          className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm"
+                        />
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-slate-900 text-sm">{rev.customerName}</span>
+                            {rev.verified && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                {language === 'bg' ? 'Потвърден клиент' : 'Verified Client'}
+                              </span>
+                            )}
                           </div>
-                        </div>
-                        <RatingStars rating={rev.rating.overall} size="sm" />
-                      </div>
-
-                      <p className="text-secondary small mb-2">{rev.comment}</p>
-
-                      {rev.businessReply && (
-                        <div className="p-2.5 rounded-2 bg-white border small ms-3">
-                          <span className="fw-bold text-primary d-block small">
-                            {language === 'bg' ? 'Отговор от изпълнителя:' : 'Vendor Response:'}
+                          <span className="text-xs text-slate-400">
+                            {rev.eventTitle} · {rev.date}
                           </span>
-                          <span className="text-muted" style={{ fontSize: '0.8rem' }}>{rev.businessReply.comment}</span>
                         </div>
-                      )}
+                      </div>
+                      <RatingStars rating={rev.rating.overall} size="sm" />
                     </div>
-                  ))
-                )}
-              </div>
+
+                    <p className="text-sm text-slate-700 leading-relaxed mb-3">{rev.comment}</p>
+
+                    {rev.businessReply && (
+                      <div className="mt-3 p-3.5 rounded-xl bg-indigo-50/60 border border-indigo-100 text-xs">
+                        <div className="flex items-center gap-1.5 font-bold text-indigo-900 mb-1">
+                          <MessageSquare className="w-3.5 h-3.5 text-indigo-600" />
+                          <span>{language === 'bg' ? 'Отговор от изпълнителя:' : 'Vendor Response:'}</span>
+                        </div>
+                        <p className="text-slate-600 leading-relaxed">{rev.businessReply.comment}</p>
+                      </div>
+                    )}
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>

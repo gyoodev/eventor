@@ -26,12 +26,39 @@ import {
   Sliders,
   CheckCircle2,
   Layers,
+  Globe,
+  Camera,
+  Video,
+  Music,
+  Utensils,
+  Flower2,
 } from 'lucide-react';
+
+const getCategoryIconComponent = (slug?: string) => {
+  switch (slug) {
+    case 'photography':
+      return Camera;
+    case 'videography':
+      return Video;
+    case 'music-djs':
+    case 'djs-music':
+      return Music;
+    case 'catering':
+      return Utensils;
+    case 'venues':
+      return Building2;
+    case 'decor-flowers':
+    case 'decoration':
+      return Flower2;
+    default:
+      return Layers;
+  }
+};
 
 type OpenGroup = 'explore' | 'planning' | 'business' | null;
 
 export const Navbar: React.FC = () => {
-  const { t, language } = useTranslation();
+  const { t, language, setLanguage } = useTranslation();
   const [currentUser, setCurrentUser] = useState<User | null>(storage.getCurrentUser());
   const [notifications, setNotifications] = useState<NotificationItem[]>(storage.getNotifications());
   const [categories, setCategories] = useState<Category[]>(() => storage.getCategories());
@@ -197,7 +224,7 @@ export const Navbar: React.FC = () => {
                 </button>
 
                 {openGroup === 'explore' && (
-                  <div className="absolute left-0 mt-2.5 w-[640px] bg-white border border-slate-200 rounded-3xl shadow-2xl p-5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                  <div className="absolute left-0 mt-2.5 w-[660px] bg-white border border-slate-200 rounded-3xl shadow-2xl p-5 z-50 animate-in fade-in zoom-in-95 duration-150">
                     <div className="grid grid-cols-12 gap-5">
                       {/* Left: Top Service Categories */}
                       <div className="col-span-7 border-r border-slate-100 pr-4">
@@ -207,35 +234,36 @@ export const Navbar: React.FC = () => {
                           </span>
                           <Link
                             to="/businesses"
-                            className="text-xs text-cyan-600 hover:underline font-semibold"
+                            className="text-xs text-cyan-600 hover:text-cyan-700 hover:underline font-bold transition-colors cursor-pointer"
                             onClick={() => setOpenGroup(null)}
                           >
                             {language === 'bg' ? `Всички (${categories.length})` : `View All (${categories.length})`} →
                           </Link>
                         </div>
-                        <div className="flex flex-column gap-1.5">
+                        <div className="flex flex-col gap-1.5">
                           {categories.slice(0, 6).map((cat) => {
                             const catName = language === 'bg' ? (cat.nameBg || cat.name) : (cat.nameEn || cat.name);
                             const catDesc = language === 'bg' ? (cat.descriptionBg || cat.description) : (cat.descriptionEn || cat.description);
+                            const IconComp = getCategoryIconComponent(cat.slug);
                             return (
                               <Link
                                 key={cat.id}
-                                to={`/category/${cat.slug}`}
-                                className="flex items-center gap-3 p-2 rounded-2xl hover:bg-base-200/80 transition-colors group"
+                                to={`/category/${cat.slug || cat.id}`}
+                                className="flex items-center gap-3 p-2 rounded-2xl hover:bg-slate-50 transition-colors group cursor-pointer"
                                 onClick={() => setOpenGroup(null)}
                               >
-                                <div className="w-9 h-9 rounded-xl bg-sky-50 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
-                                  <Layers className="w-4 h-4" />
+                                <div className="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center shrink-0 group-hover:bg-cyan-600 group-hover:text-white transition-all duration-200">
+                                  <IconComp className="w-4 h-4" />
                                 </div>
                                 <div className="flex-1 overflow-hidden">
-                                  <div className="font-bold text-slate-800 text-sm truncate">
+                                  <div className="font-bold text-slate-800 text-sm truncate group-hover:text-cyan-700 transition-colors">
                                     {catName}
                                   </div>
                                   <div className="text-slate-400 text-xs truncate">
                                     {catDesc}
                                   </div>
                                 </div>
-                                <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-primary transition-colors" />
+                                <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-cyan-600 group-hover:translate-x-0.5 transition-all" />
                               </Link>
                             );
                           })}
@@ -258,44 +286,47 @@ export const Navbar: React.FC = () => {
                               <Link
                                 key={city.param}
                                 to={`/businesses?city=${encodeURIComponent(city.param)}`}
-                                className="flex items-center justify-between p-2 rounded-xl text-slate-700 hover:bg-base-200 hover:text-primary text-xs font-semibold transition-colors"
+                                className="flex items-center justify-between p-2 rounded-xl text-slate-700 hover:bg-slate-50 hover:text-cyan-700 text-xs font-semibold transition-colors group cursor-pointer"
                                 onClick={() => setOpenGroup(null)}
                               >
                                 <span className="flex items-center gap-1.5">
-                                  <MapPin className="w-3.5 h-3.5 text-secondary" />
+                                  <MapPin className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-600 transition-colors" />
                                   <span>{city.name}</span>
                                 </span>
-                                <span className="badge badge-sm badge-ghost text-[10px]">{city.count}</span>
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 group-hover:bg-cyan-50 group-hover:text-cyan-700 transition-colors">
+                                  {city.count}
+                                </span>
                               </Link>
                             ))}
                             <Link
                               to="/businesses"
-                              className="flex items-center gap-1.5 p-2 rounded-xl text-primary hover:bg-primary/5 text-xs font-semibold transition-colors"
+                              className="flex items-center gap-1.5 p-2 rounded-xl text-cyan-600 hover:bg-cyan-50 text-xs font-semibold transition-colors cursor-pointer"
                               onClick={() => setOpenGroup(null)}
                             >
-                              <MapPin className="w-3.5 h-3.5" />
+                              <MapPin className="w-3.5 h-3.5 text-cyan-600" />
                               <span>{language === 'bg' ? 'Всички 28 области →' : 'All 28 Provinces →'}</span>
                             </Link>
                           </div>
                         </div>
 
                         {/* Instant RFQ mini banner */}
-                        <div className="rounded-2xl p-3.5 text-white relative overflow-hidden bg-gradient-to-br from-accent to-primary shadow-sm">
-                          <span className="badge badge-warning badge-xs font-bold mb-1 text-[10px]">
+                        <div className="rounded-2xl p-4 text-white relative overflow-hidden bg-gradient-to-br from-cyan-600 to-teal-700 shadow-md">
+                          <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-slate-950 mb-2">
                             {language === 'bg' ? 'БЪРЗО ЗАПИТВАНЕ' : 'INSTANT RFQ'}
                           </span>
-                          <h6 className="font-bold text-white text-xs mb-1">
+                          <h6 className="font-bold text-white text-sm mb-1">
                             {language === 'bg' ? 'Организирате събитие?' : 'Planning an Event?'}
                           </h6>
-                          <p className="text-white/80 text-[11px] mb-2.5 line-clamp-2">
+                          <p className="text-cyan-50/85 text-xs mb-3 line-clamp-2 leading-relaxed">
                             {language === 'bg' ? 'Публикувайте запитване и сравнете топ оферти.' : 'Post your needs and compare verified quotes.'}
                           </p>
                           <Link
                             to="/events/new"
-                            className="btn btn-xs bg-white text-primary hover:bg-slate-100 border-0 rounded-full w-full font-bold shadow-xs"
+                            className="inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-white text-slate-900 hover:bg-slate-100 rounded-xl w-full text-xs font-bold transition-all shadow-sm cursor-pointer"
                             onClick={() => setOpenGroup(null)}
                           >
-                            + {t('nav.createEvent')}
+                            <Plus className="w-3.5 h-3.5 text-cyan-600" />
+                            <span>{t('nav.createEvent')}</span>
                           </Link>
                         </div>
                       </div>
@@ -396,25 +427,10 @@ export const Navbar: React.FC = () => {
                 )}
               </div>
             </div>
-
-            {/* Quick Spotlight Trigger Button */}
-            <button
-              type="button"
-              onClick={() => setShowSpotlight(true)}
-              className="ml-auto flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200/80 text-slate-400 hover:text-slate-700 text-xs transition-colors border border-slate-200 cursor-pointer"
-              title="Global Search (Ctrl+K)"
-            >
-              <Search className="w-3.5 h-3.5 text-cyan-600" />
-              <span>{language === 'bg' ? 'Търси събития, локации...' : 'Search events, pros...'}</span>
-              <kbd className="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[10px] text-slate-500 font-mono">Ctrl K</kbd>
-            </button>
           </div>
 
           {/* Right Action Suite & Controls */}
           <div className="flex items-center gap-2.5 shrink-0">
-            {/* LANGUAGE SELECTOR */}
-            <LanguageSwitcher variant="nav" />
-
             {/* Notifications Bell */}
             <div className="relative">
               <button
@@ -568,10 +584,52 @@ export const Navbar: React.FC = () => {
 
                     <div className="border-t border-slate-100 my-1"></div>
 
+                    {/* Language Switcher in Profile Dropdown */}
+                    <div className="px-3 py-2">
+                      <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                        <span className="flex items-center gap-1.5">
+                          <Globe className="w-3.5 h-3.5 text-cyan-600" />
+                          <span>{language === 'bg' ? 'Език' : 'Language'}</span>
+                        </span>
+                        <span className="text-[10px] font-extrabold text-cyan-700 bg-cyan-50 px-1.5 py-0.5 rounded">
+                          {language.toUpperCase()}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200/70">
+                        <button
+                          type="button"
+                          onClick={() => setLanguage('bg')}
+                          className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                            language === 'bg'
+                              ? 'bg-white text-slate-900 shadow-sm'
+                              : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                        >
+                          <span className="text-xs">🇧🇬</span>
+                          <span>Български</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setLanguage('en')}
+                          className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                            language === 'en'
+                              ? 'bg-white text-slate-900 shadow-sm'
+                              : 'text-slate-500 hover:text-slate-800'
+                          }`}
+                        >
+                          <span className="text-xs">🇬🇧</span>
+                          <span>English</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-slate-100 my-1"></div>
+
                     <button
                       type="button"
                       onClick={handleLogout}
-                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-rose-50 text-rose-600 text-xs font-semibold cursor-pointer"
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-rose-50 text-rose-600 text-xs font-semibold cursor-pointer transition-colors"
                     >
                       <LogOut className="w-4 h-4" />
                       <span>{language === 'bg' ? 'Изход' : 'Log Out'}</span>
@@ -587,6 +645,91 @@ export const Navbar: React.FC = () => {
                 <Link to="/register" className="btn-primary-modern text-xs py-1.5 px-4 shadow-sm">
                   {t('nav.register')}
                 </Link>
+                {/* Guest Profile Menu Button */}
+                <div className="relative">
+                  <button
+                    type="button"
+                    className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
+                    onClick={() => {
+                      setShowUserMenu(!showUserMenu);
+                      setShowNotifs(false);
+                    }}
+                    title={language === 'bg' ? 'Профил и език' : 'Profile & Language'}
+                    aria-label="Profile Menu"
+                  >
+                    <UserIcon className="w-4 h-4 text-slate-600" />
+                  </button>
+
+                  {showUserMenu && (
+                    <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-3xl shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                      <div className="px-3 py-2 border-b border-slate-100 mb-2 bg-slate-50/70 rounded-2xl">
+                        <div className="font-bold text-slate-800 text-xs">{language === 'bg' ? 'Добре дошли в Eventor' : 'Welcome to Eventor'}</div>
+                        <div className="text-slate-400 text-[11px]">{language === 'bg' ? 'Влезте или направете регистрация' : 'Sign in or register an account'}</div>
+                      </div>
+
+                      <div className="space-y-1 mb-2">
+                        <Link
+                          to="/login"
+                          onClick={() => setShowUserMenu(false)}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
+                        >
+                          <UserIcon className="w-4 h-4 text-cyan-600" />
+                          <span>{t('nav.login')}</span>
+                        </Link>
+                        <Link
+                          to="/register"
+                          onClick={() => setShowUserMenu(false)}
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
+                        >
+                          <Plus className="w-4 h-4 text-cyan-600" />
+                          <span>{t('nav.register')}</span>
+                        </Link>
+                      </div>
+
+                      <div className="border-t border-slate-100 my-1.5"></div>
+
+                      {/* Language Selector */}
+                      <div className="px-3 py-2">
+                        <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
+                          <span className="flex items-center gap-1.5">
+                            <Globe className="w-3.5 h-3.5 text-cyan-600" />
+                            <span>{language === 'bg' ? 'Език' : 'Language'}</span>
+                          </span>
+                          <span className="text-[10px] font-extrabold text-cyan-700 bg-cyan-50 px-1.5 py-0.5 rounded">
+                            {language.toUpperCase()}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200/70">
+                          <button
+                            type="button"
+                            onClick={() => setLanguage('bg')}
+                            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                              language === 'bg'
+                                ? 'bg-white text-slate-900 shadow-sm'
+                                : 'text-slate-500 hover:text-slate-800'
+                            }`}
+                          >
+                            <span className="text-xs">🇧🇬</span>
+                            <span>Български</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setLanguage('en')}
+                            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                              language === 'en'
+                                ? 'bg-white text-slate-900 shadow-sm'
+                                : 'text-slate-500 hover:text-slate-800'
+                            }`}
+                          >
+                            <span className="text-xs">🇬🇧</span>
+                            <span>English</span>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
 
@@ -624,6 +767,7 @@ export const Navbar: React.FC = () => {
               <div className="space-y-1">
                 <Link
                   to="/businesses"
+                  onClick={() => setShowMobileNav(false)}
                   className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-semibold text-sm text-slate-800"
                 >
                   <span>{t('nav.exploreGroup')}</span>
@@ -631,6 +775,7 @@ export const Navbar: React.FC = () => {
                 </Link>
                 <Link
                   to="/tools"
+                  onClick={() => setShowMobileNav(false)}
                   className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-semibold text-sm text-slate-800"
                 >
                   <span>{language === 'bg' ? 'Инструменти & Бюджети' : 'Planning Tools'}</span>
@@ -638,6 +783,7 @@ export const Navbar: React.FC = () => {
                 </Link>
                 <Link
                   to="/requests"
+                  onClick={() => setShowMobileNav(false)}
                   className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-semibold text-sm text-slate-800"
                 >
                   <span>{language === 'bg' ? 'Моите запитвания' : 'My Requests'}</span>
@@ -645,6 +791,7 @@ export const Navbar: React.FC = () => {
                 </Link>
                 <Link
                   to="/verified-partner"
+                  onClick={() => setShowMobileNav(false)}
                   className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-semibold text-sm text-cyan-600"
                 >
                   <span>{language === 'bg' ? 'Стани Партньор' : 'Become Partner'}</span>
@@ -656,6 +803,7 @@ export const Navbar: React.FC = () => {
                 <LanguageSwitcher variant="pill" />
                 <Link
                   to="/events/new"
+                  onClick={() => setShowMobileNav(false)}
                   className="btn-primary-modern text-xs py-2 px-4 shadow-sm"
                 >
                   <Plus className="w-3.5 h-3.5 mr-1" />

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Heart, Share2, Sparkles, ArrowRight } from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { BusinessCard } from '../../components/marketplace/BusinessCard';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -31,47 +32,74 @@ export const FavoritesPage: React.FC = () => {
   };
 
   return (
-    <div className="py-5 bg-light" style={{ minHeight: '85vh' }}>
-      <div className="container">
-        <div className="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3 mb-4">
+    <div className="min-h-[85vh] bg-slate-50 py-10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Header Section */}
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-8 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm">
           <div>
-            <h1 className="fw-extrabold text-dark fs-2 mb-1">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-600 text-xs font-semibold mb-3">
+              <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
+              <span>
+                {savedBusinesses.length}{' '}
+                {language === 'bg'
+                  ? savedBusinesses.length === 1
+                    ? 'запазен профил'
+                    : 'запазени профила'
+                  : savedBusinesses.length === 1
+                  ? 'saved vendor'
+                  : 'saved vendors'}
+              </span>
+            </div>
+            <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
               {language === 'bg' ? 'Запазени Любими' : 'Saved Favorites'}
             </h1>
-            <p className="text-muted small mb-0">
+            <p className="text-slate-500 text-sm max-w-2xl">
               {language === 'bg'
-                ? 'Запазени изпълнители и доставчици за предстоящите ви събития.'
-                : 'Shortlisted businesses and service providers for your upcoming events.'}
+                ? 'Запазени изпълнители и доставчици за предстоящите ви събития. Сравнявайте и резервирайте с лекота.'
+                : 'Shortlisted businesses and service providers for your upcoming events. Compare and book with ease.'}
             </p>
           </div>
 
           {savedBusinesses.length > 0 && (
-            <button
-              className="btn btn-outline-secondary rounded-pill px-4 py-2 fw-semibold d-flex align-items-center gap-2"
-              onClick={handleShareList}
-            >
-              <i className="bi bi-share"></i>
-              <span>{language === 'bg' ? 'Сподели списъка' : 'Share Shortlist'}</span>
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition shadow-sm border border-slate-200/60"
+                onClick={handleShareList}
+              >
+                <Share2 className="w-4 h-4 text-slate-600" />
+                <span>{language === 'bg' ? 'Сподели списъка' : 'Share Shortlist'}</span>
+              </button>
+            </div>
           )}
         </div>
 
+        {/* Content Section */}
         {savedBusinesses.length === 0 ? (
-          <EmptyState
-            icon="bi-heart"
-            title={language === 'bg' ? 'Все още нямате запазени изпълнители' : 'No saved businesses yet'}
-            description={
-              language === 'bg'
-                ? 'Разгледайте нашия каталог от проверени фотографи, DJ, локации и кетъринг компании и натиснете иконката със сърце, за да ги запазите.'
-                : 'Explore our directory of verified photographers, DJs, venues, and caterers, and click the heart icon to save your favorites.'
-            }
-            actionText={language === 'bg' ? 'Разгледай Професионалисти' : 'Discover Professionals'}
-            actionLink="/businesses"
-          />
+          <div className="bg-white rounded-3xl p-12 border border-slate-200/80 shadow-sm text-center">
+            <div className="w-16 h-16 rounded-2xl bg-rose-50 border border-rose-100 flex items-center justify-center mx-auto mb-4 text-rose-500 shadow-inner">
+              <Heart className="w-8 h-8" />
+            </div>
+            <h3 className="text-xl font-bold text-slate-900 mb-2">
+              {language === 'bg' ? 'Все още нямате запазени изпълнители' : 'No saved businesses yet'}
+            </h3>
+            <p className="text-slate-500 text-sm max-w-md mx-auto mb-6">
+              {language === 'bg'
+                ? 'Разгледайте нашия каталог от проверени фотографи, DJ, локации и кетъринг компании и натиснете иконката със сърце, за да ги запазите тук.'
+                : 'Explore our directory of verified photographers, DJs, venues, and caterers, and click the heart icon to save your favorites here.'}
+            </p>
+            <Link
+              to="/businesses"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 active:scale-[0.98] transition shadow-md shadow-indigo-600/20"
+            >
+              <Sparkles className="w-4 h-4" />
+              <span>{language === 'bg' ? 'Разгледай Професионалисти' : 'Discover Professionals'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
         ) : (
-          <div className="row g-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {savedBusinesses.map((biz) => (
-              <div className="col-xl-3 col-lg-4 col-md-6 col-12" key={biz.id}>
+              <div key={biz.id} className="h-full">
                 <BusinessCard business={biz} />
               </div>
             ))}
