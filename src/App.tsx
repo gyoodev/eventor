@@ -67,9 +67,9 @@ export const App: React.FC = () => {
       <ToastProvider>
         <BrowserRouter>
           <ScrollToTop />
-          <div className="d-flex flex-column min-vh-100">
+          <div className="flex flex-col min-h-screen">
             <Navbar />
-            <main className="flex-grow-1">
+            <main className="flex-1">
               <Routes>
                 {/* Public Routes */}
                 <Route path="/" element={<HomePage />} />

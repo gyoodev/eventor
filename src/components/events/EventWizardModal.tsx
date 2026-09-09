@@ -6,6 +6,11 @@ import { useToast } from '../common/ToastContext';
 import { EventType, CustomerEvent } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { CitySelect } from '../common/CitySelect';
+import {
+  X, ChevronRight, ChevronLeft, Check,
+  Heart, Cake, Building2, Music, Baby, Gem,
+  Calendar, Clock, MapPin, Users, Wallet, FileText, Sparkles,
+} from 'lucide-react';
 
 interface EventWizardModalProps {
   isOpen: boolean;
@@ -13,44 +18,101 @@ interface EventWizardModalProps {
   onCreated?: (event: CustomerEvent) => void;
 }
 
+const EVENT_TYPES = (isBg: boolean) => [
+  {
+    type: 'Wedding',
+    label: isBg ? 'Сватба' : 'Wedding',
+    icon: Heart,
+    color: 'from-rose-500 to-pink-500',
+    bg: 'bg-rose-50',
+    border: 'border-rose-200',
+    text: 'text-rose-700',
+    desc: isBg ? 'Граждански брак, църковен ритуал и тържество' : 'Civil ritual, church ceremony & reception',
+  },
+  {
+    type: 'Birthday',
+    label: isBg ? 'Рожден ден' : 'Birthday',
+    icon: Cake,
+    color: 'from-amber-500 to-orange-500',
+    bg: 'bg-amber-50',
+    border: 'border-amber-200',
+    text: 'text-amber-700',
+    desc: isBg ? 'Юбилеи, детски рождени дни и празненства' : 'Milestones, kids parties & jubilees',
+  },
+  {
+    type: 'Corporate Event',
+    label: isBg ? 'Корпоративно' : 'Corporate Event',
+    icon: Building2,
+    color: 'from-blue-500 to-cyan-500',
+    bg: 'bg-blue-50',
+    border: 'border-blue-200',
+    text: 'text-blue-700',
+    desc: isBg ? 'Гала вечери, тиймбилдинги и конференции' : 'Galas, product launches & conferences',
+  },
+  {
+    type: 'Party',
+    label: isBg ? 'Парти' : 'Party',
+    icon: Music,
+    color: 'from-purple-500 to-violet-500',
+    bg: 'bg-purple-50',
+    border: 'border-purple-200',
+    text: 'text-purple-700',
+    desc: isBg ? 'Коктейли, частни събирания и фестивали' : 'Cocktails, private gigs & festivals',
+  },
+  {
+    type: 'Baptism',
+    label: isBg ? 'Кръщене' : 'Baptism',
+    icon: Baby,
+    color: 'from-sky-400 to-cyan-400',
+    bg: 'bg-sky-50',
+    border: 'border-sky-200',
+    text: 'text-sky-700',
+    desc: isBg ? 'Семеен ритуал и празничен обяд' : 'Family celebration & christenings',
+  },
+  {
+    type: 'Anniversary',
+    label: isBg ? 'Годишнина' : 'Anniversary',
+    icon: Gem,
+    color: 'from-emerald-500 to-teal-500',
+    bg: 'bg-emerald-50',
+    border: 'border-emerald-200',
+    text: 'text-emerald-700',
+    desc: isBg ? 'Златни и сребърни сватби и празници' : 'Golden jubilees & silver milestones',
+  },
+];
+
 export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onClose, onCreated }) => {
   const { language } = useTranslation();
+  const isBg = language === 'bg';
   const [step, setStep] = useState(1);
   const navigate = useNavigate();
   const { showToast } = useToast();
   const currentUser = storage.getCurrentUser();
   const categories = storage.getCategories();
 
-  // Wizard state
   const [eventType, setEventType] = useState<EventType>('Wedding');
-  const [title, setTitle] = useState(language === 'bg' ? 'Моето вълшебно събитие' : 'My Dream Celebration');
+  const [title, setTitle] = useState(isBg ? 'Моето вълшебно събитие' : 'My Dream Celebration');
   const [date, setDate] = useState('2027-06-18');
   const [time, setTime] = useState('16:00');
   const [city, setCity] = useState('Sofia');
   const [venueName, setVenueName] = useState('');
   const [guestCount, setGuestCount] = useState(100);
   const [budget, setBudget] = useState(8000);
-  const [selectedServices, setSelectedServices] = useState<string[]>([
-    'Photography',
-    'Venues',
-    'DJs & Music',
-    'Catering',
-  ]);
+  const [selectedServices, setSelectedServices] = useState<string[]>(['Photography', 'Venues', 'DJs & Music', 'Catering']);
   const [requirements, setRequirements] = useState('');
 
   if (!isOpen) return null;
 
   const totalSteps = 7;
   const progressPercent = Math.round((step / totalSteps) * 100);
+  const eventTypes = EVENT_TYPES(isBg);
+  const currentEventType = eventTypes.find((e) => e.type === eventType);
 
   const toggleService = (srv: string) => {
-    setSelectedServices((prev) =>
-      prev.includes(srv) ? prev.filter((s) => s !== srv) : [...prev, srv]
-    );
+    setSelectedServices((prev) => prev.includes(srv) ? prev.filter((s) => s !== srv) : [...prev, srv]);
   };
 
   const handleFinish = () => {
-    const isBg = language === 'bg';
     const newEvent: CustomerEvent = {
       id: `event-${Date.now()}`,
       customerId: currentUser ? currentUser.id : 'user-guest',
@@ -110,426 +172,379 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
     };
 
     storage.saveEvent(newEvent);
-    showToast(
-      isBg
-        ? `Събитието "${newEvent.title}" беше създадено успешно!`
-        : `Event "${newEvent.title}" created successfully!`,
-      'success'
-    );
-    if (onCreated) {
-      onCreated(newEvent);
-    }
+    showToast(isBg ? `Събитието "${newEvent.title}" беше създадено успешно!` : `Event "${newEvent.title}" created!`, 'success');
+    if (onCreated) onCreated(newEvent);
     onClose();
     navigate(`/events/${newEvent.id}`);
+  };
+
+  const CATEGORY_BG: Record<string, string> = {
+    Venues: 'Локации и зали',
+    Photography: 'Фотография',
+    Videography: 'Видеозаснемане',
+    'DJs & Music': 'DJ и Музика',
+    Catering: 'Кетъринг',
+    'Decor & Flowers': 'Декорация и Цветя',
+    'Event Planning': 'Организация и Агенции',
+    'Hair & Makeup': 'Прическа и Грим',
+    'Cakes & Desserts': 'Торти и Сладкарство',
+    'Hosts & Animators': 'Водещи и Аниматори',
+    'Lighting & Effects': 'Осветление и Ефекти',
+    'Transport & Cars': 'Транспорт и Автомобили',
   };
 
   return (
     <AnimatePresence>
       <div
-        className="modal show d-block"
-        tabIndex={-1}
-        style={{ backgroundColor: 'rgba(15, 23, 42, 0.75)', zIndex: 1055 }}
+        className="fixed inset-0 z-[1055] flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm"
         onClick={onClose}
       >
-        <div
-          className="modal-dialog modal-dialog-centered modal-lg"
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95, y: 20 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          exit={{ opacity: 0, scale: 0.95, y: 20 }}
+          transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+          className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80"
           onClick={(e) => e.stopPropagation()}
         >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            className="modal-content border-0 rounded-4 shadow-2xl overflow-hidden"
-          >
-            {/* Header with Progress Bar */}
-            <div className="modal-header bg-light border-bottom p-4 d-flex flex-column align-items-stretch">
-              <div className="d-flex justify-content-between align-items-center w-100 mb-2">
-                <span className="badge bg-primary rounded-pill px-3 py-1 fw-bold">
-                  {language === 'bg' ? `Стъпка ${step} от ${totalSteps}` : `Step ${step} of ${totalSteps}`}
+          {/* Header with Progress */}
+          <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 border-b border-slate-200/80 p-5">
+            <div className="flex justify-between items-center mb-3">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-extrabold bg-cyan-600 text-white">
+                  <Sparkles className="w-3 h-3" />
+                  {isBg ? `Стъпка ${step} от ${totalSteps}` : `Step ${step} of ${totalSteps}`}
                 </span>
-                <span className="small text-muted fw-semibold">
-                  {progressPercent}% {language === 'bg' ? 'Завършено' : 'Completed'}
+                <span className="text-xs text-slate-500 font-semibold">
+                  {progressPercent}% {isBg ? 'завършено' : 'complete'}
                 </span>
-                <button type="button" className="btn-close" onClick={onClose}></button>
               </div>
-
-              {/* Progress bar */}
-              <div className="progress" style={{ height: '6px' }}>
-                <div
-                  className="progress-bar bg-primary"
-                  role="progressbar"
-                  style={{ width: `${progressPercent}%`, transition: 'width 0.3s ease' }}
-                ></div>
-              </div>
+              <button
+                type="button"
+                className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition cursor-pointer"
+                onClick={onClose}
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
 
-            {/* Step Body */}
-            <div className="modal-body p-4 p-md-5" style={{ minHeight: '380px' }}>
-              {/* Step 1: Event Type */}
-              {step === 1 && (
-                <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-                  <h3 className="fw-extrabold text-dark mb-2">
-                    {language === 'bg' ? 'Какво събитие планирате?' : 'What kind of event are you planning?'}
-                  </h3>
-                  <p className="text-muted mb-4">
-                    {language === 'bg'
-                      ? 'Изберете тип събитие, за да получите персонализирани задачи и препоръки за услуги.'
-                      : 'Choose an event category to receive customized tasks and service recommendations.'}
-                  </p>
+            {/* Progress Bar */}
+            <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-gradient-to-r from-cyan-500 to-teal-400 rounded-full transition-all duration-500"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
 
-                  <div className="row g-3">
-                    {[
-                      {
-                        type: 'Wedding',
-                        label: language === 'bg' ? 'Сватба' : 'Wedding',
-                        icon: 'bi-heart-fill',
-                        desc: language === 'bg' ? 'Граждански брак, църковен ритуал и тържество' : 'Civil ritual, church ceremony & reception',
-                      },
-                      {
-                        type: 'Birthday',
-                        label: language === 'bg' ? 'Рожден ден' : 'Birthday',
-                        icon: 'bi-balloon-heart-fill',
-                        desc: language === 'bg' ? 'Юбилеи, детски рождени дни и празненства' : 'Milestones, kids parties & jubilees',
-                      },
-                      {
-                        type: 'Corporate Event',
-                        label: language === 'bg' ? 'Корпоративно събитие' : 'Corporate Event',
-                        icon: 'bi-building-fill',
-                        desc: language === 'bg' ? 'Гала вечери, тиймбилдинги и конференции' : 'Galas, product launches & conferences',
-                      },
-                      {
-                        type: 'Party',
-                        label: language === 'bg' ? 'Парти' : 'Party',
-                        icon: 'bi-music-note-beamed',
-                        desc: language === 'bg' ? 'Коктейли, частни събирания и фестивали' : 'Cocktails, private gigs & festivals',
-                      },
-                      {
-                        type: 'Baptism',
-                        label: language === 'bg' ? 'Кръщене' : 'Baptism',
-                        icon: 'bi-droplet-half',
-                        desc: language === 'bg' ? 'Семеен ритуал и празничен обяд' : 'Family celebration & christenings',
-                      },
-                      {
-                        type: 'Anniversary',
-                        label: language === 'bg' ? 'Годишнина' : 'Anniversary',
-                        icon: 'bi-gem',
-                        desc: language === 'bg' ? 'Златни и сребърни сватби и празници' : 'Golden jubilees & silver milestones',
-                      },
-                    ].map((item) => (
-                      <div className="col-md-6 col-12" key={item.type}>
-                        <div
-                          className={`p-3 rounded-4 border text-start cursor-pointer transition-all ${
-                            eventType === item.type
-                              ? 'border-primary bg-primary bg-opacity-10 shadow-sm'
-                              : 'border-light bg-light hover-shadow'
-                          }`}
-                          style={{ cursor: 'pointer' }}
-                          onClick={() => {
-                            setEventType(item.type as EventType);
-                            setTitle(language === 'bg' ? `${item.label} тържество` : `${item.type} Celebration`);
-                          }}
-                        >
-                          <div className="d-flex align-items-center gap-3">
-                            <div
-                              className={`rounded-circle p-3 d-flex align-items-center justify-content-center ${
-                                eventType === item.type ? 'bg-primary text-white' : 'bg-white text-primary'
-                              }`}
-                              style={{ width: 44, height: 44 }}
-                            >
-                              <i className={`bi ${item.icon} fs-5`}></i>
-                            </div>
-                            <div>
-                              <div className="fw-bold text-dark">{item.label}</div>
-                              <div className="text-muted small" style={{ fontSize: '0.8rem' }}>{item.desc}</div>
-                            </div>
+          {/* Step Body */}
+          <div className="p-6 sm:p-8" style={{ minHeight: '380px' }}>
+
+            {/* Step 1: Event Type */}
+            {step === 1 && (
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+                <h3 className="text-xl font-black text-slate-900 tracking-tight mb-1.5">
+                  {isBg ? 'Какво събитие планирате?' : 'What kind of event are you planning?'}
+                </h3>
+                <p className="text-slate-500 text-sm mb-5">
+                  {isBg
+                    ? 'Изберете тип събитие, за да получите персонализирани задачи и препоръки.'
+                    : 'Choose an event category to receive customized tasks and service recommendations.'}
+                </p>
+                <div className="grid grid-cols-2 gap-3">
+                  {eventTypes.map((item) => {
+                    const Icon = item.icon;
+                    const selected = eventType === item.type;
+                    return (
+                      <div
+                        key={item.type}
+                        className={`p-3.5 rounded-2xl border-2 text-left cursor-pointer transition-all ${
+                          selected
+                            ? `${item.border} ${item.bg} shadow-sm`
+                            : 'border-slate-200/80 bg-slate-50/50 hover:border-slate-300 hover:bg-white'
+                        }`}
+                        onClick={() => {
+                          setEventType(item.type as EventType);
+                          setTitle(isBg ? `${item.label} тържество` : `${item.type} Celebration`);
+                        }}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center bg-gradient-to-br ${item.color} shadow-sm shrink-0`}>
+                            <Icon className="w-5 h-5 text-white" />
+                          </div>
+                          <div className="min-w-0">
+                            <div className={`font-bold text-sm ${selected ? item.text : 'text-slate-900'}`}>{item.label}</div>
+                            <div className="text-[11px] text-slate-500 leading-tight truncate">{item.desc}</div>
                           </div>
                         </div>
                       </div>
-                    ))}
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
+
+            {/* Step 2: Date & Time */}
+            {step === 2 && (
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+                <div className="flex items-center gap-2 mb-5">
+                  <div className={`w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br ${currentEventType?.color || 'from-cyan-500 to-teal-500'} shadow-sm shrink-0`}>
+                    <Calendar className="w-5 h-5 text-white" />
                   </div>
-                </motion.div>
-              )}
-
-              {/* Step 2: Date & Time */}
-              {step === 2 && (
-                <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-                  <h3 className="fw-extrabold text-dark mb-2">
-                    {language === 'bg' ? 'Кога ще се проведе събитието?' : 'When is your event taking place?'}
-                  </h3>
-                  <p className="text-muted mb-4">
-                    {language === 'bg' ? 'Посочете очаквана дата и начален час.' : 'Set your expected target date and starting time.'}
-                  </p>
-
-                  <div className="row g-3">
-                    <div className="col-md-12">
-                      <label className="form-label fw-bold small text-muted">
-                        {language === 'bg' ? 'Заглавие / Име на събитието' : 'Event Title / Nickname'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control form-control-lg rounded-3"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        placeholder={language === 'bg' ? 'напр. Сватбата на Мария и Георги' : "e.g. Maria & Georgi's Wedding"}
-                      />
-                    </div>
-
-                    <div className="col-md-6">
-                      <label className="form-label fw-bold small text-muted">
-                        {language === 'bg' ? 'Дата на събитието' : 'Event Date'}
+                  <div>
+                    <h3 className="text-xl font-black text-slate-900 tracking-tight">
+                      {isBg ? 'Кога ще се проведе събитието?' : 'When is your event?'}
+                    </h3>
+                    <p className="text-slate-500 text-xs">{isBg ? 'Посочете очаквана дата и начален час.' : 'Set your target date and start time.'}</p>
+                  </div>
+                </div>
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                      {isBg ? 'Заглавие на събитието' : 'Event Title'}
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500 transition"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder={isBg ? 'напр. Сватбата на Мария и Георги' : "e.g. Maria & Georgi's Wedding"}
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                        {isBg ? 'Дата на събитието' : 'Event Date'}
                       </label>
                       <input
                         type="date"
-                        className="form-control form-control-lg rounded-3"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500 transition"
                         value={date}
                         onChange={(e) => setDate(e.target.value)}
                         required
                       />
                     </div>
-
-                    <div className="col-md-6">
-                      <label className="form-label fw-bold small text-muted">
-                        {language === 'bg' ? 'Начален час' : 'Start Time'}
+                    <div>
+                      <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                        {isBg ? 'Начален час' : 'Start Time'}
                       </label>
                       <input
                         type="time"
-                        className="form-control form-control-lg rounded-3"
+                        className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500 transition"
                         value={time}
                         onChange={(e) => setTime(e.target.value)}
                       />
                     </div>
                   </div>
-                </motion.div>
-              )}
+                </div>
+              </motion.div>
+            )}
 
-              {/* Step 3: Location */}
-              {step === 3 && (
-                <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-                  <h3 className="fw-extrabold text-dark mb-2">
-                    {language === 'bg' ? 'Къде ще се проведе тържеството?' : 'Where will the celebration be hosted?'}
-                  </h3>
-                  <p className="text-muted mb-4">
-                    {language === 'bg'
-                      ? 'Изберете град и локация/ресторант, ако вече имате избрани.'
-                      : 'Select the primary city and optional venue if already known.'}
-                  </p>
-
-                  <div className="row g-3">
-                    <div className="col-md-6">
-                      <label className="form-label fw-bold small text-muted">
-                        {language === 'bg' ? 'Град / Област' : 'City / Region'}
-                      </label>
-                      <CitySelect
-                        className="form-select form-select-lg rounded-3"
-                        value={city}
-                        onChange={(val) => setCity(val)}
-                        language={language}
-                      />
-                    </div>
-
-                    <div className="col-md-6">
-                      <label className="form-label fw-bold small text-muted">
-                        {language === 'bg' ? 'Име на локация (по избор)' : 'Venue Name (Optional)'}
-                      </label>
-                      <input
-                        type="text"
-                        className="form-control form-control-lg rounded-3"
-                        value={venueName}
-                        onChange={(e) => setVenueName(e.target.value)}
-                        placeholder={language === 'bg' ? 'напр. Ресторант Витоша или Все още търся' : 'e.g. Grand Vitosha Estate or Still searching'}
-                      />
-                    </div>
+            {/* Step 3: Location */}
+            {step === 3 && (
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+                <div className="flex items-center gap-2 mb-5">
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br from-rose-500 to-pink-500 shadow-sm shrink-0">
+                    <MapPin className="w-5 h-5 text-white" />
                   </div>
-                </motion.div>
-              )}
-
-              {/* Step 4: Guest Count */}
-              {step === 4 && (
-                <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-                  <h3 className="fw-extrabold text-dark mb-2">
-                    {language === 'bg' ? 'Колко гости очаквате?' : 'How many guests are you expecting?'}
-                  </h3>
-                  <p className="text-muted mb-4">
-                    {language === 'bg'
-                      ? 'Това помага на локациите и кетъринг компаниите да предложат точен капацитет.'
-                      : 'This helps venues and caterers provide accurate capacity recommendations.'}
-                  </p>
-
-                  <div className="d-flex flex-column align-items-center py-4">
-                    <div className="display-3 fw-extrabold text-primary mb-2">{guestCount}</div>
-                    <span className="text-muted fw-semibold mb-4">
-                      {language === 'bg' ? 'Поканени гости' : 'Invited Guests'}
-                    </span>
-
-                    <input
-                      type="range"
-                      className="form-range w-75"
-                      min="10"
-                      max="500"
-                      step="5"
-                      value={guestCount}
-                      onChange={(e) => setGuestCount(Number(e.target.value))}
+                  <div>
+                    <h3 className="text-xl font-black text-slate-900 tracking-tight">
+                      {isBg ? 'Къде ще се проведе тържеството?' : 'Where will the celebration be?'}
+                    </h3>
+                    <p className="text-slate-500 text-xs">{isBg ? 'Изберете град и локация.' : 'Select the primary city and venue.'}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                      {isBg ? 'Град / Област' : 'City / Region'}
+                    </label>
+                    <CitySelect
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500 transition"
+                      value={city}
+                      onChange={(val) => setCity(val)}
+                      language={language}
                     />
-
-                    <div className="d-flex justify-content-between w-75 text-muted small mt-2">
-                      <span>{language === 'bg' ? 'Камерно (10–30)' : 'Intimate (10–30)'}</span>
-                      <span>{language === 'bg' ? 'Средно (50–150)' : 'Medium (50–150)'}</span>
-                      <span>{language === 'bg' ? 'Голямо (200+)' : 'Grand (200+)'}</span>
-                    </div>
                   </div>
-                </motion.div>
-              )}
-
-              {/* Step 5: Budget */}
-              {step === 5 && (
-                <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-                  <h3 className="fw-extrabold text-dark mb-2">
-                    {language === 'bg' ? 'Какъв е прогнозният ви общ бюджет?' : 'What is your estimated total budget?'}
-                  </h3>
-                  <p className="text-muted mb-4">
-                    {language === 'bg'
-                      ? 'Ще генерираме автоматично разпределение по пера, за да следите разходите си.'
-                      : 'We will generate an automated budget breakdown to keep spending on track.'}
-                  </p>
-
-                  <div className="d-flex flex-column align-items-center py-4">
-                    <div className="display-4 fw-extrabold text-success mb-2">€{budget.toLocaleString()}</div>
-                    <span className="text-muted fw-semibold mb-4">
-                      {language === 'bg' ? 'Общ прогнозен бюджет' : 'Total Estimated Budget'}
-                    </span>
-
+                  <div>
+                    <label className="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">
+                      {isBg ? 'Локация (по избор)' : 'Venue Name (Optional)'}
+                    </label>
                     <input
-                      type="range"
-                      className="form-range w-75"
-                      min="1000"
-                      max="30000"
-                      step="500"
-                      value={budget}
-                      onChange={(e) => setBudget(Number(e.target.value))}
+                      type="text"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500 transition"
+                      value={venueName}
+                      onChange={(e) => setVenueName(e.target.value)}
+                      placeholder={isBg ? 'напр. Ресторант Витоша' : 'e.g. Grand Vitosha Estate'}
                     />
-
-                    <div className="d-flex justify-content-between w-75 text-muted small mt-2">
-                      <span>€1,000</span>
-                      <span>€10,000</span>
-                      <span>€30,000+</span>
-                    </div>
                   </div>
-                </motion.div>
-              )}
+                </div>
+              </motion.div>
+            )}
 
-              {/* Step 6: Services Needed */}
-              {step === 6 && (
-                <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-                  <h3 className="fw-extrabold text-dark mb-2">
-                    {language === 'bg' ? 'Какви услуги ще са ви необходими?' : 'Which services will you need?'}
-                  </h3>
-                  <p className="text-muted mb-3">
-                    {language === 'bg'
-                      ? 'Изберете категориите професионалисти, които искате да наемете.'
-                      : 'Select the professional categories you wish to source.'}
-                  </p>
-
-                  <div className="row g-2" style={{ maxHeight: '280px', overflowY: 'auto' }}>
-                    {categories.map((c) => {
-                      const selected = selectedServices.includes(c.name);
-                      const displayName =
-                        language === 'bg'
-                          ? {
-                              Venues: 'Локации и зали',
-                              Photography: 'Фотография',
-                              Videography: 'Видеозаснемане',
-                              'DJs & Music': 'DJ и Музика',
-                              Catering: 'Кетъринг',
-                              'Decor & Flowers': 'Декорация и Цветя',
-                              'Event Planning': 'Организация и Агенции',
-                              'Hair & Makeup': 'Прическа и Грим',
-                              'Cakes & Desserts': 'Торти и Сладкарство',
-                              'Hosts & Animators': 'Водещи и Аниматори',
-                              'Lighting & Effects': 'Осветление и Ефекти',
-                              'Transport & Cars': 'Транспорт и Автомобили',
-                            }[c.name] || c.name
-                          : c.name;
-
-                      return (
-                        <div className="col-md-4 col-6" key={c.id}>
-                          <div
-                            className={`p-2.5 rounded-3 border d-flex align-items-center gap-2 cursor-pointer transition-all ${
-                              selected ? 'bg-primary text-white border-primary' : 'bg-light text-dark border-light'
-                            }`}
-                            style={{ cursor: 'pointer' }}
-                            onClick={() => toggleService(c.name)}
-                          >
-                            <i className={`bi ${c.icon}`}></i>
-                            <span className="small fw-semibold text-truncate">{displayName}</span>
-                          </div>
-                        </div>
-                      );
-                    })}
+            {/* Step 4: Guest Count */}
+            {step === 4 && (
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+                <div className="flex items-center gap-2 mb-5">
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br from-violet-500 to-purple-500 shadow-sm shrink-0">
+                    <Users className="w-5 h-5 text-white" />
                   </div>
-                </motion.div>
-              )}
+                  <div>
+                    <h3 className="text-xl font-black text-slate-900 tracking-tight">
+                      {isBg ? 'Колко гости очаквате?' : 'How many guests are you expecting?'}
+                    </h3>
+                    <p className="text-slate-500 text-xs">{isBg ? 'Помага на локациите и кетъринг за точен капацитет.' : 'Helps venues and caterers provide accurate capacity.'}</p>
+                  </div>
+                </div>
+                <div className="flex flex-col items-center py-6">
+                  <div className="text-7xl font-black text-cyan-600 mb-1">{guestCount}</div>
+                  <span className="text-slate-500 font-semibold mb-6 text-sm">
+                    {isBg ? 'Поканени гости' : 'Invited Guests'}
+                  </span>
+                  <input
+                    type="range"
+                    className="w-3/4 accent-cyan-600"
+                    min="10" max="500" step="5"
+                    value={guestCount}
+                    onChange={(e) => setGuestCount(Number(e.target.value))}
+                  />
+                  <div className="flex justify-between w-3/4 text-slate-400 text-xs mt-2">
+                    <span>{isBg ? 'Камерно (10–30)' : 'Intimate (10–30)'}</span>
+                    <span>{isBg ? 'Средно (50–150)' : 'Medium (50–150)'}</span>
+                    <span>{isBg ? 'Голямо (200+)' : 'Grand (200+)'}</span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
 
-              {/* Step 7: Requirements */}
-              {step === 7 && (
-                <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
-                  <h3 className="fw-extrabold text-dark mb-2">
-                    {language === 'bg' ? 'Имате ли специални изисквания или визия?' : 'Any special vision or requirements?'}
-                  </h3>
-                  <p className="text-muted mb-3">
-                    {language === 'bg'
-                      ? 'Споделете бележки за тема, стил музика, цветове или специфични ритуали.'
-                      : 'Share notes about theme, music style, color palette, or special traditions.'}
-                  </p>
+            {/* Step 5: Budget */}
+            {step === 5 && (
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+                <div className="flex items-center gap-2 mb-5">
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br from-emerald-500 to-teal-500 shadow-sm shrink-0">
+                    <Wallet className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-black text-slate-900 tracking-tight">
+                      {isBg ? 'Какъв е прогнозният ви бюджет?' : 'What is your estimated budget?'}
+                    </h3>
+                    <p className="text-slate-500 text-xs">{isBg ? 'Ще генерираме автоматично разпределение по пера.' : 'We will auto-generate a budget breakdown.'}</p>
+                  </div>
+                </div>
+                <div className="flex flex-col items-center py-6">
+                  <div className="text-6xl font-black text-emerald-600 mb-1">€{budget.toLocaleString()}</div>
+                  <span className="text-slate-500 font-semibold mb-6 text-sm">
+                    {isBg ? 'Общ прогнозен бюджет' : 'Total Estimated Budget'}
+                  </span>
+                  <input
+                    type="range"
+                    className="w-3/4 accent-emerald-600"
+                    min="1000" max="30000" step="500"
+                    value={budget}
+                    onChange={(e) => setBudget(Number(e.target.value))}
+                  />
+                  <div className="flex justify-between w-3/4 text-slate-400 text-xs mt-2">
+                    <span>€1,000</span>
+                    <span>€10,000</span>
+                    <span>€30,000+</span>
+                  </div>
+                </div>
+              </motion.div>
+            )}
 
-                  <textarea
-                    className="form-control rounded-3"
-                    rows={6}
-                    value={requirements}
-                    onChange={(e) => setRequirements(e.target.value)}
-                    placeholder={
-                      language === 'bg'
-                        ? 'напр. Модерен романтичен стил, церемония на открито с акустична цигулка, коктейл бар с авторски напитки...'
-                        : 'e.g. Modern romantic style, outdoor ceremony with acoustic violin, cocktail bar with signature cocktails...'
-                    }
-                  ></textarea>
-                </motion.div>
-              )}
-            </div>
+            {/* Step 6: Services Needed */}
+            {step === 6 && (
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+                <h3 className="text-xl font-black text-slate-900 tracking-tight mb-1.5">
+                  {isBg ? 'Какви услуги ще са ви необходими?' : 'Which services will you need?'}
+                </h3>
+                <p className="text-slate-500 text-sm mb-5">
+                  {isBg ? 'Изберете категориите професионалисти, които искате да наемете.' : 'Select the professional categories you wish to source.'}
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" style={{ maxHeight: '280px', overflowY: 'auto' }}>
+                  {categories.map((c) => {
+                    const selected = selectedServices.includes(c.name);
+                    const displayName = isBg ? (CATEGORY_BG[c.name] || c.name) : c.name;
+                    return (
+                      <div
+                        key={c.id}
+                        className={`p-2.5 rounded-xl border-2 flex items-center gap-2 cursor-pointer transition-all ${
+                          selected ? 'border-cyan-500 bg-cyan-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white'
+                        }`}
+                        onClick={() => toggleService(c.name)}
+                      >
+                        <i className={`bi ${c.icon} text-sm`} />
+                        <span className="text-xs font-semibold truncate">{displayName}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </motion.div>
+            )}
 
-            {/* Footer Navigation Buttons */}
-            <div className="modal-footer bg-light border-top p-3 d-flex justify-content-between">
-              {step > 1 ? (
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary rounded-pill px-4"
-                  onClick={() => setStep(step - 1)}
-                >
-                  {language === 'bg' ? 'Назад' : 'Back'}
-                </button>
-              ) : (
-                <div></div>
-              )}
+            {/* Step 7: Requirements */}
+            {step === 7 && (
+              <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }}>
+                <div className="flex items-center gap-2 mb-5">
+                  <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br from-amber-500 to-orange-500 shadow-sm shrink-0">
+                    <FileText className="w-5 h-5 text-white" />
+                  </div>
+                  <div>
+                    <h3 className="text-xl font-black text-slate-900 tracking-tight">
+                      {isBg ? 'Имате ли специални изисквания?' : 'Any special vision or requirements?'}
+                    </h3>
+                    <p className="text-slate-500 text-xs">{isBg ? 'Споделете бележки за тема, стил и цветове.' : 'Share notes about theme, music style, or traditions.'}</p>
+                  </div>
+                </div>
+                <textarea
+                  className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500 transition resize-none"
+                  rows={7}
+                  value={requirements}
+                  onChange={(e) => setRequirements(e.target.value)}
+                  placeholder={
+                    isBg
+                      ? 'напр. Модерен романтичен стил, церемония на открито с акустична цигулка...'
+                      : 'e.g. Modern romantic style, outdoor ceremony with acoustic violin, cocktail bar...'
+                  }
+                />
+              </motion.div>
+            )}
+          </div>
 
-              {step < totalSteps ? (
-                <button
-                  type="button"
-                  className="btn btn-primary rounded-pill px-4 shadow-sm"
-                  onClick={() => setStep(step + 1)}
-                >
-                  {language === 'bg' ? 'Продължи' : 'Continue'}
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn btn-success rounded-pill px-4 shadow-sm fw-bold"
-                  onClick={handleFinish}
-                >
-                  <i className="bi bi-check-lg me-1"></i> {language === 'bg' ? 'Създай събитието' : 'Create My Event Workspace'}
-                </button>
-              )}
-            </div>
-          </motion.div>
-        </div>
+          {/* Footer Navigation */}
+          <div className="flex justify-between items-center px-6 py-4 bg-slate-50/80 border-t border-slate-200/80">
+            {step > 1 ? (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 transition cursor-pointer"
+                onClick={() => setStep(step - 1)}
+              >
+                <ChevronLeft className="w-4 h-4" />
+                {isBg ? 'Назад' : 'Back'}
+              </button>
+            ) : <div />}
+
+            {step < totalSteps ? (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 transition shadow-md shadow-cyan-600/20 cursor-pointer"
+                onClick={() => setStep(step + 1)}
+              >
+                {isBg ? 'Продължи' : 'Continue'}
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 transition shadow-md shadow-emerald-600/20 cursor-pointer"
+                onClick={handleFinish}
+              >
+                <Check className="w-4 h-4" />
+                {isBg ? 'Създай събитието' : 'Create My Event Workspace'}
+              </button>
+            )}
+          </div>
+        </motion.div>
       </div>
     </AnimatePresence>
   );

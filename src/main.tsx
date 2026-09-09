@@ -2,11 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App';
 
-// Pure Tailwind CSS v4 & Modern Design System
+// Pure Tailwind CSS v4 & Modern Design System (all styles migrated here)
 import './styles/tailwind.css';
-
-// Custom SCSS Theme & Overrides
-import './styles/main.scss';
 
 // Initialize Firebase & Analytics
 import './services/firebase';

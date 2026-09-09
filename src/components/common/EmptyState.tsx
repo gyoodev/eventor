@@ -1,7 +1,8 @@
 import React from 'react';
+import { Inbox, ArrowRight } from 'lucide-react';
 
 interface EmptyStateProps {
-  icon: string;
+  icon?: string;
   title: string;
   description: string;
   actionText?: string;
@@ -10,7 +11,6 @@ interface EmptyStateProps {
 }
 
 export const EmptyState: React.FC<EmptyStateProps> = ({
-  icon,
   title,
   description,
   actionText,
@@ -18,26 +18,34 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   actionLink,
 }) => {
   return (
-    <div className="text-center py-5 px-3 bg-white rounded-4 border border-light shadow-sm my-3">
+    <div className="text-center py-16 px-6 bg-white rounded-3xl border border-slate-200/80 shadow-sm my-4">
       <div
-        className="d-inline-flex align-items-center justify-content-center rounded-circle mb-3"
-        style={{ width: 80, height: 80, backgroundColor: '#E0F4FB', color: '#0D8DB8' }}
+        className="inline-flex items-center justify-center rounded-2xl mb-4"
+        style={{ width: 72, height: 72, backgroundColor: '#E0F4FB', color: '#0D8DB8' }}
       >
-        <i className={`bi ${icon} fs-1`}></i>
+        <Inbox className="w-8 h-8" />
       </div>
-      <h4 className="fw-bold text-dark mb-2">{title}</h4>
-      <p className="text-muted mx-auto mb-4" style={{ maxWidth: 450, fontSize: '0.95rem' }}>
+      <h4 className="text-xl font-bold text-slate-900 mb-2">{title}</h4>
+      <p className="text-slate-500 mx-auto mb-6 text-sm leading-relaxed" style={{ maxWidth: 420 }}>
         {description}
       </p>
       {actionText && (
         <>
           {actionLink ? (
-            <a href={actionLink} className="btn btn-primary px-4 py-2 rounded-pill shadow-sm">
+            <a
+              href={actionLink}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 transition-all shadow-md shadow-cyan-600/20"
+            >
               {actionText}
+              <ArrowRight className="w-4 h-4" />
             </a>
           ) : (
-            <button onClick={onAction} className="btn btn-primary px-4 py-2 rounded-pill shadow-sm">
+            <button
+              onClick={onAction}
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 transition-all shadow-md shadow-cyan-600/20 cursor-pointer"
+            >
               {actionText}
+              <ArrowRight className="w-4 h-4" />
             </button>
           )}
         </>
