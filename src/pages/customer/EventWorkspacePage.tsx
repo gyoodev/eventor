@@ -166,7 +166,7 @@ export const EventWorkspacePage: React.FC = () => {
       notes: editNotes.trim(),
     };
 
-    storage.updateEvent(updated);
+    storage.saveEvent(updated);
     setEvent(updated);
     setIsEditModalOpen(false);
     showToast(

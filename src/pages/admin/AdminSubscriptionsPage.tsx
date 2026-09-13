@@ -95,7 +95,7 @@ export const AdminSubscriptionsPage: React.FC = () => {
           {/* Pricing Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {plans.map((p) => {
-              const isPopular = p.tier === 'PRO' || p.tier === 'GROWTH';
+              const isPopular = p.tier === 'Pro' || p.tier === 'Premium';
               return (
                 <div
                   key={p.tier}

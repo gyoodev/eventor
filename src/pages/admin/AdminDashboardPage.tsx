@@ -67,7 +67,7 @@ export const AdminDashboardPage: React.FC = () => {
   const handleInitFirestore = async (force: boolean = false) => {
     setIsInitializing(true);
     try {
-      const res = await storage.seedFirestoreTaxonomy(force);
+      const res = await storage.seedFirestoreCollections(force);
       setInitResult(res);
       if (res.success) {
         showToast(res.message, 'success');
