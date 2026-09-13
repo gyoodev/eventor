@@ -520,6 +520,34 @@ export const RegisterPage: React.FC = () => {
               </>
             )}
           </button>
+
+          <p className="text-[11px] text-slate-400 text-center leading-relaxed mt-3">
+            {language === 'bg' ? (
+              <>
+                С регистрацията си приемате{' '}
+                <Link to="/terms" className="text-cyan-600 hover:underline font-semibold">
+                  Общите условия
+                </Link>{' '}
+                и{' '}
+                <Link to="/privacy" className="text-cyan-600 hover:underline font-semibold">
+                  Политиката за поверителност
+                </Link>{' '}
+                на Eventor.
+              </>
+            ) : (
+              <>
+                By creating an account, you agree to Eventor's{' '}
+                <Link to="/terms" className="text-cyan-600 hover:underline font-semibold">
+                  Terms of Service
+                </Link>{' '}
+                and{' '}
+                <Link to="/privacy" className="text-cyan-600 hover:underline font-semibold">
+                  Privacy Policy
+                </Link>
+                .
+              </>
+            )}
+          </p>
         </form>
 
         <div className="text-center mt-6 text-xs text-slate-500 font-medium">

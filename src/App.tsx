@@ -11,6 +11,7 @@ import { BrowseBusinessesPage } from './pages/public/BrowseBusinessesPage';
 import { CategoryDetailPage } from './pages/public/CategoryDetailPage';
 import { BusinessDetailPage } from './pages/public/BusinessDetailPage';
 import { HowItWorksPage, PricingPage, FAQPage, AboutPage } from './pages/public/StaticPages';
+import { TermsPage, PrivacyPage, CookiesPage } from './pages/public/LegalPages';
 import { LoginPage, RegisterPage } from './pages/public/AuthPages';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { UserProfilePage } from './pages/user/UserProfilePage';
@@ -80,7 +81,19 @@ export const App: React.FC = () => {
                 <Route path="/how-it-works" element={<HowItWorksPage />} />
                 <Route path="/pricing" element={<PricingPage />} />
                 <Route path="/faq" element={<FAQPage />} />
+                <Route path="/faq/" element={<FAQPage />} />
                 <Route path="/about" element={<AboutPage />} />
+                <Route path="/terms" element={<TermsPage />} />
+                <Route path="/terms/" element={<TermsPage />} />
+                <Route path="/conditions" element={<TermsPage />} />
+                <Route path="/conditions/" element={<TermsPage />} />
+                <Route path="/terms-and-conditions" element={<TermsPage />} />
+                <Route path="/privacy" element={<PrivacyPage />} />
+                <Route path="/privacy/" element={<PrivacyPage />} />
+                <Route path="/privacy-policy" element={<PrivacyPage />} />
+                <Route path="/cookies" element={<CookiesPage />} />
+                <Route path="/cookies/" element={<CookiesPage />} />
+                <Route path="/cookie-policy" element={<CookiesPage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
                 <Route path="/profile" element={<UserProfilePage />} />

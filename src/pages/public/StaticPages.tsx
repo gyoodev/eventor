@@ -22,6 +22,16 @@ import {
   Award,
   HeartHandshake,
   TrendingUp,
+  Search,
+  X,
+  ThumbsUp,
+  ThumbsDown,
+  Copy,
+  FileText,
+  Mail,
+  Phone,
+  ExternalLink,
+  Lock,
 } from 'lucide-react';
 
 export const HowItWorksPage: React.FC = () => {
@@ -373,90 +383,453 @@ export const PricingPage: React.FC = () => {
 
 export const FAQPage: React.FC = () => {
   const { language } = useTranslation();
+  const { showToast } = useToast();
   const isBg = language === 'bg';
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [activeCategory, setActiveCategory] = useState<string>('all');
+  const [feedbackGiven, setFeedbackGiven] = useState<Record<number, 'yes' | 'no'>>({});
 
-  const faqs = [
+  const categories = [
+    { id: 'all', labelBg: 'Всички въпроси', labelEn: 'All Questions' },
+    { id: 'hosts', labelBg: 'За Организатори', labelEn: 'For Hosts & Planners' },
+    { id: 'vendors', labelBg: 'За Изпълнители', labelEn: 'For Vendors & Pros' },
+    { id: 'escrow', labelBg: 'Плащания & Капаро', labelEn: 'Payments & Escrow' },
+    { id: 'verification', labelBg: 'Верификация & Сигурност', labelEn: 'Verification & Safety' },
+    { id: 'cancellations', labelBg: 'Анулации & Връщане', labelEn: 'Cancellations & Refunds' },
+  ];
+
+  const allFaqs = [
     {
-      q: isBg
-        ? 'Как системата за капаро защитава клиентите?'
-        : 'How does the deposit payment system protect customers?',
-      a: isBg
-        ? 'Когато приемете оферта, вашето 20% капаро се задържа сигурно в ескроу чрез PayPal. Изпълнителят получава плащането си само след като услугата и договорните ангажименти бъдат потвърдени за събитието.'
-        : 'When you accept an offer, your 20% deposit is held in escrow through PayPal. The business is only paid out once the service milestones and booking agreements are confirmed.',
+      id: 1,
+      category: 'escrow',
+      qBg: 'Как точно работи системата с 20% капаро и ескроу защита?',
+      qEn: 'How does the 20% deposit escrow model protect my booking?',
+      aBg: 'Когато приемете оферта на избран изпълнител, заплащате 20% капаро през сигурен PayPal шлюз с 256-битово криптиране. Тази сума се блокира в ескроу сметка на платформата и не се освобождава директно към доставчика до самото събитие. Останалите 80% от договорената сума се изплащат директно на изпълнителя в деня на събитието.',
+      aEn: 'When you accept an offer, you pay a 20% deposit via PayPal. This deposit is held securely in escrow by the platform until event milestones are confirmed. The remaining 80% balance is settled directly with the vendor on the day of the event.',
+      badge: 'Escrow',
     },
     {
-      q: isBg
-        ? 'Как Eventor верифицира бизнес изпълнителите?'
-        : 'How does Eventor verify businesses?',
-      a: isBg
-        ? 'Бизнесите изпращат ЕИК/БУЛСТАТ, професионални застраховки, документи за самоличност и реално портфолио. Нашият екип валидира всеки доставчик преди да му присъди значката ✓ ПОТВЪРДЕН.'
-        : 'Businesses submit national company registration numbers, professional insurance, identity documents, and portfolio proofs. Our admin compliance team validates every provider before granting the ✓ VERIFIED badge.',
+      id: 2,
+      category: 'verification',
+      qBg: 'Как Eventor верифицира фирмите и свободните професионалисти?',
+      qEn: 'How does Eventor verify businesses and freelance vendors?',
+      aBg: 'Всеки доставчик със значка „✓ Потвърден Партньор“ преминава през тристепенна проверка от нашия екип: 1) Валидация на ЕИК/БУЛСТАТ в Търговския регистър; 2) Проверка на професионални сертификати и валидна застраховка „Гражданска отговорност“; 3) Одит на авторско портфолио и препоръки от реални клиенти.',
+      aEn: 'Every vendor bearing the "✓ Verified Partner" badge undergoes a 3-step compliance audit: 1) National company registration & BULSTAT check; 2) Proof of liability insurance and trade certifications; 3) Authentication of portfolio media and references.',
+      badge: 'Security',
     },
     {
-      q: isBg
-        ? 'Какво се случва, ако изпълнител отмени ангажимента?'
-        : 'What happens if a vendor cancels?',
-      a: isBg
-        ? 'В редкия случай на отмяна от страна на изпълнителя, вашето капаро се възстановява на 100% незабавно, а нашият екип ви съдейства да резервирате алтернативен проверен професионалист.'
-        : 'In the rare event of vendor cancellation, your deposit is 100% refunded immediately, and our concierge assistance team helps you re-book alternative verified providers immediately.',
+      id: 3,
+      category: 'cancellations',
+      qBg: 'Какво се случва, ако изпълнител неочаквано отмени резервацията?',
+      qEn: 'What happens if a vendor unexpectedly cancels my booking?',
+      aBg: 'В редкия случай на отмяна от страна на изпълнител, вие получавате 100% ПЪЛНО ВЪЗСТАНОВЯВАНЕ на платеното капаро в рамките на 3 работни дни. В допълнение, екипът на Eventor Concierge се свързва с вас спешно и ви съдейства безплатно да намерите и ангажирате алтернативен свободен проверен професионалист със същия клас и бюджет.',
+      aEn: 'If a vendor cancels, your 20% deposit is 100% refunded immediately within 3 business days. Simultaneously, our Eventor Concierge assistance team immediately helps you find and secure an alternative verified pro of equal caliber without extra fees.',
+      badge: 'Protection',
     },
     {
-      q: isBg
-        ? 'Могат ли фирмите да отговарят на клиентски отзиви?'
-        : 'Can businesses respond to customer reviews?',
-      a: isBg
-        ? 'Да, откритият и честен диалог е фундаментален. Изпълнителите могат да публикуват официални отговори на отзивите, а оценки могат да оставят само клиенти с реално завършени и платени резервации.'
-        : 'Yes, transparent dialogue is fundamental. Businesses can submit formal replies to reviews, and only customers with completed, paid bookings can submit verified ratings.',
+      id: 4,
+      category: 'cancellations',
+      qBg: 'Какви са условията, ако аз като клиент трябва да анулирам събитието?',
+      qEn: 'What are the refund rules if I need to cancel my event booking?',
+      aBg: 'Политиката ни за анулации е балансирана и предвидима: 1) Повече от 30 дни преди събитието: получавате 100% от капарото обратно (минус транзакционна такса до 3%); 2) Между 14 и 30 дни: 50% възстановяване на капарото (останалите 50% компенсират изпълнителя за блокирания календар); 3) Под 14 дни преди събитието: капарото не се възстановява и се предава на изпълнителя.',
+      aEn: 'Our tiered cancellation schedule is transparent: 1) More than 30 days prior: 100% deposit refund (less nominal payment processing fee); 2) 14 to 30 days prior: 50% refund (balance compensates vendor for the locked date); 3) Under 14 days prior: deposit is retained as liquidated damages for the vendor.',
+      badge: 'Policy',
+    },
+    {
+      id: 5,
+      category: 'hosts',
+      qBg: 'Колко оферти мога да получа за моето запитване (RFQ)?',
+      qEn: 'How many quotes can I receive for my event request?',
+      aBg: 'Няма ограничение! Когато създадете събитие и публикувате запитване (RFQ), то се разпределя до всички подходящи проверени доставчици във вашия регион и категория. Обикновено клиентите получават между 3 и 8 конкурентни оферти в рамките на 24 до 48 часа.',
+      aEn: 'There is no limit! When you publish an RFQ, it is broadcast to relevant verified vendors in your region and budget range. Hosts typically receive between 3 and 8 tailored proposals within 24 to 48 hours.',
+      badge: 'Planning',
+    },
+    {
+      id: 6,
+      category: 'hosts',
+      qBg: 'Безплатно ли е за клиенти и домакини да пускат запитвания?',
+      qEn: 'Is it completely free for clients to submit requests and compare quotes?',
+      aBg: 'Да, пускането на запитвания, сравняването на оферти в матрицата и директната комуникация с изпълнителите през защитения чат са 100% безплатни за клиентите. Eventor не начислява комисиони за организаторите на събития.',
+      aEn: 'Yes, creating event workspaces, broadcasting RFQs, comparing side-by-side matrices, and chatting with vendors is 100% free for clients. Eventor charges zero booking fees to customers.',
+      badge: 'Free',
+    },
+    {
+      id: 7,
+      category: 'vendors',
+      qBg: 'Какви са таксите и членските планове за изпълнители и фирми?',
+      qEn: 'What are the membership plans and fees for business providers?',
+      aBg: 'Предлагаме три нива: 1) Basic (Безплатен) — до 5 отговора на запитвания месечно, стандартно портфолио; 2) Pro (€29/месец) — неограничени оферти, значка „✓ Потвърден“, приоритет при търсене; 3) Elite Agency (€79/месец) — банерна реклама, персонален акаунт мениджър и достъп до VIP корпоративни събития.',
+      aEn: 'We offer three transparent tiers: 1) Basic (Free forever) — up to 5 RFQ replies/month; 2) Pro (€29/mo) — unlimited RFQ quotes, verified badge, priority indexing; 3) Elite Agency (€79/mo) — top carousel features, personal account manager, and VIP corporate briefs.',
+      badge: 'Membership',
+    },
+    {
+      id: 8,
+      category: 'vendors',
+      qBg: 'Кога и как изпълнителите получават своето капаро и хонорар?',
+      qEn: 'When and how do vendors receive deposit payouts?',
+      aBg: 'Капарото (20%) се превежда към банковата сметка (IBAN) или PayPal акаунта на изпълнителя след потвърждение на резервацията и спазване на договорните условия. Окончателният баланс (80%) се получава директно от клиента в деня на събитието.',
+      aEn: 'The 20% deposit is transferred to the vendor upon milestone confirmation directly via SEPA bank transfer or PayPal. The remaining 80% balance is remitted directly by the host at the event.',
+      badge: 'Payouts',
+    },
+    {
+      id: 9,
+      category: 'verification',
+      qBg: 'Могат ли изпълнителите да виждат личния ми телефон или имейл преди да приема оферта?',
+      qEn: 'Can vendors see my phone number or email before I accept a quote?',
+      aBg: 'Не! За да защитим личното ви пространство от спам и нежелани обаждания, контактните ви данни са скрити. Всички първоначални уточнения се водят през вградения защитен чат на Eventor. Телефонът и имейлът ви се споделят единствено с изпълнителя, чиято оферта официално сте приели и резервирали.',
+      aEn: 'No! To prevent unsolicited calls and protect your privacy, your phone number and email remain hidden during the inquiry phase. Contact details are only exchanged with the specific vendor whose offer you formally accept.',
+      badge: 'Privacy',
+    },
+    {
+      id: 10,
+      category: 'verification',
+      qBg: 'Как се гарантира истинността на отзивите и рейтингите?',
+      qEn: 'How do you prevent fake reviews and ratings?',
+      aBg: 'В Eventor е невъзможно външно лице или бот да напише фиктивен отзив. Право да оставят оценка и текстов коментар имат ЕДИНСТВЕНО клиенти, които имат потвърдена, платена и реално завършена резервация през платформата.',
+      aEn: 'Only customers with an officially completed and paid booking through Eventor can submit a star rating and written review. Fabricated testimonials and review manipulation are technically blocked.',
+      badge: 'Reviews',
+    },
+    {
+      id: 11,
+      category: 'hosts',
+      qBg: 'Мога ли да договоря индивидуални промени в пакета на изпълнителя?',
+      qEn: 'Can I request custom package modifications or special deliverables?',
+      aBg: 'Абсолютно! Чрез чата на запитването можете да обсъдите специфични желания (допълнителни часове за снимки, дрон кадри, персонализирано меню или специфичен плейлист). Изпълнителят може лесно да редактира или преиздаде офертата с актуализираните параметри преди да я приемете.',
+      aEn: 'Absolutely! You can use the built-in messaging system to negotiate custom hours, drone footage, dietary catering requirements, or song playlists. Vendors can easily adjust quote items before you accept.',
+      badge: 'Custom',
+    },
+    {
+      id: 12,
+      category: 'hosts',
+      qBg: 'Какво се случва при форсмажорни обстоятелства или лошо време?',
+      qEn: 'What occurs in case of force majeure or inclement weather?',
+      aBg: 'В случай на непреодолима сила (природни бедствия, извънредни забрани), резервацията може да бъде пренасрочена за нова взаимно удобна дата без финансови санкции. Капарото остава валидно и се прехвърля автоматично за новата дата.',
+      aEn: 'In certified force majeure circumstances, bookings can be rescheduled to an alternate agreeable date with zero penalty fees. The 20% escrow deposit remains securely assigned to the revised date.',
+      badge: 'Flexibility',
+    },
+    {
+      id: 13,
+      category: 'vendors',
+      qBg: 'Как мога да кандидатствам за верификация на фирмата ми?',
+      qEn: 'How do I apply for official vendor verification?',
+      aBg: 'След като се регистрирате като Изпълнител, отидете в страницата „Стани Партньор“ (/verified-partner) или в профила си. Прикачете удостоверение за ЕИК, валидна застраховка и линк към представително портфолио. Нашите одитори преглеждат заявката в рамките на 24 часа.',
+      aEn: 'From your vendor portal or the "/verified-partner" page, upload your BULSTAT/EIK certificate, liability insurance, and portfolio links. Our verification officers review submissions within 24 business hours.',
+      badge: 'Partner',
+    },
+    {
+      id: 14,
+      category: 'escrow',
+      qBg: 'Какви начини на плащане се поддържат за капарото?',
+      qEn: 'What payment methods are supported for deposit checkout?',
+      aBg: 'Поддържаме всички популярни методи през системата на PayPal: кредитни и дебитни карти (Visa, Mastercard, American Express), директен PayPal баланс, както и корпоративен банков превод по фактура за суми над 1,000 лв.',
+      aEn: 'We support Visa, Mastercard, American Express, PayPal wallet balances, and corporate SEPA wire transfers for business invoice orders above €500.',
+      badge: 'Checkout',
+    },
+    {
+      id: 15,
+      category: 'verification',
+      qBg: 'Какви мерки за сигурност и GDPR защита прилага Eventor?',
+      qEn: 'What data security and GDPR safeguards are enforced?',
+      aBg: 'Цялата платформа работи с 256-битово SSL криптиране, съхранява базите данни в защитени облачни сървъри в Европейския съюз и спазва стриктно Регламент (ЕС) 2016/679. Подробности можете да прочетете в нашата Политика за поверителност (/privacy).',
+      aEn: 'Eventor utilizes 256-bit TLS encryption, hosts data in tier-4 EU cloud regions, and adheres strictly to EU GDPR 2016/679 mandates. Read full details on our dedicated Privacy Policy page (/privacy).',
+      badge: 'GDPR',
+    },
+    {
+      id: 16,
+      category: 'hosts',
+      qBg: 'Към кого да се обърна, ако имам въпрос или възникне спор?',
+      qEn: 'Who can I contact if I have questions or need dispute support?',
+      aBg: 'Нашият отдел „Клиентска поддръжка и медиация“ е на линия всеки делничен ден от 09:00 до 18:00 ч. на тел. +359 2 493 0123 и имейл support@eventor.bg. За спешни въпроси по време на сватби и събития през уикенда разполагаме с дежурен отговорник.',
+      aEn: 'Our customer support and dispute concierge team is available weekdays 09:00 - 18:00 via +359 2 493 0123 and support@eventor.bg, with on-call duty managers for weekend event emergencies.',
+      badge: 'Support',
     },
   ];
 
+  // Filter logic
+  const filteredFaqs = allFaqs.filter((faq) => {
+    const matchesCategory = activeCategory === 'all' || faq.category === activeCategory;
+    const q = isBg ? faq.qBg : faq.qEn;
+    const a = isBg ? faq.aBg : faq.aEn;
+    const matchesSearch =
+      searchQuery.trim() === '' ||
+      q.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      a.toLowerCase().includes(searchQuery.toLowerCase());
+    return matchesCategory && matchesSearch;
+  });
+
+  const handleFeedback = (faqId: number, type: 'yes' | 'no') => {
+    setFeedbackGiven((prev) => ({ ...prev, [faqId]: type }));
+    showToast(
+      isBg ? 'Благодарим ви за обратната връзка!' : 'Thank you for your feedback!',
+      'success'
+    );
+  };
+
+  const handleCopyLink = (faqId: number) => {
+    const url = `${window.location.origin}/faq#faq-${faqId}`;
+    navigator.clipboard.writeText(url);
+    showToast(
+      isBg ? 'Линкът към въпроса е копиран!' : 'Question link copied to clipboard!',
+      'info'
+    );
+  };
+
   return (
-    <div className="min-h-screen bg-slate-50/60 py-12 pb-20">
-      <div className="container mx-auto px-4 max-w-4xl">
-        <div className="text-center max-w-2xl mx-auto mb-10">
+    <div className="min-h-screen bg-slate-50/60 py-12 pb-24">
+      <div className="container mx-auto px-4 max-w-5xl">
+        {/* Top Header */}
+        <div className="text-center max-w-3xl mx-auto mb-10">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-cyan-100 text-cyan-800 mb-3">
             <HelpCircle className="w-3.5 h-3.5 text-cyan-600" />
-            <span>{isBg ? 'Помощен център' : 'Help Center'}</span>
+            <span>{isBg ? 'Помощен център' : 'Help & Knowledge Center'}</span>
           </span>
-          <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-3">
+          <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">
             {isBg ? 'Често Задавани Въпроси' : 'Frequently Asked Questions'}
           </h1>
-          <p className="text-slate-600 text-sm sm:text-base">
+          <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
             {isBg
-              ? 'Всичко, което трябва да знаете за платформата Eventor и сигурността на плащанията.'
-              : 'Everything you need to know about Eventor marketplace and booking security.'}
+              ? 'Всичко, което трябва да знаете за резервирането, 20% капаро в ескроу, верификацията на изпълнители и сигурността в Eventor.'
+              : 'Everything you need to know about bookings, 20% escrow deposits, vendor verification, and peace of mind on Eventor.'}
           </p>
+
+          {/* Interactive Search Bar */}
+          <div className="relative max-w-xl mx-auto mt-6">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+            <input
+              type="text"
+              className="w-full pl-12 pr-10 py-3.5 bg-white border border-slate-200/90 rounded-2xl text-sm font-medium text-slate-900 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
+              placeholder={isBg ? 'Търсете по ключова дума (напр. капаро, анулация, верификация)...' : 'Search by keyword (e.g., deposit, cancellation, refund)...'}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                title={isBg ? 'Изчисти търсенето' : 'Clear search'}
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-3">
-          {faqs.map((faq, i) => {
-            const isOpen = openIndex === i;
+        {/* Category Pills */}
+        <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 justify-start sm:justify-center scrollbar-none">
+          {categories.map((cat) => {
+            const isActive = activeCategory === cat.id;
             return (
-              <div
-                key={i}
-                className="border border-slate-200/70 rounded-2xl overflow-hidden transition-colors"
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => {
+                  setActiveCategory(cat.id);
+                  setOpenIndex(null);
+                }}
+                className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-cyan-600 text-white shadow-sm shadow-cyan-600/20'
+                    : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200/80 hover:bg-slate-50'
+                }`}
               >
-                <button
-                  type="button"
-                  className="w-full p-5 text-left font-bold text-slate-900 text-sm sm:text-base flex items-center justify-between gap-4 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
-                  onClick={() => setOpenIndex(isOpen ? null : i)}
-                >
-                  <span>{faq.q}</span>
-                  <ChevronDown
-                    className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${
-                      isOpen ? 'rotate-180 text-cyan-600' : ''
-                    }`}
-                  />
-                </button>
-                {isOpen && (
-                  <div className="p-5 pt-1 bg-slate-50/60 border-t border-slate-100 text-xs sm:text-sm text-slate-600 leading-relaxed">
-                    {faq.a}
-                  </div>
-                )}
-              </div>
+                {isBg ? cat.labelBg : cat.labelEn}
+              </button>
             );
           })}
+        </div>
+
+        {/* Results Counter if search active */}
+        {searchQuery && (
+          <div className="text-xs font-semibold text-slate-500 mb-4 px-2">
+            {isBg
+              ? `Намерени са ${filteredFaqs.length} резултата за „${searchQuery}“:`
+              : `Found ${filteredFaqs.length} results for "${searchQuery}":`}
+          </div>
+        )}
+
+        {/* FAQ Accordion List */}
+        {filteredFaqs.length === 0 ? (
+          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-sm">
+            <HelpCircle className="w-12 h-12 text-slate-300 mx-auto mb-3" />
+            <h3 className="text-base font-bold text-slate-800 mb-1">
+              {isBg ? 'Няма намерени отговори' : 'No matching questions found'}
+            </h3>
+            <p className="text-xs text-slate-500 mb-4">
+              {isBg
+                ? 'Опитайте с друга ключова дума или се свържете директно с нашия екип.'
+                : 'Try adjusting your search terms or reach out directly to our support desk.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setActiveCategory('all');
+              }}
+              className="px-4 py-2 rounded-xl text-xs font-bold text-cyan-600 bg-cyan-50 hover:bg-cyan-100 transition-colors cursor-pointer"
+            >
+              {isBg ? 'Покажи всички въпроси' : 'Show all questions'}
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-3.5">
+            {filteredFaqs.map((faq, i) => {
+              const isOpen = openIndex === i;
+              const q = isBg ? faq.qBg : faq.qEn;
+              const a = isBg ? faq.aBg : faq.aEn;
+              const feedback = feedbackGiven[faq.id];
+
+              return (
+                <div
+                  key={faq.id}
+                  id={`faq-${faq.id}`}
+                  className={`bg-white border rounded-2xl transition-all duration-200 overflow-hidden ${
+                    isOpen
+                      ? 'border-cyan-500/70 shadow-md ring-2 ring-cyan-500/10'
+                      : 'border-slate-200/80 shadow-2xs hover:border-slate-300'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    className="w-full p-5 sm:p-6 text-left font-bold text-slate-900 text-sm sm:text-base flex items-start justify-between gap-4 bg-white hover:bg-slate-50/70 transition-colors cursor-pointer"
+                    onClick={() => setOpenIndex(isOpen ? null : i)}
+                  >
+                    <div className="flex items-start gap-3">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-slate-100 text-slate-600 shrink-0 mt-0.5">
+                        {faq.badge}
+                      </span>
+                      <span className="leading-snug">{q}</span>
+                    </div>
+
+                    <ChevronDown
+                      className={`w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0 mt-0.5 ${
+                        isOpen ? 'rotate-180 text-cyan-600' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {isOpen && (
+                    <div className="px-5 sm:px-6 pb-6 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 bg-slate-50/40">
+                      <p className="mb-4">{a}</p>
+
+                      {/* Accordion Footer: Feedback & Copy Link */}
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200/50 text-xs text-slate-400">
+                        <div className="flex items-center gap-2">
+                          <span className="text-[11px] font-medium text-slate-500">
+                            {isBg ? 'Полезен ли беше този отговор?' : 'Was this helpful?'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleFeedback(faq.id, 'yes')}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all cursor-pointer ${
+                              feedback === 'yes'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            <ThumbsUp className="w-3 h-3 text-emerald-600" />
+                            <span>{isBg ? 'Да' : 'Yes'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleFeedback(faq.id, 'no')}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all cursor-pointer ${
+                              feedback === 'no'
+                                ? 'bg-amber-50 text-amber-700 border-amber-300'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                            }`}
+                          >
+                            <ThumbsDown className="w-3 h-3 text-amber-600" />
+                            <span>{isBg ? 'Не' : 'No'}</span>
+                          </button>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => handleCopyLink(faq.id)}
+                          className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-cyan-600 transition-colors cursor-pointer"
+                          title={isBg ? 'Копирай линк' : 'Copy link'}
+                        >
+                          <Copy className="w-3 h-3" />
+                          <span>{isBg ? 'Копирай линк' : 'Copy link'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Still Have Questions Bento Card */}
+        <div className="mt-14 bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-sm relative overflow-hidden">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-7">
+              <span className="text-xs font-extrabold text-cyan-600 uppercase tracking-wider block mb-1">
+                {isBg ? 'Персонално съдействие' : 'Direct Assistance'}
+              </span>
+              <h3 className="text-2xl font-black text-slate-900 tracking-tight mb-2">
+                {isBg ? 'Не намирате отговора на Вашия въпрос?' : 'Still have questions? We are here to help'}
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-6">
+                {isBg
+                  ? 'Нашият консиерж екип е на разположение да отговори на всяко запитване за организация, технически въпроси по плащанията или персонализирани пакети.'
+                  : 'Our concierge and customer support team is on standby to assist with event specs, payments, or customized vendor agreements.'}
+              </p>
+
+              <div className="flex flex-wrap gap-4 text-xs font-bold">
+                <a
+                  href="mailto:support@eventor.bg"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-50 text-cyan-800 hover:bg-cyan-100 border border-cyan-200 transition-colors"
+                >
+                  <Mail className="w-4 h-4 text-cyan-600" />
+                  <span>support@eventor.bg</span>
+                </a>
+                <a
+                  href="tel:+35924930123"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-200 transition-colors"
+                >
+                  <Phone className="w-4 h-4 text-slate-600" />
+                  <span>+359 2 493 0123</span>
+                </a>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 bg-slate-50/80 rounded-2xl p-5 border border-slate-200/70">
+              <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider mb-3 flex items-center gap-1.5">
+                <FileText className="w-4 h-4 text-cyan-600" />
+                <span>{isBg ? 'Полезни правни връзки' : 'Related Legal Documents'}</span>
+              </h4>
+              <ul className="space-y-2.5 text-xs">
+                <li>
+                  <Link to="/terms" className="text-cyan-700 hover:underline font-semibold flex items-center justify-between">
+                    <span>{isBg ? 'Общи условия за ползване' : 'Terms of Service'}</span>
+                    <ChevronDown className="w-3.5 h-3.5 -rotate-90 text-slate-400" />
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/privacy" className="text-cyan-700 hover:underline font-semibold flex items-center justify-between">
+                    <span>{isBg ? 'Политика за поверителност (GDPR)' : 'Privacy Policy (GDPR)'}</span>
+                    <ChevronDown className="w-3.5 h-3.5 -rotate-90 text-slate-400" />
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/cookies" className="text-cyan-700 hover:underline font-semibold flex items-center justify-between">
+                    <span>{isBg ? 'Политика за бисквитките' : 'Cookie Preferences'}</span>
+                    <ChevronDown className="w-3.5 h-3.5 -rotate-90 text-slate-400" />
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/how-it-works" className="text-cyan-700 hover:underline font-semibold flex items-center justify-between">
+                    <span>{isBg ? 'Как работи платформата' : 'How It Works'}</span>
+                    <ChevronDown className="w-3.5 h-3.5 -rotate-90 text-slate-400" />
+                  </Link>
+                </li>
+              </ul>
+            </div>
+          </div>
         </div>
       </div>
     </div>

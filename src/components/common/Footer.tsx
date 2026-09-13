@@ -123,25 +123,34 @@ export const Footer: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                <form onSubmit={handleSubscribe} className="flex flex-col sm:flex-row gap-3">
-                  <div className="relative flex-1">
-                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-                    <input
-                      type="email"
-                      className="input input-bordered w-full rounded-full pl-11 pr-4 bg-white/5 border-white/15 text-white placeholder:text-slate-400 focus:border-secondary focus:ring-2 focus:ring-secondary/20"
-                      placeholder={t('footer.newsletterPlaceholder')}
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                    />
+                <form onSubmit={handleSubscribe} className="space-y-2.5">
+                  <div className="flex flex-col sm:flex-row items-stretch gap-2.5">
+                    <div className="relative flex-1 group">
+                      <div className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-cyan-400 transition-colors pointer-events-none">
+                        <Mail className="w-5 h-5" />
+                      </div>
+                      <input
+                        type="email"
+                        className="w-full h-12 pl-12 pr-4 bg-white/[0.08] hover:bg-white/[0.11] focus:bg-white/[0.14] border border-white/20 focus:border-cyan-400 rounded-2xl text-sm font-medium text-white placeholder:text-slate-400/90 shadow-inner focus:outline-none focus:ring-4 focus:ring-cyan-500/20 transition-all"
+                        placeholder={t('footer.newsletterPlaceholder')}
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="h-12 px-7 rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider text-slate-950 bg-gradient-to-r from-cyan-400 via-teal-300 to-emerald-400 hover:from-cyan-300 hover:via-teal-200 hover:to-emerald-300 shadow-lg shadow-cyan-500/25 hover:shadow-cyan-400/40 hover:scale-[1.02] active:scale-[0.98] transition-all flex items-center justify-center gap-2 shrink-0 cursor-pointer group"
+                    >
+                      <span>{t('footer.newsletterButton')}</span>
+                      <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                    </button>
                   </div>
-                  <button
-                    type="submit"
-                    className="btn btn-primary rounded-full px-6 text-primary-content font-bold shadow-lg shadow-primary/30 hover:scale-[1.02] transition-all"
-                  >
-                    <span>{t('footer.newsletterButton')}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                  <p className="text-[11px] text-slate-400/80 pl-1 flex items-center gap-2">
+                    <span>🔒 {isBg ? 'Защита на данните съгласно GDPR' : '100% Privacy & GDPR Protected'}</span>
+                    <span>•</span>
+                    <span>{isBg ? 'Без спам, отписване по всяко време' : 'No spam, unsubscribe anytime'}</span>
+                  </p>
                 </form>
               )}
             </div>
@@ -485,15 +494,15 @@ export const Footer: React.FC = () => {
               {isBg ? 'За нас' : 'About'}
             </Link>
             <span className="text-white/20">·</span>
-            <Link to="/faq" className="hover:text-secondary transition-colors">
+            <Link to="/terms" className="hover:text-secondary transition-colors">
               {t('footer.termsOfService')}
             </Link>
             <span className="text-white/20">·</span>
-            <Link to="/faq" className="hover:text-secondary transition-colors">
+            <Link to="/privacy" className="hover:text-secondary transition-colors">
               {t('footer.privacyPolicy')}
             </Link>
             <span className="text-white/20">·</span>
-            <Link to="/faq" className="hover:text-secondary transition-colors">
+            <Link to="/cookies" className="hover:text-secondary transition-colors">
               {isBg ? 'Бисквитки' : 'Cookies'}
             </Link>
           </div>
