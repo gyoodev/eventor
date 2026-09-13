@@ -35,6 +35,16 @@ import {
   Activity,
   KeyRound,
   ExternalLink,
+  Eye,
+  EyeOff,
+  Copy,
+  CreditCard,
+  HelpCircle,
+  Laptop,
+  CheckCheck,
+  ChevronRight,
+  BadgeCheck,
+  MessageSquare,
 } from 'lucide-react';
 
 const AVATAR_PRESETS = [
@@ -47,9 +57,9 @@ const AVATAR_PRESETS = [
 ];
 
 export const UserProfilePage: React.FC = () => {
-  const { t, language } = useTranslation();
+  const { t, language, setLanguage } = useTranslation();
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [currentUser, setCurrentUser] = useState<User>(() => storage.getCurrentUser() || {
     id: 'guest',
     name: 'Guest User',
@@ -79,6 +89,11 @@ export const UserProfilePage: React.FC = () => {
   const initialTab = (searchParams.get('tab') as any) || 'personal';
   const [activeTab, setActiveTab] = useState<'personal' | 'events' | 'activity' | 'security' | 'preferences'>(initialTab);
 
+  const handleTabChange = (tab: 'personal' | 'events' | 'activity' | 'security' | 'preferences') => {
+    setActiveTab(tab);
+    setSearchParams({ tab });
+  };
+
   // Form Fields
   const [name, setName] = useState(currentUser.name);
   const [email, setEmail] = useState(currentUser.email);
@@ -103,6 +118,9 @@ export const UserProfilePage: React.FC = () => {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [twoFactorEnabled, setTwoFactorEnabled] = useState(false);
 
   // Preferences
@@ -112,7 +130,7 @@ export const UserProfilePage: React.FC = () => {
   const [notifyDigest, setNotifyDigest] = useState(false);
   const [notifySms, setNotifySms] = useState(true);
   const [preferredCurrency, setPreferredCurrency] = useState('EUR');
-  const [preferredLanguage, setPreferredLanguage] = useState('bg');
+  const [preferredLanguage, setPreferredLanguage] = useState<'bg' | 'en'>(language);
 
   // Activity Data
   const [events, setEvents] = useState<CustomerEvent[]>(storage.getEvents());
@@ -122,6 +140,8 @@ export const UserProfilePage: React.FC = () => {
 
   // Show Avatar Picker Modal
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const [customAvatarInput, setCustomAvatarInput] = useState('');
+  const [copiedId, setCopiedId] = useState(false);
 
   useEffect(() => {
     return storage.subscribe(() => {
@@ -192,10 +212,11 @@ export const UserProfilePage: React.FC = () => {
 
   const handleSavePreferences = (e: React.FormEvent) => {
     e.preventDefault();
+    setLanguage(preferredLanguage);
     showToast(
       isBg
         ? 'Предпочитанията за известия и език са запазени!'
-        : 'Notification and language preferences saved!',
+        : 'Notification and regional preferences saved!',
       'success'
     );
   };
@@ -211,80 +232,197 @@ export const UserProfilePage: React.FC = () => {
     );
   };
 
+  const handleApplyCustomAvatar = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!customAvatarInput.trim()) return;
+    setAvatar(customAvatarInput.trim());
+    setCustomAvatarInput('');
+    setShowAvatarPicker(false);
+    showToast(
+      isBg
+        ? 'Снимката е заредена! Натиснете "Запази промените", за да приложите.'
+        : 'Custom photo applied! Click "Save Changes" to apply.',
+      'info'
+    );
+  };
+
+  const getPasswordStrength = () => {
+    if (!newPassword) return null;
+    if (newPassword.length < 6) {
+      return { label: isBg ? 'Твърде слаба' : 'Too weak', color: 'bg-rose-500', text: 'text-rose-600', width: '25%' };
+    }
+    if (newPassword.length < 9 || !/[0-9]/.test(newPassword)) {
+      return { label: isBg ? 'Средна' : 'Fair', color: 'bg-amber-500', text: 'text-amber-600', width: '55%' };
+    }
+    if (/[A-Z]/.test(newPassword) && /[0-9]/.test(newPassword) && /[^A-Za-z0-9]/.test(newPassword)) {
+      return { label: isBg ? 'Отлична и сигурна' : 'Strong & Secure', color: 'bg-emerald-500', text: 'text-emerald-600', width: '100%' };
+    }
+    return { label: isBg ? 'Добра' : 'Good', color: 'bg-cyan-500', text: 'text-cyan-600', width: '80%' };
+  };
+
   // Calculate totals
   const totalSpend = bookings.reduce((sum, b) => sum + b.totalAmount, 0);
+  const pwStrength = getPasswordStrength();
+
+  // Avatar initials helper
+  const getInitials = (n: string) => {
+    if (!n) return 'EV';
+    const parts = n.trim().split(' ');
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return n.slice(0, 2).toUpperCase();
+  };
 
   return (
-    <div className="min-h-[90vh] bg-slate-50/60 py-8 pb-16">
+    <div className="min-h-[90vh] bg-slate-50/70 py-8 pb-16">
       <EventWizardModal isOpen={isWizardOpen} onClose={() => setIsWizardOpen(false)} />
 
       <div className="container mx-auto px-4 max-w-7xl">
-        {/* 1. Hero Cover & Profile Header Card */}
-        <div className="bg-white border border-slate-200/80 rounded-3xl shadow-sm overflow-hidden mb-8">
+        {/* =========================================================================
+            1. HERO COVER & PROFILE HEADER CARD
+            ========================================================================= */}
+        <div className="bg-white border border-slate-200/90 rounded-3xl shadow-sm overflow-hidden mb-8">
           {/* Decorative Gradient Cover */}
-          <div className="relative h-44 sm:h-52 bg-gradient-to-r from-slate-900 via-cyan-950 to-slate-900 overflow-hidden">
+          <div
+            className="relative h-48 sm:h-56 overflow-hidden"
+            style={{
+              background: 'linear-gradient(135deg, #071324 0%, #0A2540 35%, #0D4E73 70%, #082845 100%)',
+            }}
+          >
+            {/* Ambient glows */}
+            <div className="absolute -top-10 -left-10 w-72 h-72 rounded-full bg-cyan-500/20 blur-3xl pointer-events-none" />
+            <div className="absolute top-1/2 right-1/4 w-80 h-80 rounded-full bg-teal-400/15 blur-3xl pointer-events-none" />
+            <div className="absolute -bottom-10 right-10 w-64 h-64 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none" />
+
+            {/* Geometric Mesh Overlay */}
             <div
               className="absolute inset-0 opacity-20"
               style={{
-                backgroundImage: 'radial-gradient(rgba(255,255,255,0.4) 1px, transparent 1px)',
+                backgroundImage: 'radial-gradient(rgba(92,234,219,0.4) 1px, transparent 1px)',
                 backgroundSize: '24px 24px',
               }}
             />
-            {/* Quick Badge overlay */}
-            <div className="absolute top-4 right-4 z-10">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-mono font-medium bg-black/40 backdrop-blur-md text-cyan-200 border border-white/15 shadow-sm">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                <span>ID: {currentUser.id.slice(0, 10)}...</span>
-              </span>
+
+            {/* Top Bar: Brand Watermark & Interactive Copyable User ID */}
+            <div className="absolute top-4 left-6 right-6 flex items-center justify-between z-10">
+              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-white/80 text-xs font-semibold">
+                <Sparkles className="w-3.5 h-3.5 text-cyan-300" />
+                <span>Eventor Member Hub</span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(currentUser.id);
+                  setCopiedId(true);
+                  showToast(isBg ? 'Потребителското ID е копирано!' : 'User ID copied to clipboard!', 'info');
+                  setTimeout(() => setCopiedId(false), 2500);
+                }}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-mono font-medium bg-black/40 hover:bg-black/60 backdrop-blur-md text-cyan-200 border border-white/20 shadow-sm transition-all cursor-pointer group"
+                title={isBg ? 'Кликнете за копиране на ID' : 'Click to copy user ID'}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                <span>ID: {currentUser.id.slice(0, 8)}...</span>
+                {copiedId ? (
+                  <Check className="w-3 h-3 text-emerald-400" />
+                ) : (
+                  <Copy className="w-3 h-3 text-white/50 group-hover:text-white transition-colors" />
+                )}
+              </button>
+            </div>
+
+            {/* Stats strip at bottom right of cover - CLEAR OF THE AVATAR */}
+            <div className="absolute bottom-4 right-6 hidden sm:flex items-center gap-2.5 z-10">
+              <button
+                type="button"
+                onClick={() => handleTabChange('events')}
+                className="px-3.5 py-1.5 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md border border-white/15 flex items-center gap-2 text-xs text-white/90 transition-all cursor-pointer"
+              >
+                <CalendarCheck className="w-3.5 h-3.5 text-cyan-400" />
+                <span className="font-extrabold text-white">{events.length}</span>
+                <span className="text-white/60">{isBg ? 'събития' : 'events'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTabChange('activity')}
+                className="px-3.5 py-1.5 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md border border-white/15 flex items-center gap-2 text-xs text-white/90 transition-all cursor-pointer"
+              >
+                <Send className="w-3.5 h-3.5 text-teal-400" />
+                <span className="font-extrabold text-white">{requests.length}</span>
+                <span className="text-white/60">{isBg ? 'запитвания' : 'requests'}</span>
+              </button>
+
+              <Link
+                to="/favorites"
+                className="px-3.5 py-1.5 rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md border border-white/15 flex items-center gap-2 text-xs text-white/90 transition-all"
+              >
+                <Heart className="w-3.5 h-3.5 text-rose-400" />
+                <span className="font-extrabold text-white">{favorites.length}</span>
+                <span className="text-white/60">{isBg ? 'запазени' : 'saved'}</span>
+              </Link>
             </div>
           </div>
 
-          {/* Profile Details Bar */}
-          <div className="px-6 sm:px-8 pb-6 relative">
-            <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
-              {/* Avatar + Info */}
-              <div className="flex flex-col sm:flex-row sm:items-end gap-5 -mt-16 sm:-mt-20">
-                {/* Avatar with Change Overlay */}
-                <div className="relative shrink-0 self-start sm:self-auto">
-                  <img
-                    src={avatar}
-                    alt={name}
-                    className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl object-cover ring-4 ring-white shadow-xl bg-slate-100"
-                  />
+          {/* Profile Identity Bar */}
+          <div className="px-6 sm:px-8 pb-6 pt-2 relative">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+              {/* Avatar + Info Block (Avatar floats up, text stays crisp on white) */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-6">
+                {/* Avatar with Gradient Ring Protruding into Cover */}
+                <div className="relative shrink-0 -mt-16 sm:-mt-20 group z-10">
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl p-1 bg-gradient-to-tr from-cyan-500 via-teal-400 to-sky-300 shadow-2xl ring-4 ring-white">
+                    {avatar ? (
+                      <img
+                        src={avatar}
+                        alt={name}
+                        className="w-full h-full rounded-[22px] object-cover bg-slate-100"
+                      />
+                    ) : (
+                      <div className="w-full h-full rounded-[22px] bg-gradient-to-br from-cyan-600 to-slate-900 flex items-center justify-center text-white text-2xl font-black tracking-wider">
+                        {getInitials(name)}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Camera change button */}
                   <button
                     type="button"
-                    className="absolute -bottom-1.5 -right-1.5 w-9 h-9 rounded-2xl bg-cyan-600 hover:bg-cyan-700 text-white flex items-center justify-center shadow-lg transition-transform hover:scale-105 cursor-pointer ring-2 ring-white"
-                    title="Change profile avatar"
+                    className="absolute -bottom-1 -right-1 w-9 h-9 rounded-2xl bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 text-white flex items-center justify-center shadow-lg transition-transform hover:scale-110 cursor-pointer ring-3 ring-white"
+                    title={isBg ? 'Промени профилната снимка' : 'Change profile photo'}
                     onClick={() => setShowAvatarPicker(true)}
                   >
                     <Camera className="w-4 h-4" />
                   </button>
                 </div>
 
-                <div className="pt-2">
-                  <div className="flex flex-wrap items-center gap-2.5 mb-1.5">
-                    <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+                {/* User Info Details (Crisp on Pure White Background) */}
+                <div className="pt-6 sm:pt-8 pb-1">
+                  <div className="flex flex-wrap items-center gap-3 mb-2">
+                    <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
                       {currentUser.name}
                     </h1>
+
+                    {/* Role Pill */}
                     {currentUser.role === 'ADMIN' ? (
-                      <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                        <ShieldAlert className="w-3.5 h-3.5" />
-                        <span>{isBg ? 'Администратор на платформата' : 'Platform Admin'}</span>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-xs">
+                        <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
+                        <span>{isBg ? 'Администратор' : 'Platform Admin'}</span>
                       </span>
                     ) : currentUser.role === 'BUSINESS_OWNER' ? (
-                      <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>{isBg ? 'Проверен партньор' : 'Verified Pro Provider'}</span>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-xs">
+                        <BadgeCheck className="w-3.5 h-3.5 text-emerald-600" />
+                        <span>{isBg ? 'Проверен партньор' : 'Verified Pro'}</span>
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full text-xs font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-cyan-50 text-cyan-700 border border-cyan-200 shadow-xs">
+                        <CheckCircle2 className="w-3.5 h-3.5 text-cyan-600" />
                         <span>{isBg ? 'Проверен организатор' : 'Verified Event Host'}</span>
                       </span>
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 font-medium">
+                  {/* Metadata Chips */}
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-500 font-medium">
                     <span className="inline-flex items-center gap-1.5">
                       <Mail className="w-3.5 h-3.5 text-cyan-600" />
                       <span>{currentUser.email}</span>
@@ -301,21 +439,22 @@ export const UserProfilePage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2.5 self-start md:self-end">
+              {/* Top Header Action Buttons */}
+              <div className="flex items-center gap-2.5 self-start md:self-auto">
                 {currentUser.role === 'CUSTOMER' && (
-                  <Link
-                    to="/events/new"
-                    className="btn-primary-modern text-xs py-2 px-4 shadow-sm"
+                  <button
+                    type="button"
+                    onClick={() => setIsWizardOpen(true)}
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 shadow-md shadow-cyan-600/20 hover:shadow-lg hover:shadow-cyan-600/30 transition-all cursor-pointer"
                   >
-                    <Plus className="w-3.5 h-3.5 mr-1" />
-                    <span>{isBg ? 'Планирай събитие' : 'Plan Event'}</span>
-                  </Link>
+                    <Plus className="w-4 h-4 mr-0.5" />
+                    <span>{isBg ? 'Планирай ново събитие' : 'Plan New Event'}</span>
+                  </button>
                 )}
                 {currentUser.role === 'BUSINESS_OWNER' && (
                   <Link
                     to="/business/settings"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition-colors"
                   >
                     <Building2 className="w-3.5 h-3.5" />
                     <span>{isBg ? 'Бизнес профил' : 'Business Profile'}</span>
@@ -324,57 +463,45 @@ export const UserProfilePage: React.FC = () => {
                 {currentUser.role === 'ADMIN' && (
                   <Link
                     to="/admin"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors"
                   >
                     <Sliders className="w-3.5 h-3.5" />
                     <span>{isBg ? 'Админ панел' : 'Admin Dashboard'}</span>
                   </Link>
                 )}
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 hover:text-rose-600 hover:bg-rose-50 border border-slate-200 transition-colors cursor-pointer"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>{isBg ? 'Изход' : 'Sign Out'}</span>
-                </button>
               </div>
             </div>
           </div>
 
-          {/* Modern Horizontal Tabs Strip */}
-          <div className="border-t border-slate-100 bg-slate-50/70 px-4 sm:px-6 py-2.5 overflow-x-auto">
+          {/* Segmented Navigation Tabs Strip */}
+          <div className="border-t border-slate-100 bg-slate-50/90 px-4 sm:px-6 py-2.5 overflow-x-auto">
             <div className="flex items-center gap-2 min-w-max">
               <button
                 type="button"
-                onClick={() => setActiveTab('personal')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                onClick={() => handleTabChange('personal')}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'personal'
-                    ? 'bg-cyan-600 text-white shadow-sm shadow-cyan-600/30'
+                    ? 'bg-white text-cyan-800 shadow-sm border border-slate-200/80 ring-2 ring-cyan-500/15'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                 }`}
               >
-                <UserIcon className="w-4 h-4" />
+                <UserIcon className="w-4 h-4 text-cyan-600" />
                 <span>{isBg ? 'Лични данни' : 'Personal Details'}</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setActiveTab('events')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                onClick={() => handleTabChange('events')}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'events'
-                    ? 'bg-cyan-600 text-white shadow-sm shadow-cyan-600/30'
+                    ? 'bg-white text-cyan-800 shadow-sm border border-slate-200/80 ring-2 ring-cyan-500/15'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                 }`}
               >
-                <CalendarCheck className="w-4 h-4" />
+                <CalendarCheck className="w-4 h-4 text-cyan-600" />
                 <span>{isBg ? 'Моите събития' : 'My Events'}</span>
                 {events.length > 0 && (
-                  <span
-                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-extrabold ${
-                      activeTab === 'events' ? 'bg-white text-cyan-800' : 'bg-slate-200 text-slate-700'
-                    }`}
-                  >
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-cyan-100 text-cyan-800">
                     {events.length}
                   </span>
                 )}
@@ -382,85 +509,81 @@ export const UserProfilePage: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setActiveTab('activity')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                onClick={() => handleTabChange('activity')}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'activity'
-                    ? 'bg-cyan-600 text-white shadow-sm shadow-cyan-600/30'
+                    ? 'bg-white text-cyan-800 shadow-sm border border-slate-200/80 ring-2 ring-cyan-500/15'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                 }`}
               >
-                <Activity className="w-4 h-4" />
-                <span>{isBg ? 'Активност & Резервации' : 'My Activity & Bookings'}</span>
-              </button>
-
-              <Link
-                to="/requests"
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-200/60 transition-all"
-              >
-                <Send className="w-4 h-4 text-cyan-600" />
-                <span>{isBg ? 'Моите запитвания' : 'My Requests'}</span>
-                {requests.length > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] font-extrabold bg-cyan-100 text-cyan-800">
-                    {requests.length}
+                <Activity className="w-4 h-4 text-cyan-600" />
+                <span>{isBg ? 'Активност & Оферти' : 'Activity & Quotes'}</span>
+                {(requests.length > 0 || bookings.length > 0) && (
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-100 text-teal-800">
+                    {requests.length + bookings.length}
                   </span>
                 )}
-              </Link>
+              </button>
 
               <button
                 type="button"
-                onClick={() => setActiveTab('security')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                onClick={() => handleTabChange('security')}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'security'
-                    ? 'bg-cyan-600 text-white shadow-sm shadow-cyan-600/30'
+                    ? 'bg-white text-cyan-800 shadow-sm border border-slate-200/80 ring-2 ring-cyan-500/15'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                 }`}
               >
-                <Lock className="w-4 h-4" />
+                <Lock className="w-4 h-4 text-cyan-600" />
                 <span>{isBg ? 'Сигурност & Парола' : 'Security & Password'}</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setActiveTab('preferences')}
-                className={`inline-flex items-center gap-2 px-4 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                onClick={() => handleTabChange('preferences')}
+                className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                   activeTab === 'preferences'
-                    ? 'bg-cyan-600 text-white shadow-sm shadow-cyan-600/30'
+                    ? 'bg-white text-cyan-800 shadow-sm border border-slate-200/80 ring-2 ring-cyan-500/15'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
                 }`}
               >
-                <Sliders className="w-4 h-4" />
-                <span>{isBg ? 'Настройки & Известия' : 'Notification Preferences'}</span>
+                <Sliders className="w-4 h-4 text-cyan-600" />
+                <span>{isBg ? 'Настройки & Регион' : 'Notification & Region'}</span>
               </button>
             </div>
           </div>
         </div>
 
-        {/* 2. Tab Content Areas Grid */}
+        {/* =========================================================================
+            2. MAIN CONTENT GRID (TABS + SIDEBAR)
+            ========================================================================= */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Main Tab Panel */}
-          <div className="lg:col-span-8">
+          <div className="lg:col-span-8 space-y-6">
             {/* TAB 1: PERSONAL INFORMATION */}
             {activeTab === 'personal' && (
-              <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-sm">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6 pb-5 border-b border-slate-100">
+              <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-5 border-b border-slate-100">
                   <div>
-                    <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-                      {isBg ? 'Лични данни за акаунта' : 'Personal Account Details'}
+                    <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                      <UserIcon className="w-5 h-5 text-cyan-600" />
+                      <span>{isBg ? 'Лични данни за акаунта' : 'Personal Account Details'}</span>
                     </h2>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-1">
                       {isBg
-                        ? 'Актуализирайте вашето публично име, имейл за връзка, телефон и град.'
-                        : 'Update your public name, contact email, phone, and location.'}
+                        ? 'Управлявайте вашето публично име, имейл за връзка, телефон и регион на събитията.'
+                        : 'Update your display name, contact email, phone, and target event city.'}
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 self-start sm:self-auto">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>{isBg ? 'Завършен профил' : 'Profile Complete'}</span>
+                    <span>{isBg ? 'Профилът е завършен' : 'Profile Complete'}</span>
                   </span>
                 </div>
 
-                <form onSubmit={handleSavePersonalInfo} className="space-y-5">
+                <form onSubmit={handleSavePersonalInfo} className="space-y-6">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    {/* Full Name */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                         {isBg ? 'Пълно име за показване' : 'Full Display Name'}
@@ -469,7 +592,7 @@ export const UserProfilePage: React.FC = () => {
                         <UserIcon className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           type="text"
-                          className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all"
+                          className="w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 outline-none transition-all shadow-xs"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
                           placeholder={isBg ? 'напр. Мария Петрова' : 'e.g. Maria Petrova'}
@@ -478,6 +601,7 @@ export const UserProfilePage: React.FC = () => {
                       </div>
                     </div>
 
+                    {/* Email */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                         {isBg ? 'Имейл адрес' : 'Email Address'}
@@ -486,7 +610,7 @@ export const UserProfilePage: React.FC = () => {
                         <Mail className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           type="email"
-                          className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all"
+                          className="w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 outline-none transition-all shadow-xs"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
                           placeholder="maria@example.com"
@@ -495,10 +619,11 @@ export const UserProfilePage: React.FC = () => {
                       </div>
                       <div className="flex items-center gap-1 text-[11px] font-semibold text-emerald-600 mt-1.5">
                         <CheckCircle2 className="w-3 h-3" />
-                        <span>{isBg ? 'Потвърден основен контакт' : 'Verified primary contact'}</span>
+                        <span>{isBg ? 'Потвърден основен имейл' : 'Verified primary email'}</span>
                       </div>
                     </div>
 
+                    {/* Phone */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                         {isBg ? 'Телефонен номер' : 'Phone Number'}
@@ -507,7 +632,7 @@ export const UserProfilePage: React.FC = () => {
                         <Phone className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           type="tel"
-                          className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all"
+                          className="w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 outline-none transition-all shadow-xs"
                           value={phone}
                           onChange={(e) => setPhone(e.target.value)}
                           placeholder="+359 88 123 4567"
@@ -515,59 +640,90 @@ export const UserProfilePage: React.FC = () => {
                       </div>
                     </div>
 
+                    {/* City */}
                     <div>
                       <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                         {isBg ? 'Град / Основен регион' : 'Home City / Primary Region'}
                       </label>
                       <CitySelect
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all"
+                        className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 hover:border-slate-300 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 outline-none transition-all shadow-xs"
                         value={city}
                         onChange={(val) => setCity(val)}
                         language={language}
                       />
                     </div>
 
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        {isBg ? 'URL адрес на аватар' : 'Avatar Image URL'}
-                      </label>
-                      <div className="flex gap-2">
-                        <input
-                          type="url"
-                          className="flex-1 rounded-2xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all font-mono text-xs"
-                          value={avatar}
-                          onChange={(e) => setAvatar(e.target.value)}
-                          placeholder="https://..."
-                        />
+                    {/* Avatar Preset Showcase & Direct Selection */}
+                    <div className="sm:col-span-2 p-5 rounded-2xl bg-slate-50/80 border border-slate-200/80">
+                      <div className="flex items-center justify-between mb-3">
+                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                          {isBg ? 'Изберете профилна снимка' : 'Profile Avatar Selection'}
+                        </label>
                         <button
                           type="button"
                           onClick={() => setShowAvatarPicker(true)}
-                          className="px-4 py-2.5 rounded-2xl border border-slate-200 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer shrink-0"
+                          className="text-xs font-bold text-cyan-600 hover:underline flex items-center gap-1"
                         >
-                          {isBg ? 'Избери от галерия' : 'Choose Preset'}
+                          <Camera className="w-3.5 h-3.5" />
+                          <span>{isBg ? 'Въведи линк' : 'Custom URL'}</span>
                         </button>
+                      </div>
+
+                      <div className="grid grid-cols-6 gap-3">
+                        {AVATAR_PRESETS.map((preset, idx) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              setAvatar(preset);
+                              showToast(isBg ? 'Аватарът е избран!' : 'Avatar selected!', 'info');
+                            }}
+                            className={`relative aspect-square rounded-2xl overflow-hidden ring-2 transition-all cursor-pointer ${
+                              avatar === preset
+                                ? 'ring-cyan-600 ring-offset-2 scale-105 shadow-md'
+                                : 'ring-transparent hover:ring-cyan-300 hover:scale-102'
+                            }`}
+                          >
+                            <img src={preset} alt={`Avatar ${idx}`} className="w-full h-full object-cover" />
+                            {avatar === preset && (
+                              <div className="absolute inset-0 bg-cyan-600/30 flex items-center justify-center text-white">
+                                <Check className="w-5 h-5 drop-shadow" />
+                              </div>
+                            )}
+                          </button>
+                        ))}
                       </div>
                     </div>
 
+                    {/* Bio */}
                     <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                        {isBg ? 'Лично представяне / За събитието' : 'Personal / Event Bio'}
-                      </label>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                          {isBg ? 'Лично представяне / За събитието' : 'Personal / Event Bio'}
+                        </label>
+                        <span className="text-[11px] font-mono text-slate-400">
+                          {bio.length}/500
+                        </span>
+                      </div>
                       <textarea
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 p-4 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all"
+                        className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 outline-none transition-all shadow-xs leading-relaxed"
                         rows={3}
+                        maxLength={500}
                         value={bio}
                         onChange={(e) => setBio(e.target.value)}
                         placeholder={
                           isBg
-                            ? 'Разкажете на изпълнителите за вашите идеи, визия или организация...'
-                            : 'Tell vendors about your vision or organization...'
+                            ? 'Разкажете на изпълнителите за вашите идеи, предпочитания или визия...'
+                            : 'Tell vendors about your event vision, dates, or style preferences...'
                         }
                       />
-                      <p className="text-xs text-slate-400 mt-1.5">
-                        {isBg
-                          ? 'Видимо за проверените професионалисти, когато изпращате запитвания за оферти.'
-                          : 'Visible to verified professionals when you submit quote requests.'}
+                      <p className="text-xs text-slate-400 mt-1.5 flex items-center gap-1.5">
+                        <HelpCircle className="w-3.5 h-3.5 shrink-0 text-cyan-600" />
+                        <span>
+                          {isBg
+                            ? 'Видимо за проверените изпълнители, когато изпращате запитвания за ценови оферти.'
+                            : 'Visible to verified vendors when you send quote inquiries.'}
+                        </span>
                       </p>
                     </div>
                   </div>
@@ -576,15 +732,21 @@ export const UserProfilePage: React.FC = () => {
                     <button
                       type="button"
                       className="px-5 py-2.5 rounded-2xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
-                      onClick={() => setName(currentUser.name)}
+                      onClick={() => {
+                        setName(currentUser.name);
+                        setEmail(currentUser.email);
+                        setPhone(currentUser.phone || '');
+                        setCity(currentUser.city || '');
+                        setAvatar(currentUser.avatar);
+                      }}
                     >
                       {isBg ? 'Възстанови' : 'Reset'}
                     </button>
                     <button
                       type="submit"
-                      className="btn-primary-modern text-xs py-2.5 px-6 shadow-md"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 shadow-md shadow-cyan-600/25 cursor-pointer transition-all"
                     >
-                      <Check className="w-4 h-4 mr-1" />
+                      <Check className="w-4 h-4 mr-0.5" />
                       <span>{isBg ? 'Запази промените' : 'Save Changes'}</span>
                     </button>
                   </div>
@@ -592,194 +754,193 @@ export const UserProfilePage: React.FC = () => {
               </div>
             )}
 
-            {/* TAB: MY EVENTS */}
+            {/* TAB 2: MY EVENTS */}
             {activeTab === 'events' && (
-              <div className="space-y-6">
-                <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-sm">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-5 border-b border-slate-100">
-                    <div>
-                      <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
-                        <CalendarCheck className="w-5 h-5 text-cyan-600" />
-                        <span>{isBg ? 'Управление на моите събития' : 'Manage My Events'}</span>
-                      </h2>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        {isBg
-                          ? 'Преглеждайте, управлявайте и организирайте вашите лични и корпоративни тържества.'
-                          : 'Plan, organize, and manage your upcoming celebrations and milestones.'}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2.5">
-                      <Link
-                        to="/my-events"
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5 text-cyan-600" />
-                        <span>{isBg ? 'Пълен изглед' : 'Full Workspace'}</span>
-                      </Link>
-                      <button
-                        type="button"
-                        className="btn-primary-modern text-xs py-2 px-4 shadow-sm"
-                        onClick={() => setIsWizardOpen(true)}
-                      >
-                        <Plus className="w-3.5 h-3.5 mr-1" />
-                        <span>{isBg ? 'Ново събитие' : 'New Event'}</span>
-                      </button>
-                    </div>
+              <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-5 border-b border-slate-100">
+                  <div>
+                    <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                      <CalendarCheck className="w-5 h-5 text-cyan-600" />
+                      <span>{isBg ? 'Управление на моите събития' : 'Manage My Events'}</span>
+                    </h2>
+                    <p className="text-xs text-slate-500 mt-1">
+                      {isBg
+                        ? 'Преглеждайте, редактирайте и управлявайте вашите лични и корпоративни тържества.'
+                        : 'Plan, customize, and track vendors for your milestone celebrations.'}
+                    </p>
                   </div>
+                  <div className="flex items-center gap-2.5">
+                    <Link
+                      to="/my-events"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5 text-cyan-600" />
+                      <span>{isBg ? 'Пълен списък' : 'Full Workspace'}</span>
+                    </Link>
+                    <button
+                      type="button"
+                      className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 shadow-sm cursor-pointer"
+                      onClick={() => setIsWizardOpen(true)}
+                    >
+                      <Plus className="w-3.5 h-3.5 mr-0.5" />
+                      <span>{isBg ? 'Ново събитие' : 'New Event'}</span>
+                    </button>
+                  </div>
+                </div>
 
-                  {events.length === 0 ? (
-                    <div className="text-center py-12 px-4 rounded-3xl bg-slate-50 border border-slate-200/60">
-                      <div className="w-16 h-16 rounded-3xl bg-cyan-100 text-cyan-700 flex items-center justify-center mx-auto mb-4">
-                        <Calendar className="w-8 h-8" />
-                      </div>
-                      <h3 className="font-bold text-slate-900 text-base mb-1">
-                        {isBg ? 'Все още нямате планирани събития' : 'No Events Planned Yet'}
-                      </h3>
-                      <p className="text-xs text-slate-500 max-w-md mx-auto mb-5 leading-relaxed">
-                        {isBg
-                          ? 'Създайте вашето събитие, за да изпращате лесно запитвания до фотографи, зали, DJ и декоратори.'
-                          : 'Create your event to streamline quotes and bookings with verified vendors.'}
-                      </p>
-                      <button
-                        type="button"
-                        className="btn-primary-modern text-xs py-2.5 px-5 shadow-sm"
-                        onClick={() => setIsWizardOpen(true)}
-                      >
-                        <Sparkles className="w-4 h-4 mr-1.5" />
-                        <span>{isBg ? 'Създай първото си събитие' : 'Create Your First Event'}</span>
-                      </button>
+                {events.length === 0 ? (
+                  <div className="text-center py-12 px-6 rounded-3xl bg-slate-50/80 border border-slate-200/70">
+                    <div className="w-16 h-16 rounded-3xl bg-cyan-100 text-cyan-700 flex items-center justify-center mx-auto mb-4 shadow-xs">
+                      <Calendar className="w-8 h-8" />
                     </div>
-                  ) : (
-                    <div className="space-y-3.5">
-                      {events.map((ev) => (
-                        <div
-                          key={ev.id}
-                          className="p-4 rounded-2xl border border-slate-200/80 bg-white hover:border-cyan-300 hover:shadow-sm transition-all"
-                        >
-                          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                            <div>
-                              <div className="flex items-center gap-2 mb-1.5">
-                                <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200/60">
-                                  {ev.type}
-                                </span>
-                                <h3 className="font-bold text-slate-900 text-sm">{ev.title}</h3>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                                <span className="inline-flex items-center gap-1.5">
-                                  <Calendar className="w-3.5 h-3.5 text-cyan-600" />
-                                  <span>{ev.date}</span>
-                                </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                  <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                                  <span>{ev.location}</span>
-                                </span>
-                                <span className="inline-flex items-center gap-1.5">
-                                  <UserIcon className="w-3.5 h-3.5 text-slate-400" />
-                                  <span>{ev.guestCount} {isBg ? 'гости' : 'guests'}</span>
-                                </span>
-                                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-                                  <span>{ev.budget.toLocaleString()} {ev.currency}</span>
-                                </span>
-                              </div>
+                    <h3 className="font-bold text-slate-900 text-base mb-1">
+                      {isBg ? 'Все още нямате създадени събития' : 'No Events Planned Yet'}
+                    </h3>
+                    <p className="text-xs text-slate-500 max-w-md mx-auto mb-6 leading-relaxed">
+                      {isBg
+                        ? 'Създайте вашето събитие, за да изпращате лесно запитвания до фотографи, зали, DJ и декоратори.'
+                        : 'Create your event to streamline quotes and bookings with verified vendors.'}
+                    </p>
+                    <button
+                      type="button"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 shadow-md shadow-cyan-600/25 cursor-pointer"
+                      onClick={() => setIsWizardOpen(true)}
+                    >
+                      <Sparkles className="w-4 h-4 mr-0.5" />
+                      <span>{isBg ? 'Създай първото си събитие' : 'Create Your First Event'}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="space-y-3.5">
+                    {events.map((ev) => (
+                      <div
+                        key={ev.id}
+                        className="p-5 rounded-2xl border border-slate-200/80 bg-white hover:border-cyan-400 hover:shadow-md transition-all group"
+                      >
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2 mb-2">
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200/60">
+                                {ev.eventType || 'Event'}
+                              </span>
+                              <h3 className="font-bold text-slate-900 text-base">{ev.title}</h3>
                             </div>
-                            <div className="flex items-center gap-2 self-start md:self-auto">
-                              <Link
-                                to={`/events/${ev.id}`}
-                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 transition-colors"
-                              >
-                                <Kanban className="w-3.5 h-3.5" />
-                                <span>{isBg ? 'Табло' : 'Workspace'}</span>
-                              </Link>
-                              <button
-                                type="button"
-                                className="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition-colors cursor-pointer"
-                                title={isBg ? 'Изтрий' : 'Delete'}
-                                onClick={() => {
-                                  if (window.confirm(isBg ? 'Сигурни ли сте, че искате да изтриете това събитие?' : 'Are you sure you want to delete this event?')) {
-                                    storage.deleteEvent(ev.id);
-                                    setEvents(storage.getEvents());
-                                    showToast(isBg ? 'Събитието е изтрито.' : 'Event deleted.', 'info');
-                                  }
-                                }}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
+                            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500">
+                              <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+                                <Calendar className="w-3.5 h-3.5 text-cyan-600" />
+                                <span>{ev.date}</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1.5">
+                                <MapPin className="w-3.5 h-3.5 text-rose-500" />
+                                <span>{ev.city || ev.venueName || (isBg ? 'България' : 'Bulgaria')}</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1.5">
+                                <UserIcon className="w-3.5 h-3.5 text-slate-400" />
+                                <span>{ev.guestCount} {isBg ? 'гости' : 'guests'}</span>
+                              </span>
+                              <span className="inline-flex items-center gap-1.5 font-bold text-slate-800">
+                                <CreditCard className="w-3.5 h-3.5 text-emerald-600" />
+                                <span>€{ev.budget?.toLocaleString()}</span>
+                              </span>
                             </div>
                           </div>
+                          <div className="flex items-center gap-2 self-start md:self-auto">
+                            <Link
+                              to={`/event/${ev.id}`}
+                              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 transition-colors shadow-xs"
+                            >
+                              <Kanban className="w-3.5 h-3.5" />
+                              <span>{isBg ? 'Табло' : 'Workspace'}</span>
+                            </Link>
+                            <button
+                              type="button"
+                              className="p-2 rounded-2xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-transparent hover:border-rose-100 transition-colors cursor-pointer"
+                              title={isBg ? 'Изтрий събитието' : 'Delete event'}
+                              onClick={() => {
+                                if (window.confirm(isBg ? 'Сигурни ли сте, че искате да изтриете това събитие?' : 'Are you sure you want to delete this event?')) {
+                                  storage.deleteEvent(ev.id);
+                                  setEvents(storage.getEvents());
+                                  showToast(isBg ? 'Събитието е изтрито.' : 'Event deleted.', 'info');
+                                }
+                              }}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
-            {/* TAB 3: ACTIVITY & BOOKINGS */}
+            {/* TAB 3: ACTIVITY & QUOTES */}
             {activeTab === 'activity' && (
               <div className="space-y-6">
-                {/* 4 Stat KPI Cards */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                  <div className="p-4 bg-white rounded-3xl border border-slate-200/80 shadow-sm text-center">
-                    <div className="text-2xl sm:text-3xl font-black text-cyan-600 mb-1">{events.length}</div>
-                    <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      {isBg ? 'Активни събития' : 'Active Events'}
+                {/* Escrow Trust Guarantee Strip */}
+                <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-cyan-500/10 border border-emerald-500/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
+                      <ShieldCheck className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                        <span>{isBg ? '100% Защита на плащанията чрез Ескроу' : '100% Escrow Milestone Protection'}</span>
+                        <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                      </div>
+                      <div className="text-xs text-slate-500 mt-0.5">
+                        {isBg
+                          ? 'Капарото се освобождава към изпълнителя само след успешно завършване на вашето събитие.'
+                          : 'Deposits are safely locked in escrow and released only after service completion.'}
+                      </div>
                     </div>
                   </div>
-                  <Link
-                    to="/requests"
-                    className="p-4 bg-white rounded-3xl border border-slate-200/80 shadow-sm text-center block hover:border-cyan-400 transition-all group"
-                  >
-                    <div className="text-2xl sm:text-3xl font-black text-slate-900 group-hover:text-cyan-600 mb-1 flex items-center justify-center gap-1">
-                      <span>{requests.length}</span>
-                      <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-cyan-600" />
-                    </div>
-                    <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      {isBg ? 'Запитвания' : 'Requests'}
-                    </div>
-                  </Link>
-                  <div className="p-4 bg-white rounded-3xl border border-slate-200/80 shadow-sm text-center">
-                    <div className="text-2xl sm:text-3xl font-black text-emerald-600 mb-1">{bookings.length}</div>
-                    <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      {isBg ? 'Резервации' : 'Bookings'}
-                    </div>
-                  </div>
-                  <div className="p-4 bg-white rounded-3xl border border-slate-200/80 shadow-sm text-center">
-                    <div className="text-2xl sm:text-3xl font-black text-amber-500 mb-1">€{totalSpend}</div>
-                    <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                      {isBg ? 'Общо ескроу' : 'Total Escrow'}
-                    </div>
+                  <div className="px-4 py-2 rounded-2xl bg-emerald-100 text-emerald-800 text-xs font-bold shrink-0 shadow-xs">
+                    {isBg ? `Общо капаро: €${totalSpend}` : `Total Escrow: €${totalSpend}`}
                   </div>
                 </div>
 
                 {/* Sent Requests Feed */}
-                <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-sm">
+                <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm">
                   <div className="flex items-center justify-between gap-2 mb-4 pb-4 border-b border-slate-100">
-                    <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
-                      <Send className="w-4 h-4 text-cyan-600" />
-                      <span>{isBg ? 'Моите изпратени запитвания' : 'My Service Requests'}</span>
-                    </h3>
-                    <Link to="/requests" className="text-xs text-cyan-600 hover:underline font-bold">
-                      {isBg ? `Виж всички (${requests.length}) →` : `View All (${requests.length}) →`}
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                        <Send className="w-4 h-4 text-cyan-600" />
+                        <span>{isBg ? 'Моите изпратени запитвания' : 'My Service Inquiries'}</span>
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {isBg
+                          ? 'Преглеждайте получените ценови оферти от водещи проверени изпълнители.'
+                          : 'Review vendor quote proposals and compare price packages.'}
+                      </p>
+                    </div>
+                    <Link
+                      to="/requests"
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-colors"
+                    >
+                      <span>{isBg ? `Пълен списък (${requests.length})` : `Full List (${requests.length})`}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-cyan-600" />
                     </Link>
                   </div>
 
                   {requests.length === 0 ? (
-                    <div className="p-8 text-center text-slate-400 text-xs">
+                    <div className="py-8 text-center text-slate-400 text-xs">
                       {isBg ? 'Все още нямате изпратени запитвания за услуги.' : 'No service requests submitted yet.'}
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      {requests.slice(0, 3).map((req) => (
+                      {requests.map((req) => (
                         <div
                           key={req.id}
-                          className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                          className="p-4 sm:p-5 bg-slate-50/80 rounded-2xl border border-slate-200/70 hover:border-cyan-300 hover:shadow-xs transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                         >
                           <div>
-                            <div className="flex flex-wrap items-center gap-2 mb-1">
-                              <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-cyan-100 text-cyan-800">
+                            <div className="flex flex-wrap items-center gap-2 mb-1.5">
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-100 text-cyan-800">
                                 {req.categoryName}
                               </span>
-                              <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-white text-slate-700 border border-slate-200">
+                              <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white text-slate-700 border border-slate-200">
                                 {req.status === 'Published'
                                   ? (isBg ? 'Публикувано' : 'Published')
                                   : req.status === 'Offers Received'
@@ -789,15 +950,16 @@ export const UserProfilePage: React.FC = () => {
                               <span className="text-xs text-slate-400">{req.date}</span>
                             </div>
                             <div className="font-bold text-slate-900 text-sm">{req.eventTitle}</div>
-                            <div className="text-xs text-slate-500 mt-0.5">
-                              📍 {req.city} • {req.guestCount} {isBg ? 'гости' : 'guests'} • {isBg ? 'Бюджет' : 'Budget'}: €{req.budgetMin} – €{req.budgetMax}
+                            <div className="text-xs text-slate-500 mt-1">
+                              📍 {req.city} • {req.guestCount} {isBg ? 'гости' : 'guests'} • <strong className="text-slate-700 font-bold">€{req.budgetMin} – €{req.budgetMax}</strong>
                             </div>
                           </div>
                           <Link
                             to="/requests"
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-cyan-700 bg-white hover:bg-cyan-50 border border-cyan-200 transition-colors self-start sm:self-auto shrink-0"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold text-cyan-700 bg-white hover:bg-cyan-50 border border-cyan-200 transition-all self-start sm:self-auto shrink-0 shadow-xs"
                           >
-                            <span>{isBg ? `Оферти (${req.offersCount}) →` : `Offers (${req.offersCount}) →`}</span>
+                            <span>{isBg ? `Оферти (${req.offersCount})` : `Offers (${req.offersCount})`}</span>
+                            <ArrowUpRight className="w-3.5 h-3.5" />
                           </Link>
                         </div>
                       ))}
@@ -806,18 +968,30 @@ export const UserProfilePage: React.FC = () => {
                 </div>
 
                 {/* Confirmed Bookings Feed */}
-                <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-sm">
+                <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm">
                   <div className="flex items-center justify-between gap-2 mb-4 pb-4 border-b border-slate-100">
-                    <h3 className="font-bold text-slate-900 text-base">
-                      {isBg ? 'Потвърдени резервации' : 'Confirmed Bookings'}
-                    </h3>
-                    <Link to="/bookings" className="text-xs text-cyan-600 hover:underline font-bold">
-                      {isBg ? `Виж всички (${bookings.length}) →` : `View All (${bookings.length}) →`}
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                        <span>{isBg ? 'Потвърдени резервации & Договори' : 'Confirmed Bookings & Contracts'}</span>
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {isBg
+                          ? 'Управлявайте капарото, датите и директните съобщения с наетите специалисти.'
+                          : 'Track scheduled vendors, paid deposits, and chat directly.'}
+                      </p>
+                    </div>
+                    <Link
+                      to="/bookings"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 transition-colors"
+                    >
+                      <span>{isBg ? `Всички (${bookings.length})` : `All (${bookings.length})`}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5 text-cyan-600" />
                     </Link>
                   </div>
 
                   {bookings.length === 0 ? (
-                    <div className="p-8 text-center text-slate-400 text-xs">
+                    <div className="py-8 text-center text-slate-400 text-xs">
                       {isBg ? 'Все още нямате потвърдени резервации.' : 'No confirmed bookings yet.'}
                     </div>
                   ) : (
@@ -825,21 +999,21 @@ export const UserProfilePage: React.FC = () => {
                       {bookings.map((bk) => (
                         <div
                           key={bk.id}
-                          className="p-4 bg-slate-50/80 rounded-2xl border border-slate-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                          className="p-4 sm:p-5 bg-slate-50/80 rounded-2xl border border-slate-200/70 hover:border-emerald-300 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                         >
                           <div className="flex items-center gap-3.5">
                             <img
                               src={bk.businessLogo}
                               alt={bk.businessName}
-                              className="w-11 h-11 rounded-2xl object-cover ring-1 ring-slate-200 shrink-0"
+                              className="w-12 h-12 rounded-2xl object-cover ring-1 ring-slate-200 shrink-0"
                             />
                             <div>
                               <div className="font-bold text-slate-900 text-sm">{bk.businessName}</div>
                               <div className="text-xs text-slate-500">
                                 {bk.serviceSummary} • {isBg ? `Дата: ${bk.eventDate}` : `Event Date: ${bk.eventDate}`}
                               </div>
-                              <span className="inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                {isBg ? `Платено ескроу капаро (€${bk.depositAmount})` : `Escrow Deposit Paid (€${bk.depositAmount})`}
+                              <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                                {isBg ? `Платено капаро (€${bk.depositAmount})` : `Escrow Deposit Paid (€${bk.depositAmount})`}
                               </span>
                             </div>
                           </div>
@@ -847,9 +1021,10 @@ export const UserProfilePage: React.FC = () => {
                             <div className="text-base font-extrabold text-slate-900">€{bk.totalAmount}</div>
                             <Link
                               to="/messages"
-                              className="inline-flex items-center gap-1 text-xs font-bold text-cyan-600 hover:underline mt-1"
+                              className="inline-flex items-center gap-1.5 text-xs font-bold text-cyan-600 hover:underline mt-1"
                             >
-                              <span>{isBg ? 'Чат с изпълнител' : 'Chat Vendor'} →</span>
+                              <MessageSquare className="w-3.5 h-3.5" />
+                              <span>{isBg ? 'Чат с изпълнител' : 'Chat Vendor'}</span>
                             </Link>
                           </div>
                         </div>
@@ -862,19 +1037,21 @@ export const UserProfilePage: React.FC = () => {
 
             {/* TAB 4: SECURITY & PASSWORD */}
             {activeTab === 'security' && (
-              <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-sm">
+              <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm">
                 <div className="mb-6 pb-5 border-b border-slate-100">
-                  <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-                    {isBg ? 'Сигурност на акаунта & Парола' : 'Account Security & Credentials'}
+                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                    <Lock className="w-5 h-5 text-cyan-600" />
+                    <span>{isBg ? 'Сигурност на акаунта & Парола' : 'Account Security & Credentials'}</span>
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-1">
                     {isBg
-                      ? 'Управлявайте своята парола, сесии и ниво на защита на достъпа.'
-                      : 'Manage your password, login sessions, and authentication security.'}
+                      ? 'Управлявайте своята парола, сесии и активирайте двуфакторна автентикация.'
+                      : 'Update password credentials and activate two-factor authentication.'}
                   </p>
                 </div>
 
                 <form onSubmit={handleUpdatePassword} className="max-w-lg space-y-4">
+                  {/* Current Password */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                       {isBg ? 'Текуща парола' : 'Current Password'}
@@ -882,16 +1059,24 @@ export const UserProfilePage: React.FC = () => {
                     <div className="relative">
                       <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
-                        type="password"
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all"
+                        type={showCurrentPassword ? 'text' : 'password'}
+                        className="w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 outline-none transition-all shadow-xs"
                         value={currentPassword}
                         onChange={(e) => setCurrentPassword(e.target.value)}
                         placeholder="••••••••"
                         required
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                      >
+                        {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
                     </div>
                   </div>
 
+                  {/* New Password */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                       {isBg ? 'Нова парола' : 'New Password'}
@@ -899,16 +1084,40 @@ export const UserProfilePage: React.FC = () => {
                     <div className="relative">
                       <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
-                        type="password"
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all"
+                        type={showNewPassword ? 'text' : 'password'}
+                        className="w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 outline-none transition-all shadow-xs"
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder={isBg ? 'Минимум 6 символа' : 'Minimum 6 characters'}
                         required
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                      >
+                        {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
                     </div>
+
+                    {/* Password Strength Meter */}
+                    {pwStrength && (
+                      <div className="mt-2 space-y-1">
+                        <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full ${pwStrength.color} transition-all duration-300 rounded-full`}
+                            style={{ width: pwStrength.width }}
+                          />
+                        </div>
+                        <div className="flex justify-between items-center text-[11px]">
+                          <span className="text-slate-400">{isBg ? 'Сила на паролата:' : 'Password strength:'}</span>
+                          <span className={`font-bold ${pwStrength.text}`}>{pwStrength.label}</span>
+                        </div>
+                      </div>
+                    )}
                   </div>
 
+                  {/* Confirm New Password */}
                   <div>
                     <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                       {isBg ? 'Потвърди новата парола' : 'Confirm New Password'}
@@ -916,22 +1125,29 @@ export const UserProfilePage: React.FC = () => {
                     <div className="relative">
                       <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                       <input
-                        type="password"
-                        className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all"
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        className="w-full rounded-2xl border border-slate-200 bg-white pl-10 pr-10 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 outline-none transition-all shadow-xs"
                         value={confirmPassword}
                         onChange={(e) => setConfirmPassword(e.target.value)}
                         placeholder={isBg ? 'Повторете новата парола' : 'Repeat new password'}
                         required
                       />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer"
+                      >
+                        {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
                     </div>
                   </div>
 
                   <div className="pt-2">
                     <button
                       type="submit"
-                      className="btn-primary-modern text-xs py-2.5 px-6 shadow-md"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 shadow-md shadow-cyan-600/25 cursor-pointer transition-all"
                     >
-                      <Check className="w-4 h-4 mr-1" />
+                      <Check className="w-4 h-4 mr-0.5" />
                       <span>{isBg ? 'Обнови паролата' : 'Update Password'}</span>
                     </button>
                   </div>
@@ -939,16 +1155,22 @@ export const UserProfilePage: React.FC = () => {
 
                 <div className="border-t border-slate-100 my-8"></div>
 
-                <div className="flex items-center justify-between gap-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/70">
-                  <div>
-                    <h3 className="font-bold text-slate-900 text-sm mb-0.5">
-                      {isBg ? 'Двуфакторна автентикация (2FA)' : 'Two-Factor Authentication (2FA)'}
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      {isBg
-                        ? 'Защитете входа с код от SMS или приложение за автентикация.'
-                        : 'Secure login with SMS or authenticator app verification codes.'}
-                    </p>
+                {/* 2FA Card */}
+                <div className="flex items-center justify-between gap-4 p-5 rounded-2xl bg-slate-50 border border-slate-200/70">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-2xl bg-cyan-100 text-cyan-700 flex items-center justify-center shrink-0">
+                      <ShieldCheck className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-slate-900 text-sm mb-0.5">
+                        {isBg ? 'Двуфакторна автентикация (2FA)' : 'Two-Factor Authentication (2FA)'}
+                      </h3>
+                      <p className="text-xs text-slate-500">
+                        {isBg
+                          ? 'Защитете входа с код за сигурност от SMS или приложение (Google Authenticator).'
+                          : 'Secure your login sessions with SMS or Google Authenticator OTP verification.'}
+                      </p>
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -962,7 +1184,7 @@ export const UserProfilePage: React.FC = () => {
                       );
                     }}
                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                      twoFactorEnabled ? 'bg-cyan-600' : 'bg-slate-200'
+                      twoFactorEnabled ? 'bg-cyan-600' : 'bg-slate-300'
                     }`}
                   >
                     <span
@@ -975,44 +1197,47 @@ export const UserProfilePage: React.FC = () => {
               </div>
             )}
 
-            {/* TAB 5: PREFERENCES */}
+            {/* TAB 5: PREFERENCES & REGIONAL */}
             {activeTab === 'preferences' && (
-              <div className="bg-white border border-slate-200/80 rounded-3xl p-6 sm:p-8 shadow-sm">
+              <div className="bg-white border border-slate-200/90 rounded-3xl p-6 sm:p-8 shadow-sm">
                 <div className="mb-6 pb-5 border-b border-slate-100">
-                  <h2 className="text-lg sm:text-xl font-bold text-slate-900">
-                    {isBg ? 'Известия & Регионални настройки' : 'Notification & Regional Preferences'}
+                  <h2 className="text-lg sm:text-xl font-bold text-slate-900 flex items-center gap-2">
+                    <Sliders className="w-5 h-5 text-cyan-600" />
+                    <span>{isBg ? 'Известия & Регионални настройки' : 'Notification & Regional Preferences'}</span>
                   </h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-500 mt-1">
                     {isBg
-                      ? 'Определете как и кога Eventor да се свързва с вас относно запитвания и резервации.'
-                      : 'Control how and when Eventor contacts you regarding bookings and quotes.'}
+                      ? 'Определете как и кога Eventor да се свързва с вас относно запитвания, оферти и резервации.'
+                      : 'Control communication channels, default currency, and interface language.'}
                   </p>
                 </div>
 
                 <form onSubmit={handleSavePreferences} className="space-y-6">
+                  {/* Email Notifications */}
                   <div>
-                    <h3 className="font-bold text-slate-900 text-sm mb-3">
-                      {isBg ? 'Имейл известия' : 'Email Notifications'}
+                    <h3 className="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
+                      <Mail className="w-4 h-4 text-cyan-600" />
+                      <span>{isBg ? 'Имейл известия' : 'Email Notifications'}</span>
                     </h3>
-                    <div className="space-y-3">
+                    <div className="space-y-2.5">
                       {[
                         {
                           id: 'notifyQuotes',
                           checked: notifyQuotes,
                           setter: setNotifyQuotes,
-                          label: isBg ? 'Получени оферти и предложения от изпълнители' : 'Vendor quote proposals & price offers received',
+                          label: isBg ? 'Получени ценови оферти и предложения от изпълнители' : 'Vendor quote proposals & price offers received',
                         },
                         {
                           id: 'notifyMessages',
                           checked: notifyMessages,
                           setter: setNotifyMessages,
-                          label: isBg ? 'Нови чат съобщения и файлове от изпълнители' : 'New chat messages & file attachments from service providers',
+                          label: isBg ? 'Нови чат съобщения и файлови приложения' : 'New chat messages & file attachments from service providers',
                         },
                         {
                           id: 'notifyBookings',
                           checked: notifyBookings,
                           setter: setNotifyBookings,
-                          label: isBg ? 'PayPal потвърждения за капаро и етапи по резервации' : 'PayPal deposit confirmation & booking milestone alerts',
+                          label: isBg ? 'Потвърждения за капаро и етапи по резервации' : 'Escrow deposit confirmation & booking milestone alerts',
                         },
                         {
                           id: 'notifyDigest',
@@ -1021,16 +1246,16 @@ export const UserProfilePage: React.FC = () => {
                           label: isBg ? 'Месечен бюлетин с идеи за събития и топ изпълнители' : 'Monthly event planning inspiration & top provider spotlight',
                         },
                       ].map((item) => (
-                        <label
+                        <div
                           key={item.id}
-                          className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-50 transition-colors cursor-pointer"
+                          className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 hover:bg-slate-50 transition-colors"
                         >
                           <span className="text-xs font-semibold text-slate-700">{item.label}</span>
                           <button
                             type="button"
                             onClick={() => item.setter(!item.checked)}
                             className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                              item.checked ? 'bg-cyan-600' : 'bg-slate-200'
+                              item.checked ? 'bg-cyan-600' : 'bg-slate-300'
                             }`}
                           >
                             <span
@@ -1039,24 +1264,26 @@ export const UserProfilePage: React.FC = () => {
                               }`}
                             />
                           </button>
-                        </label>
+                        </div>
                       ))}
                     </div>
                   </div>
 
+                  {/* SMS Alerts */}
                   <div className="border-t border-slate-100 pt-5">
-                    <h3 className="font-bold text-slate-900 text-sm mb-3">
-                      {isBg ? 'SMS и спешни известия' : 'SMS & Urgent Alerts'}
+                    <h3 className="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
+                      <Phone className="w-4 h-4 text-cyan-600" />
+                      <span>{isBg ? 'SMS и спешни известия' : 'SMS & Urgent Alerts'}</span>
                     </h3>
-                    <label className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/70 border border-slate-200/60 hover:bg-slate-50 transition-colors cursor-pointer">
+                    <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50/80 border border-slate-200/70 hover:bg-slate-50 transition-colors">
                       <span className="text-xs font-semibold text-slate-700">
-                        {isBg ? 'Изпращане на спешни SMS известия при потвърждение на резервация' : 'Send urgent SMS text messages when a vendor accepts a booking'}
+                        {isBg ? 'Изпращане на SMS при потвърдена резервация или наближаващо събитие' : 'Send instant SMS text messages upon booking confirmation or event reminders'}
                       </span>
                       <button
                         type="button"
                         onClick={() => setNotifySms(!notifySms)}
                         className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                          notifySms ? 'bg-cyan-600' : 'bg-slate-200'
+                          notifySms ? 'bg-cyan-600' : 'bg-slate-300'
                         }`}
                       >
                         <span
@@ -1065,17 +1292,22 @@ export const UserProfilePage: React.FC = () => {
                           }`}
                         />
                       </button>
-                    </label>
+                    </div>
                   </div>
 
+                  {/* Regional Preferences (Currency & Language) */}
                   <div className="border-t border-slate-100 pt-5">
+                    <h3 className="font-bold text-slate-900 text-sm mb-3 flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-cyan-600" />
+                      <span>{isBg ? 'Регионални настройки' : 'Regional Settings'}</span>
+                    </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                          {isBg ? 'Предпочитана валута' : 'Preferred Currency'}
+                          {isBg ? 'Основна валута' : 'Preferred Currency'}
                         </label>
                         <select
-                          className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all font-medium"
+                          className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 hover:border-slate-300 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 outline-none transition-all font-medium shadow-xs"
                           value={preferredCurrency}
                           onChange={(e) => setPreferredCurrency(e.target.value)}
                         >
@@ -1087,15 +1319,15 @@ export const UserProfilePage: React.FC = () => {
 
                       <div>
                         <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                          {isBg ? 'Предпочитан език' : 'Preferred Language'}
+                          {isBg ? 'Език на платформата' : 'Platform Language'}
                         </label>
                         <select
-                          className="w-full rounded-2xl border border-slate-200 bg-slate-50/50 px-4 py-2.5 text-sm text-slate-900 focus:bg-white focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all font-medium"
+                          className="w-full rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 hover:border-slate-300 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 outline-none transition-all font-medium shadow-xs"
                           value={preferredLanguage}
-                          onChange={(e) => setPreferredLanguage(e.target.value)}
+                          onChange={(e) => setPreferredLanguage(e.target.value as 'bg' | 'en')}
                         >
-                          <option value="bg">Български (BG)</option>
-                          <option value="en">English (UK / EU)</option>
+                          <option value="bg">🇧🇬 Български (BG)</option>
+                          <option value="en">🇬🇧 English (UK / EU)</option>
                         </select>
                       </div>
                     </div>
@@ -1104,9 +1336,9 @@ export const UserProfilePage: React.FC = () => {
                   <div className="pt-2">
                     <button
                       type="submit"
-                      className="btn-primary-modern text-xs py-2.5 px-6 shadow-md"
+                      className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-500 hover:to-teal-500 shadow-md shadow-cyan-600/25 cursor-pointer transition-all"
                     >
-                      <Check className="w-4 h-4 mr-1" />
+                      <Check className="w-4 h-4 mr-0.5" />
                       <span>{isBg ? 'Запази настройките' : 'Save Preferences'}</span>
                     </button>
                   </div>
@@ -1116,45 +1348,114 @@ export const UserProfilePage: React.FC = () => {
           </div>
 
           {/* Right Sidebar: Profile Snapshot & Quick Shortcuts */}
-          <div className="lg:col-span-4 space-y-6">
-            {/* Account Status Card */}
-            <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm">
-              <h3 className="font-bold text-slate-900 text-sm mb-4 flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-500" />
-                <span>{isBg ? 'Доверие & Верификация' : 'Account Trust & Verification'}</span>
-              </h3>
-
-              <div className="space-y-2.5 text-xs">
-                <div className="flex justify-between items-center p-3 bg-slate-50/80 rounded-2xl border border-slate-200/60">
-                  <span className="text-slate-600 font-medium">{isBg ? 'Потвърден имейл' : 'Email Verification'}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                    {isBg ? '✓ Потвърден' : '✓ Verified'}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-slate-50/80 rounded-2xl border border-slate-200/60">
-                  <span className="text-slate-600 font-medium">{isBg ? 'Потвърден телефон' : 'Phone Authenticated'}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                    {isBg ? '✓ Потвърден' : '✓ Verified'}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center p-3 bg-slate-50/80 rounded-2xl border border-slate-200/60">
-                  <span className="text-slate-600 font-medium">{isBg ? 'Сигурна ескроу защита' : 'Secure Escrow Protection'}</span>
-                  <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
-                    {isBg ? '✓ Защитено' : '✓ Protected'}
-                  </span>
-                </div>
+          <div className="lg:col-span-4 space-y-5">
+            {/* Account Trust & Verification Card */}
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-sm overflow-hidden relative">
+              <div className="absolute top-0 right-0 w-32 h-32 rounded-full bg-emerald-400/5 -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+              <div className="flex items-center justify-between mb-3.5">
+                <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-emerald-500" />
+                  <span>{isBg ? 'Доверие & Верификация' : 'Trust & Verification'}</span>
+                </h3>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-100 text-emerald-800">
+                  100% OK
+                </span>
+              </div>
+              <div className="space-y-2 text-xs">
+                {[
+                  { label: isBg ? 'Потвърден имейл' : 'Email Verified', status: true },
+                  { label: isBg ? 'Потвърден телефон' : 'Phone Verified', status: true },
+                  { label: isBg ? 'Ескроу защита на плащания' : 'Escrow Payment Protection', status: true },
+                ].map((item) => (
+                  <div
+                    key={item.label}
+                    className="flex justify-between items-center p-3 bg-emerald-50/60 rounded-2xl border border-emerald-200/70 transition-all hover:bg-emerald-50"
+                  >
+                    <span className="text-slate-700 font-semibold">{item.label}</span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500 text-white shadow-xs">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      <span>{isBg ? 'Потвърден' : 'Verified'}</span>
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
 
-            {/* Account Quick Actions */}
-            <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm">
-              <h3 className="font-bold text-slate-900 text-sm mb-1">{isBg ? 'Действия с акаунта' : 'Account Actions'}</h3>
-              <p className="text-xs text-slate-500 mb-4">
-                {isBg
-                  ? 'Управлявайте вашия достъп или излезте от системата.'
-                  : 'Manage your active session or log out of your account.'}
-              </p>
+            {/* Quick Stats Bento Grid with Hover Lift */}
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => handleTabChange('events')}
+                className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm text-center hover:border-cyan-400 hover:shadow-md transition-all cursor-pointer group hover:-translate-y-0.5"
+              >
+                <div className="text-2xl font-black text-cyan-600 group-hover:scale-105 transition-transform">{events.length}</div>
+                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">{isBg ? 'Събития' : 'Events'}</div>
+              </button>
 
+              <button
+                type="button"
+                onClick={() => handleTabChange('activity')}
+                className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm text-center hover:border-cyan-400 hover:shadow-md transition-all cursor-pointer group hover:-translate-y-0.5"
+              >
+                <div className="text-2xl font-black text-slate-900 group-hover:text-cyan-600 group-hover:scale-105 transition-all">{requests.length}</div>
+                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">{isBg ? 'Запитвания' : 'Requests'}</div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleTabChange('activity')}
+                className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm text-center hover:border-emerald-400 hover:shadow-md transition-all cursor-pointer group hover:-translate-y-0.5"
+              >
+                <div className="text-2xl font-black text-emerald-600 group-hover:scale-105 transition-transform">{bookings.length}</div>
+                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">{isBg ? 'Резервации' : 'Bookings'}</div>
+              </button>
+
+              <Link
+                to="/favorites"
+                className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm text-center hover:border-rose-300 hover:shadow-md transition-all block group hover:-translate-y-0.5"
+              >
+                <div className="text-2xl font-black text-rose-500 group-hover:scale-105 transition-transform">{favorites.length}</div>
+                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-wider mt-0.5">{isBg ? 'Запазени' : 'Saved'}</div>
+              </Link>
+            </div>
+
+            {/* Saved Favorites Shortcut */}
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-sm">
+              <div className="flex justify-between items-center mb-1">
+                <h3 className="font-bold text-slate-900 text-sm">{isBg ? 'Любими специалисти' : 'Saved Favorites'}</h3>
+                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200/60">
+                  {favorites.length}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mb-3">
+                {isBg
+                  ? 'Бърз достъп до специалистите и локациите, които сте харесали.'
+                  : 'Quick access to vendors, photographers, and venues you bookmarked.'}
+              </p>
+              <Link
+                to="/favorites"
+                className="w-full py-2.5 px-4 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center gap-2"
+              >
+                <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
+                <span>{isBg ? 'Виж запазените изпълнители' : 'View Saved Vendors'}</span>
+              </Link>
+            </div>
+
+            {/* Active Session & Device Security Card */}
+            <div className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-sm">
+              <div className="flex items-center justify-between mb-2">
+                <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                  <Laptop className="w-4 h-4 text-slate-500" />
+                  <span>{isBg ? 'Активна сесия' : 'Active Session'}</span>
+                </h3>
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span>{isBg ? 'Онлайн' : 'Online'}</span>
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mb-4">
+                {isBg ? 'Последен вход от настолно устройство в България.' : 'Logged in from desktop browser in Bulgaria.'}
+              </p>
               <button
                 type="button"
                 className="w-full py-2.5 px-4 rounded-2xl text-xs font-bold text-rose-600 hover:bg-rose-50 border border-rose-200 transition-colors flex items-center justify-center gap-2 cursor-pointer"
@@ -1164,33 +1465,11 @@ export const UserProfilePage: React.FC = () => {
                 <span>{isBg ? 'Изход от профила' : 'Log Out'}</span>
               </button>
             </div>
-
-            {/* Saved Favorites Shortcut */}
-            <div className="bg-white border border-slate-200/80 rounded-3xl p-6 shadow-sm">
-              <div className="flex justify-between items-center mb-2">
-                <h3 className="font-bold text-slate-900 text-sm">{isBg ? 'Запазени изпълнители' : 'Saved Favorites'}</h3>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-600 border border-rose-200/60">
-                  {favorites.length} {isBg ? 'запазени' : 'saved'}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 mb-4">
-                {isBg
-                  ? 'Бърз достъп до специалистите и локациите, които сте харесали.'
-                  : 'Quickly access vendors and venues you bookmarked.'}
-              </p>
-              <Link
-                to="/favorites"
-                className="w-full py-2.5 px-4 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors flex items-center justify-center gap-2"
-              >
-                <Heart className="w-3.5 h-3.5 text-rose-500 fill-rose-500" />
-                <span>{isBg ? 'Виж запазените' : 'View Saved Vendors'}</span>
-              </Link>
-            </div>
           </div>
         </div>
       </div>
 
-      {/* 3. Avatar Presets Picker Modal */}
+      {/* 3. Avatar Presets & Custom URL Modal */}
       {showAvatarPicker && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-in fade-in duration-150"
@@ -1201,56 +1480,80 @@ export const UserProfilePage: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between p-5 border-b border-slate-100">
-              <h3 className="font-bold text-slate-900 text-sm">
-                {isBg ? 'Изберете профилна снимка' : 'Choose Profile Photo'}
+              <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                <Camera className="w-4 h-4 text-cyan-600" />
+                <span>{isBg ? 'Изберете профилна снимка' : 'Choose Profile Photo'}</span>
               </h3>
               <button
                 type="button"
-                className="p-1 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 rounded-full text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
                 onClick={() => setShowAvatarPicker(false)}
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-6">
-              <p className="text-xs text-slate-500 mb-4">
-                {isBg
-                  ? 'Изберете един от готовите висококачествени аватари:'
-                  : 'Select one of our curated high-resolution profile avatars:'}
-              </p>
-              <div className="grid grid-cols-3 gap-3">
-                {AVATAR_PRESETS.map((preset, idx) => (
+
+            <div className="p-6 space-y-5">
+              <div>
+                <p className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-3">
+                  {isBg ? 'Курирани студийни аватари:' : 'Curated Studio Presets:'}
+                </p>
+                <div className="grid grid-cols-3 gap-3">
+                  {AVATAR_PRESETS.map((preset, idx) => (
+                    <button
+                      key={idx}
+                      type="button"
+                      className={`relative rounded-2xl overflow-hidden aspect-square ring-2 transition-all cursor-pointer ${
+                        avatar === preset
+                          ? 'ring-cyan-600 ring-offset-2 scale-105 shadow-md'
+                          : 'ring-transparent hover:ring-cyan-300'
+                      }`}
+                      onClick={() => handleSelectPresetAvatar(preset)}
+                    >
+                      <img
+                        src={preset}
+                        alt={`Preset ${idx}`}
+                        className="w-full h-full object-cover"
+                      />
+                      {avatar === preset && (
+                        <div className="absolute inset-0 bg-cyan-600/30 flex items-center justify-center text-white">
+                          <Check className="w-6 h-6 drop-shadow" />
+                        </div>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-slate-100 pt-4">
+                <p className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
+                  {isBg ? 'Или въведете линк към ваша снимка:' : 'Or enter custom image URL:'}
+                </p>
+                <form onSubmit={handleApplyCustomAvatar} className="flex gap-2">
+                  <input
+                    type="url"
+                    value={customAvatarInput}
+                    onChange={(e) => setCustomAvatarInput(e.target.value)}
+                    placeholder="https://..."
+                    className="flex-1 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 hover:border-slate-300 focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/10 outline-none transition-all shadow-xs"
+                  />
                   <button
-                    key={idx}
-                    type="button"
-                    className={`relative rounded-2xl overflow-hidden aspect-square ring-2 transition-all cursor-pointer ${
-                      avatar === preset
-                        ? 'ring-cyan-600 ring-offset-2 scale-105 shadow-md'
-                        : 'ring-transparent hover:ring-cyan-300'
-                    }`}
-                    onClick={() => handleSelectPresetAvatar(preset)}
+                    type="submit"
+                    className="px-4 py-2 rounded-2xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold transition-colors shadow-sm cursor-pointer shrink-0"
                   >
-                    <img
-                      src={preset}
-                      alt={`Preset ${idx}`}
-                      className="w-full h-full object-cover"
-                    />
-                    {avatar === preset && (
-                      <div className="absolute inset-0 bg-cyan-600/30 flex items-center justify-center text-white">
-                        <Check className="w-5 h-5 drop-shadow" />
-                      </div>
-                    )}
+                    {isBg ? 'Приложи' : 'Apply'}
                   </button>
-                ))}
+                </form>
               </div>
             </div>
+
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
               <button
                 type="button"
                 className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-200/60 transition-colors cursor-pointer"
                 onClick={() => setShowAvatarPicker(false)}
               >
-                {isBg ? 'Отказ' : 'Cancel'}
+                {isBg ? 'Затвори' : 'Close'}
               </button>
             </div>
           </div>

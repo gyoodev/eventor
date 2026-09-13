@@ -60,7 +60,7 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="toast toast-top toast-end z-[9999] p-4 pointer-events-none">
+      <div className="fixed top-4 right-4 z-[9999] flex flex-col gap-2 pointer-events-none max-w-sm w-full">
         <AnimatePresence>
           {toasts.map((toast) => {
             const { icon, alertClass } = getToastStyle(toast.type);

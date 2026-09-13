@@ -47,10 +47,10 @@ export const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="relative bg-gradient-to-b from-[#0A192F] to-[#06101E] text-slate-200 overflow-hidden mt-auto">
-      {/* 1. Ambient Background Glow Orbs */}
+    <footer className="relative bg-gradient-to-b from-[#0A192F] to-[#06101E] text-slate-200 overflow-hidden mt-auto" style={{ backgroundColor: '#06101E' }}>
+      {/* 1. Ambient Background Glow Orbs (contained within footer) */}
       <div className="absolute top-10 -left-20 w-[500px] h-[500px] rounded-full bg-secondary/10 blur-[100px] pointer-events-none"></div>
-      <div className="absolute bottom-10 -right-20 w-[600px] h-[600px] rounded-full bg-primary/15 blur-[120px] pointer-events-none"></div>
+      <div className="absolute top-1/2 -right-20 w-[500px] h-[500px] rounded-full bg-primary/10 blur-[120px] pointer-events-none"></div>
 
       {/* 2. Top Horizon Glowing Hairline */}
       <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-secondary/60 to-transparent z-10"></div>
@@ -72,7 +72,7 @@ export const Footer: React.FC = () => {
         </svg>
       </div>
 
-      <div className="container mx-auto px-4 relative pt-4 pb-8 z-20">
+      <div className="container mx-auto px-4 relative pt-4 pb-6 z-20">
         {/* 4. Interactive Pre-Footer Bento Newsletter Card */}
         <div className="rounded-3xl p-6 md:p-10 mb-12 bg-white/[0.04] backdrop-blur-2xl border border-white/10 shadow-2xl hover:border-secondary/30 transition-all duration-300">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
@@ -447,14 +447,15 @@ export const Footer: React.FC = () => {
         </div>
 
         {/* 7. Bottom Sub-Bar */}
-        <div className="pt-4 border-t border-white/10 flex flex-col lg:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+        <div className="pt-6 pb-6 border-t border-white/10 flex flex-col lg:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          {/* Copyright + Scroll to Top */}
           <div className="flex items-center gap-3 order-2 lg:order-1">
             <span>
               © {currentYear} <strong className="text-white">Eventor Technologies Inc.</strong> {t('footer.rightsReserved')}
             </span>
             <button
               type="button"
-              className="btn btn-xs rounded-full bg-white/5 hover:bg-secondary/20 hover:text-secondary border-white/10 gap-1.5 text-slate-300"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-white/5 hover:bg-secondary/15 hover:text-secondary border border-white/10 hover:border-secondary/30 text-slate-300 transition-all cursor-pointer"
               onClick={scrollToTop}
               title={isBg ? 'Към началото на страницата' : 'Scroll to top'}
             >
@@ -463,14 +464,14 @@ export const Footer: React.FC = () => {
             </button>
           </div>
 
-          {/* GKDEV Credit Badge */}
+          {/* GKDEV Credit */}
           <div className="flex items-center gap-2 order-1 lg:order-2">
-            <span>{isBg ? 'Разработено от' : 'Developed by'}</span>
+            <span className="text-slate-400">{isBg ? 'Разработено от' : 'Developed by'}</span>
             <a
               href="https://www.gkdev.org"
               target="_blank"
               rel="noopener noreferrer"
-              className="badge badge-sm font-bold tracking-wider rounded-full px-3 py-2 bg-gradient-to-r from-primary/20 to-secondary/20 text-secondary border border-secondary/40 hover:from-primary hover:to-secondary hover:text-accent hover:shadow-lg hover:shadow-secondary/30 transition-all gap-1"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-extrabold tracking-wider bg-white/5 hover:bg-secondary/15 text-secondary border border-secondary/30 hover:border-secondary/60 hover:shadow-sm hover:shadow-secondary/20 transition-all"
               title="GKDEV — High-Performance Web Development"
             >
               <span>GKDEV</span>
@@ -479,19 +480,19 @@ export const Footer: React.FC = () => {
           </div>
 
           {/* Legal Links */}
-          <div className="flex items-center gap-3 order-3">
+          <div className="flex items-center gap-3 order-3 text-slate-400">
             <Link to="/about" className="hover:text-secondary transition-colors">
               {isBg ? 'За нас' : 'About'}
             </Link>
-            <span className="text-slate-600">·</span>
+            <span className="text-white/20">·</span>
             <Link to="/faq" className="hover:text-secondary transition-colors">
               {t('footer.termsOfService')}
             </Link>
-            <span className="text-slate-600">·</span>
+            <span className="text-white/20">·</span>
             <Link to="/faq" className="hover:text-secondary transition-colors">
               {t('footer.privacyPolicy')}
             </Link>
-            <span className="text-slate-600">·</span>
+            <span className="text-white/20">·</span>
             <Link to="/faq" className="hover:text-secondary transition-colors">
               {isBg ? 'Бисквитки' : 'Cookies'}
             </Link>
