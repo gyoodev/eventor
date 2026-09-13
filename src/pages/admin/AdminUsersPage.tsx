@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
 import { storage } from '../../services/storageService';
 import { User } from '../../types';
@@ -23,6 +24,7 @@ import {
 } from 'lucide-react';
 
 export const AdminUsersPage: React.FC = () => {
+  const navigate = useNavigate();
   const { language } = useTranslation();
   const isBg = language === 'bg';
   const [users, setUsers] = useState<User[]>(storage.getUsers());
@@ -291,6 +293,22 @@ export const AdminUsersPage: React.FC = () => {
                                     className="absolute right-0 top-full mt-1.5 w-52 bg-white rounded-xl shadow-lg border border-slate-200/80 py-1.5 z-30 animate-in fade-in zoom-in-95 duration-100"
                                     onClick={(e) => e.stopPropagation()}
                                   >
+                                    <button
+                                      type="button"
+                                      className="w-full px-3.5 py-2 text-left text-xs font-medium text-emerald-700 hover:bg-emerald-50 flex items-center gap-2.5 transition-colors"
+                                      onClick={() => {
+                                        storage.setCurrentUser(u);
+                                        showToast(
+                                          isBg ? `Влязохте като ${u.name}` : `Switched session to ${u.name}`,
+                                          'success'
+                                        );
+                                        setOpenDropdownId(null);
+                                        navigate('/profile');
+                                      }}
+                                    >
+                                      <UserCheck className="w-4 h-4 text-emerald-600" />
+                                      <span>{isBg ? 'Влез като този профил' : 'Login As This User'}</span>
+                                    </button>
                                     <button
                                       type="button"
                                       className="w-full px-3.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 flex items-center gap-2.5 transition-colors"

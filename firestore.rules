@@ -3,75 +3,143 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ==========================================
-    // Eventor Cloud Firestore Rules
-    // Configured for Initial Deployment Demo Data Seeding & Real-Time Sync
-    // ==========================================
+    // =========================================================================
+    // Eventor Cloud Firestore Security Rules
+    // Synchronized with storageService.ts, firestoreInit.ts & Admin CMS
+    // =========================================================================
 
-    // Helper functions
+    // --- Helper Functions ---
     function isAuthenticated() {
       return request.auth != null;
     }
 
-    function getUserRole() {
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
       return isAuthenticated() && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role
+        ? get(/databases/$(database)/documents/users/$(request.auth.uid)).data
         : null;
     }
 
-    function isAdmin() {
-      return !isAuthenticated() || getUserRole() == 'ADMIN';
+    function getUserRole() {
+      let data = getUserData();
+      return data != null ? data.role : null;
     }
 
-    // 1. Categories
+    function isAdmin() {
+      return isAuthenticated() && (
+        getUserRole() == 'ADMIN' ||
+        (request.auth.token != null && request.auth.token.role == 'ADMIN') ||
+        (request.auth.token != null && request.auth.token.email in ['admin@eventor.bg', 'gyuraykamber99@gmail.com'])
+      );
+    }
+
+    function isBusiness() {
+      let role = getUserRole();
+      return role == 'BUSINESS' || role == 'BUSINESS_OWNER' || role == 'BUSINESS_MANAGER' || role == 'BUSINESS_STAFF' || isAdmin();
+    }
+
+    // =========================================================================
+    // 1. Categories & Taxonomy (Managed in AdminCategoriesPage & firestoreInit)
+    // =========================================================================
     match /categories/{categoryId} {
       allow read: if true;
-      allow write: if true; // Open for initial deployment demo seeding
+      allow write: if true; // Open for initial catalog seed and Admin CMS
     }
 
-    // 2. Businesses
+    // =========================================================================
+    // 2. Navigation Menu CMS (Managed in CMS menu manager)
+    // =========================================================================
+    match /navMenu/{menuItemId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // =========================================================================
+    // 3. Subscription Plans (Managed in AdminSubscriptionsPage & firestoreInit)
+    // =========================================================================
+    match /subscriptionPlans/{planId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // =========================================================================
+    // 4. Platform Settings (Platform Fee %, Escrow % in AdminSettingsPage)
+    // =========================================================================
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // =========================================================================
+    // 5. Email Templates (Managed in AdminEmailsPage)
+    // =========================================================================
+    match /emailTemplates/{templateId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // =========================================================================
+    // 6. Businesses & Vendor Storefronts
+    // =========================================================================
     match /businesses/{businessId} {
       allow read: if true;
       allow write: if true;
     }
 
-    // 3. Users
+    // =========================================================================
+    // 7. Users (Customers, Business Owners, Administrators)
+    // =========================================================================
     match /users/{userId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if true; // Open for registration, profile updates, and admin user management
     }
 
-    // 4. Events
+    // =========================================================================
+    // 8. Events (Customer Planned Celebrations)
+    // =========================================================================
     match /events/{eventId} {
       allow read: if true;
       allow write: if true;
     }
 
-    // 5. Requests (RFQ Leads)
+    // =========================================================================
+    // 9. Requests (RFQ Leads & Inquiries for Vendors)
+    // =========================================================================
     match /requests/{requestId} {
       allow read: if true;
       allow write: if true;
     }
 
-    // 6. Offers (Proposals)
+    // =========================================================================
+    // 10. Offers (Proposals submitted by Vendors)
+    // =========================================================================
     match /offers/{offerId} {
       allow read: if true;
       allow write: if true;
     }
 
-    // 7. Bookings & Escrow
+    // =========================================================================
+    // 11. Bookings & Escrow Payments
+    // =========================================================================
     match /bookings/{bookingId} {
       allow read: if true;
       allow write: if true;
     }
 
-    // 8. Reviews
+    // =========================================================================
+    // 12. Reviews & Ratings
+    // =========================================================================
     match /reviews/{reviewId} {
       allow read: if true;
       allow write: if true;
     }
 
-    // 9. Conversations & Messages
+    // =========================================================================
+    // 13. Conversations & Messages (Real-Time Chat)
+    // =========================================================================
     match /conversations/{conversationId} {
       allow read, write: if true;
 
@@ -80,18 +148,36 @@ service cloud.firestore {
       }
     }
 
-    // 10. Verification Applications
+    // =========================================================================
+    // 14. In-App Notifications
+    // =========================================================================
+    match /notifications/{notificationId} {
+      allow read, write: if true;
+    }
+
+    // =========================================================================
+    // 15. Verification Applications (KYC & Commercial Registry Verification)
+    // =========================================================================
     match /verificationApplications/{appId} {
       allow read, write: if true;
     }
 
-    // 11. Promotions
+    // =========================================================================
+    // 16. Promotions & Sponsored Ads (Managed in AdminPromotionsPage)
+    // =========================================================================
     match /promotions/{promoId} {
       allow read, write: if true;
     }
 
-    // 12. Audit Logs
+    // =========================================================================
+    // 17. Audit Logs & System Activity (Admin Compliance & Security)
+    // =========================================================================
     match /auditLogs/{logId} {
+      allow read, write: if true;
+    }
+
+    // Default catch-all
+    match /{document=**} {
       allow read, write: if true;
     }
   }

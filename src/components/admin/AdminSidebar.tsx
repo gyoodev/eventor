@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, Link } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
@@ -14,6 +14,7 @@ import {
   Terminal,
   Settings,
   ShieldAlert,
+  ArrowUpRight,
 } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -70,6 +71,19 @@ export const AdminSidebar: React.FC = () => {
           );
         })}
       </nav>
+
+      <div className="pt-3 mt-3 border-t border-slate-100">
+        <Link
+          to="/business/dashboard"
+          className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-emerald-50 text-emerald-800 hover:bg-emerald-100/90 border border-emerald-200/80 transition-all group shadow-2xs"
+        >
+          <div className="flex items-center gap-2.5">
+            <Building2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>{isBg ? 'Бизнес панел' : 'Business Panel'}</span>
+          </div>
+          <ArrowUpRight className="w-3.5 h-3.5 text-emerald-600 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
+        </Link>
+      </div>
     </div>
   );
 };

@@ -500,24 +500,25 @@ export const Navbar: React.FC = () => {
               <div className="relative">
                 <button
                   type="button"
-                  className="flex items-center gap-2 p-1 pl-2 pr-3 rounded-full bg-slate-100 hover:bg-slate-200/80 border border-slate-200 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 p-1 sm:pl-2 sm:pr-3 rounded-full bg-slate-100 hover:bg-slate-200/80 border border-slate-200 transition-colors cursor-pointer"
                   onClick={() => {
                     setShowUserMenu(!showUserMenu);
                     setShowNotifs(false);
                   }}
+                  aria-label="User Account Menu"
                 >
                   <img
                     src={currentUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150'}
                     alt={currentUser.name}
-                    className="w-7 h-7 rounded-full object-cover border border-white"
+                    className="w-7 h-7 rounded-full object-cover border border-white shrink-0"
                   />
-                  <span className="font-bold text-slate-800 text-xs max-w-24 truncate">
+                  <span className="hidden sm:inline-block font-bold text-slate-800 text-xs max-w-24 truncate">
                     {currentUser.name.split(' ')[0]}
                   </span>
-                  <span className="px-1.5 py-0.5 rounded-full bg-cyan-600 text-white font-bold text-[9px]">
+                  <span className="hidden sm:inline-block px-1.5 py-0.5 rounded-full bg-cyan-600 text-white font-bold text-[9px]">
                     {currentUser.role === 'ADMIN' ? 'Admin' : currentUser.role === 'BUSINESS_OWNER' ? 'Pro' : 'Host'}
                   </span>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                  <ChevronDown className="hidden sm:inline-block w-3.5 h-3.5 text-slate-400" />
                 </button>
 
                 {showUserMenu && (
@@ -554,7 +555,7 @@ export const Navbar: React.FC = () => {
                       <span>{language === 'bg' ? 'Моите събития' : 'My Events'}</span>
                     </Link>
 
-                    {currentUser.role === 'BUSINESS_OWNER' && (
+                    {(currentUser.role === 'BUSINESS_OWNER' || currentUser.role === 'ADMIN' || currentUser.role === 'BUSINESS') && (
                       <Link
                         to="/business/dashboard"
                         className="flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-emerald-50 text-emerald-700 text-xs font-semibold"
@@ -632,11 +633,17 @@ export const Navbar: React.FC = () => {
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-2">
-                <Link to="/login" className="px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors">
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <Link
+                  to="/login"
+                  className="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors"
+                >
                   {t('nav.login')}
                 </Link>
-                <Link to="/register" className="btn-primary-modern text-xs py-1.5 px-4 shadow-sm">
+                <Link
+                  to="/register"
+                  className="hidden sm:inline-flex btn-primary-modern text-xs py-1.5 px-4 shadow-sm"
+                >
                   {t('nav.register')}
                 </Link>
                 {/* Guest Profile Menu Button */}
@@ -741,68 +748,199 @@ export const Navbar: React.FC = () => {
 
         {/* Mobile Navigation Drawer */}
         {showMobileNav && (
-          <div className="lg:hidden bg-white border-t border-slate-100 p-4 mt-2 animate-in slide-in-from-top-4 duration-200 shadow-xl">
-            <div className="flex flex-col gap-3">
+          <div className="lg:hidden bg-white border-t border-slate-100 p-4 mt-2 animate-in slide-in-from-top-4 duration-200 shadow-2xl max-h-[85vh] overflow-y-auto">
+            <div className="flex flex-col gap-4">
+              {/* User Identity or Guest Quick Auth Bar */}
+              {currentUser ? (
+                <div className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-50 to-cyan-50/40 border border-slate-200/80">
+                  <div className="flex items-center justify-between gap-3 mb-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={currentUser.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150'}
+                        alt={currentUser.name}
+                        className="w-10 h-10 rounded-full object-cover border-2 border-white shadow-xs shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <div className="font-bold text-slate-900 text-sm truncate">{currentUser.name}</div>
+                        <div className="text-slate-500 text-xs truncate">{currentUser.email}</div>
+                      </div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0 bg-cyan-600 text-white">
+                      {currentUser.role === 'ADMIN' ? 'Admin' : currentUser.role === 'BUSINESS_OWNER' ? 'Pro' : 'Host'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/60">
+                    <Link
+                      to="/profile"
+                      onClick={() => setShowMobileNav(false)}
+                      className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold shadow-xs border border-slate-200/60"
+                    >
+                      <UserIcon className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
+                      <span className="truncate">{t('nav.profile')}</span>
+                    </Link>
+                    <Link
+                      to="/my-events"
+                      onClick={() => setShowMobileNav(false)}
+                      className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold shadow-xs border border-slate-200/60"
+                    >
+                      <Calendar className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
+                      <span className="truncate">{language === 'bg' ? 'Събития' : 'Events'}</span>
+                    </Link>
+                    <Link
+                      to="/requests"
+                      onClick={() => setShowMobileNav(false)}
+                      className="flex items-center gap-2 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-800 text-xs font-bold shadow-xs border border-slate-200/60"
+                    >
+                      <Send className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
+                      <span className="truncate">{language === 'bg' ? 'Запитвания' : 'Requests'}</span>
+                    </Link>
+                    {(currentUser.role === 'BUSINESS_OWNER' || currentUser.role === 'ADMIN' || currentUser.role === 'BUSINESS') && (
+                      <Link
+                        to="/business/dashboard"
+                        onClick={() => setShowMobileNav(false)}
+                        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold shadow-xs border border-emerald-200/70"
+                      >
+                        <Building2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                        <span className="truncate">{language === 'bg' ? 'Бизнес' : 'Business'}</span>
+                      </Link>
+                    )}
+                    {currentUser.role === 'ADMIN' && (
+                      <Link
+                        to="/admin"
+                        onClick={() => setShowMobileNav(false)}
+                        className="flex items-center gap-2 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 text-xs font-bold shadow-xs border border-rose-200/70 col-span-2"
+                      >
+                        <LayoutDashboard className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                        <span className="truncate">{language === 'bg' ? 'Административен панел' : 'Admin Control Panel'}</span>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 gap-2 p-3 bg-slate-50 rounded-2xl border border-slate-100">
+                  <Link
+                    to="/login"
+                    onClick={() => setShowMobileNav(false)}
+                    className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white text-slate-800 border border-slate-200 text-xs font-bold shadow-xs"
+                  >
+                    <UserIcon className="w-4 h-4 text-cyan-600" />
+                    <span>{t('nav.login')}</span>
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setShowMobileNav(false)}
+                    className="btn-primary-modern flex items-center justify-center gap-1.5 py-2.5 px-4 text-xs shadow-sm"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>{t('nav.register')}</span>
+                  </Link>
+                </div>
+              )}
+
+              {/* Spotlight Search trigger */}
               <button
                 type="button"
                 onClick={() => {
                   setShowMobileNav(false);
                   setShowSpotlight(true);
                 }}
-                className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 text-slate-500 text-xs font-semibold"
+                className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 text-slate-500 text-xs font-semibold border border-slate-100 transition-colors"
               >
-                <span className="flex items-center gap-2">
+                <span className="flex items-center gap-2.5">
                   <Search className="w-4 h-4 text-cyan-600" />
-                  <span>{language === 'bg' ? 'Търсене на услуги и локации...' : 'Search services & venues...'}</span>
+                  <span>{language === 'bg' ? 'Търсене на услуги, локации и фирми...' : 'Search services, venues & pros...'}</span>
                 </span>
-                <kbd className="px-1.5 py-0.5 rounded border border-slate-200 bg-white text-[10px] text-slate-500 font-mono">Ctrl K</kbd>
+                <kbd className="px-2 py-0.5 rounded border border-slate-200 bg-white text-[10px] text-slate-500 font-mono shadow-2xs">Ctrl K</kbd>
               </button>
 
+              {/* Categories & Navigation Links */}
               <div className="space-y-1">
+                <div className="px-2 pt-1 pb-1 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  {language === 'bg' ? 'Навигация & Услуги' : 'Navigation & Services'}
+                </div>
+
                 <Link
                   to="/businesses"
                   onClick={() => setShowMobileNav(false)}
-                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-semibold text-sm text-slate-800"
+                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-bold text-sm text-slate-800"
                 >
-                  <span>{t('nav.exploreGroup')}</span>
+                  <span className="flex items-center gap-2.5">
+                    <Layers className="w-4 h-4 text-cyan-600" />
+                    <span>{language === 'bg' ? 'Всички категории и специалисти' : 'Browse All Marketplace Categories'}</span>
+                  </span>
                   <ChevronRight className="w-4 h-4 text-slate-400" />
                 </Link>
+
+                <div className="grid grid-cols-2 gap-1.5 px-1 py-1">
+                  {categories.slice(0, 6).map((cat) => {
+                    const catName = language === 'bg' ? (cat.nameBg || cat.name) : (cat.nameEn || cat.name);
+                    const IconComp = getCategoryIconComponent(cat.slug);
+                    return (
+                      <Link
+                        key={cat.id}
+                        to={`/category/${cat.slug || cat.id}`}
+                        onClick={() => setShowMobileNav(false)}
+                        className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 hover:bg-cyan-50 text-slate-700 text-xs font-semibold transition-colors"
+                      >
+                        <IconComp className="w-3.5 h-3.5 text-cyan-600 shrink-0" />
+                        <span className="truncate">{catName}</span>
+                      </Link>
+                    );
+                  })}
+                </div>
+
                 <Link
                   to="/tools"
                   onClick={() => setShowMobileNav(false)}
-                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-semibold text-sm text-slate-800"
+                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-bold text-sm text-slate-800"
                 >
-                  <span>{language === 'bg' ? 'Инструменти & Бюджети' : 'Planning Tools'}</span>
+                  <span className="flex items-center gap-2.5">
+                    <Calculator className="w-4 h-4 text-cyan-600" />
+                    <span>{language === 'bg' ? 'Инструменти & Бюджетен калкулатор' : 'Planning Tools & Budget'}</span>
+                  </span>
                   <ChevronRight className="w-4 h-4 text-slate-400" />
                 </Link>
-                <Link
-                  to="/requests"
-                  onClick={() => setShowMobileNav(false)}
-                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-semibold text-sm text-slate-800"
-                >
-                  <span>{language === 'bg' ? 'Моите запитвания' : 'My Requests'}</span>
-                  <ChevronRight className="w-4 h-4 text-slate-400" />
-                </Link>
+
                 <Link
                   to="/verified-partner"
                   onClick={() => setShowMobileNav(false)}
-                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-slate-50 font-semibold text-sm text-cyan-600"
+                  className="flex items-center justify-between p-2.5 rounded-xl hover:bg-cyan-50 font-bold text-sm text-cyan-700"
                 >
-                  <span>{language === 'bg' ? 'Стани Партньор' : 'Become Partner'}</span>
+                  <span className="flex items-center gap-2.5">
+                    <ShieldCheck className="w-4 h-4 text-cyan-600" />
+                    <span>{language === 'bg' ? 'Стани Проверен Партньор' : 'Become a Verified Partner'}</span>
+                  </span>
                   <ChevronRight className="w-4 h-4 text-cyan-600" />
                 </Link>
               </div>
 
-              <div className="pt-2 border-t border-slate-100 flex justify-between items-center">
-                <LanguageSwitcher variant="pill" />
+              {/* Action Buttons & Language Switcher */}
+              <div className="pt-3 border-t border-slate-100 flex flex-col gap-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-slate-500">{language === 'bg' ? 'Език:' : 'Language:'}</span>
+                  <LanguageSwitcher variant="pill" />
+                </div>
+
                 <Link
                   to="/events/new"
                   onClick={() => setShowMobileNav(false)}
-                  className="btn-primary-modern text-xs py-2 px-4 shadow-sm"
+                  className="btn-primary-modern flex items-center justify-center gap-2 text-xs py-2.5 px-4 shadow-sm w-full"
                 >
-                  <Plus className="w-3.5 h-3.5 mr-1" />
-                  {t('nav.createEvent')}
+                  <Plus className="w-4 h-4" />
+                  <span>{t('nav.createEvent')}</span>
                 </Link>
+
+                {currentUser && (
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="flex items-center justify-center gap-2 p-2 rounded-xl text-rose-600 hover:bg-rose-50 text-xs font-bold transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-4 h-4" />
+                    <span>{language === 'bg' ? 'Изход от профила' : 'Log Out'}</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
