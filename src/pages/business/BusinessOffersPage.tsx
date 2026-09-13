@@ -11,6 +11,7 @@ import {
 import { storage } from '../../services/storageService';
 import { BusinessOffer } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { BusinessLayout } from '../../components/business/BusinessLayout';
 
 export const BusinessOffersPage: React.FC = () => {
   const { language } = useTranslation();
@@ -25,29 +26,20 @@ export const BusinessOffersPage: React.FC = () => {
   const isBg = language === 'bg';
 
   return (
-    <div className="min-h-screen bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200 text-xs font-bold tracking-wide uppercase mb-3">
-              <Send className="w-3.5 h-3.5 text-cyan-600" />
-              <span>{isBg ? 'Изпратени предложения' : 'Sent Proposals'}</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-2">
-              {isBg ? 'Изпратени оферти и предложения' : 'Sent Proposals & Offers'}
-            </h1>
-            <p className="text-slate-500 text-sm max-w-2xl leading-relaxed">
-              {isBg
-                ? 'Проследявайте статуса на предложенията и отговорите от клиенти.'
-                : 'Track proposal statuses, terms, and customer acceptance in real time.'}
-            </p>
-          </div>
-
-          <span className="px-3.5 py-1.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200/60">
-            {offers.length} {isBg ? 'оферти' : 'proposals'}
-          </span>
-        </div>
+    <BusinessLayout
+      activeTitle={isBg ? 'Изпратени оферти и предложения' : 'Sent Proposals & Offers'}
+      activeSubtitle={
+        isBg
+          ? 'Проследявайте статуса на предложенията и отговорите от клиенти.'
+          : 'Track proposal statuses, terms, and customer acceptance in real time.'
+      }
+      actions={
+        <span className="px-3.5 py-1.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200/60">
+          {offers.length} {isBg ? 'оферти' : 'proposals'}
+        </span>
+      }
+    >
+      <div className="space-y-6">
 
         {/* Offers Grid */}
         {offers.length === 0 ? (
@@ -149,6 +141,6 @@ export const BusinessOffersPage: React.FC = () => {
           </div>
         )}
       </div>
-    </div>
+    </BusinessLayout>
   );
 };

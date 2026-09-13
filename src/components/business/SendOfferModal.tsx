@@ -143,6 +143,71 @@ export const SendOfferModal: React.FC<SendOfferModalProps> = ({ isOpen, onClose,
                 </span>
               </div>
 
+              {/* 1-Click Package & Template Preset Selector */}
+              <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-amber-50 border border-amber-200/80 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-black text-amber-900 flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-600" />
+                    <span>{isBg ? '1-Клик Зареждане от шаблон или пакет:' : '1-Click Autofill from Package / Preset:'}</span>
+                  </span>
+                  <span className="text-[10px] text-amber-700 font-bold uppercase tracking-wider">
+                    {isBg ? 'Спестява време' : 'Instant Autofill'}
+                  </span>
+                </div>
+
+                <select
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (!val) return;
+                    // Check templates
+                    const tmpls = storage.getProposalTemplates(currentBiz.id);
+                    const tmpl = tmpls.find((t) => t.id === val);
+                    if (tmpl) {
+                      setPrice(tmpl.price);
+                      setDurationHours(tmpl.durationHours);
+                      setDescription(tmpl.description);
+                      setService1(tmpl.includedServices[0] || '');
+                      setService2(tmpl.includedServices[1] || '');
+                      setService3(tmpl.includedServices[2] || '');
+                      setService4(tmpl.includedServices[3] || '');
+                      if (tmpl.extras) setExtras(tmpl.extras);
+                      if (tmpl.paymentTerms) setPaymentTerms(tmpl.paymentTerms);
+                      showToast(isBg ? `Шаблонът "${tmpl.name}" беше зареден!` : `Template "${tmpl.name}" loaded!`, 'success');
+                      return;
+                    }
+                    // Check packages
+                    const pkg = currentBiz.packages?.find((p) => p.id === val);
+                    if (pkg) {
+                      setPrice(pkg.price);
+                      setDurationHours(pkg.durationHours || 8);
+                      setDescription(pkg.description);
+                      setService1(pkg.features[0] || '');
+                      setService2(pkg.features[1] || '');
+                      setService3(pkg.features[2] || '');
+                      setService4(pkg.features[3] || '');
+                      showToast(isBg ? `Пакетът "${pkg.name}" беше зареден!` : `Package "${pkg.name}" loaded!`, 'success');
+                    }
+                  }}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-amber-300/80 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 cursor-pointer"
+                >
+                  <option value="">{isBg ? '--- Изберете готов пакет или шаблон ---' : '--- Choose preset package or template ---'}</option>
+                  <optgroup label={isBg ? 'Вашите готови пакети от профила' : 'Your Business Packages'}>
+                    {(currentBiz.packages || []).map((pkg) => (
+                      <option key={pkg.id} value={pkg.id}>
+                        📦 {pkg.name} — €{pkg.price} ({pkg.durationHours}h)
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label={isBg ? 'Често използвани офертни шаблони' : 'Proposal Presets'}>
+                    {storage.getProposalTemplates(currentBiz.id).map((tmpl) => (
+                      <option key={tmpl.id} value={tmpl.id}>
+                        ⚡ {tmpl.name} — €{tmpl.price}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Price */}
                 <div>

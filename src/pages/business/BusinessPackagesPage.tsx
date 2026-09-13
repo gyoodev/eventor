@@ -13,15 +13,11 @@ import { storage } from '../../services/storageService';
 import { PackageItem, Business } from '../../types';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { BusinessLayout } from '../../components/business/BusinessLayout';
 
 export const BusinessPackagesPage: React.FC = () => {
   const { language } = useTranslation();
-  const businesses = storage.getBusinesses();
-  const currentBiz: Business = businesses.find((b) => b.id === 'biz-1') || businesses[0] || {
-    id: 'biz-1',
-    name: 'My Business',
-    packages: [],
-  } as any;
+  const currentBiz: Business = storage.getActiveBusiness();
 
   const [packages, setPackages] = useState<PackageItem[]>(currentBiz.packages || []);
   const { showToast } = useToast();
@@ -75,34 +71,25 @@ export const BusinessPackagesPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200 text-xs font-bold tracking-wide uppercase mb-3">
-              <Layers className="w-3.5 h-3.5 text-cyan-600" />
-              <span>{isBg ? 'Ценови листи' : 'Pricing & Tiers'}</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-2">
-              {isBg ? 'Услуги и пакетни цени' : 'Services & Packages'}
-            </h1>
-            <p className="text-slate-500 text-sm max-w-2xl leading-relaxed">
-              {isBg
-                ? 'Създайте ясни пакетни нива с прозрачни цени, за да привлечете повече запитвания и резервации.'
-                : 'Create transparent package tiers to attract high-intent customers and secure advance deposits.'}
-            </p>
-          </div>
-
-          <button
-            type="button"
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-xs text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-95 transition shadow-lg shadow-cyan-600/20 cursor-pointer"
-            onClick={() => setIsAdding(true)}
-          >
-            <Plus className="w-4 h-4" />
-            <span>{isBg ? 'Добави пакет' : 'Add Package'}</span>
-          </button>
-        </div>
+    <BusinessLayout
+      activeTitle={isBg ? 'Услуги и пакетни цени' : 'Services & Packages'}
+      activeSubtitle={
+        isBg
+          ? 'Създайте ясни пакетни нива с прозрачни цени, за да привлечете повече запитвания и резервации.'
+          : 'Create transparent package tiers to attract high-intent customers and secure advance deposits.'
+      }
+      actions={
+        <button
+          type="button"
+          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-95 transition shadow-md shadow-cyan-600/20 cursor-pointer"
+          onClick={() => setIsAdding(true)}
+        >
+          <Plus className="w-4 h-4" />
+          <span>{isBg ? 'Добави пакет' : 'Add Package'}</span>
+        </button>
+      }
+    >
+      <div className="space-y-6">
 
         {/* Add Package Card Form */}
         {isAdding && (
@@ -258,6 +245,6 @@ export const BusinessPackagesPage: React.FC = () => {
           ))}
         </div>
       </div>
-    </div>
+    </BusinessLayout>
   );
 };

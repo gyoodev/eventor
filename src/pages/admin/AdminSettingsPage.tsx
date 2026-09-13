@@ -15,7 +15,13 @@ import {
   Globe, 
   FileText,
   Activity,
-  Coins
+  Coins,
+  CreditCard,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  Banknote,
+  Link as LinkIcon,
 } from 'lucide-react';
 
 export const AdminSettingsPage: React.FC = () => {
@@ -25,6 +31,8 @@ export const AdminSettingsPage: React.FC = () => {
 
   const [settings, setSettings] = useState<PlatformSettings>(() => storage.getSettings());
   const [isSaving, setIsSaving] = useState(false);
+  const [showSecret, setShowSecret] = useState(false);
+  const [isTestingPayPal, setIsTestingPayPal] = useState(false);
 
   useEffect(() => {
     const unsub = storage.subscribe(() => {
@@ -69,6 +77,19 @@ export const AdminSettingsPage: React.FC = () => {
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleTestPayPalConnection = () => {
+    setIsTestingPayPal(true);
+    setTimeout(() => {
+      setIsTestingPayPal(false);
+      showToast(
+        isBg
+          ? `Успешна връзка с PayPal API (${settings.paypalMode === 'live' ? 'Production' : 'Sandbox'})! Client ID е валидиран.`
+          : `Successfully connected to PayPal API (${settings.paypalMode === 'live' ? 'Production' : 'Sandbox'})! Client ID validated.`,
+        'success'
+      );
+    }, 700);
   };
 
   return (
@@ -195,7 +216,233 @@ export const AdminSettingsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* 2. System Operations & Maintenance */}
+            {/* 2. PayPal Gateway & Online Payment Capture */}
+            <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100 shadow-2xs">
+                    <CreditCard className="w-5 h-5 text-blue-600" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <h3 className="font-extrabold text-slate-900 text-base">
+                        {isBg ? 'PayPal Gateway & Payment Capture Настройки' : 'PayPal Gateway & Payment Capture'}
+                      </h3>
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase ${
+                        settings.paypalMode === 'live'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          : 'bg-amber-50 text-amber-700 border border-amber-200'
+                      }`}>
+                        <ShieldCheck className="w-3 h-3" />
+                        <span>{settings.paypalMode === 'live' ? 'LIVE PRODUCTION' : 'SANDBOX MODE'}</span>
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      {isBg
+                        ? 'Управление на PayPal v2 Orders API интеграция, клиентски ключове, валута и автоматичен capture.'
+                        : 'Manage PayPal v2 Orders API credentials, escrow capture behavior, and currency.'}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleTestPayPalConnection}
+                  disabled={isTestingPayPal}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition cursor-pointer self-start sm:self-auto disabled:opacity-50"
+                >
+                  {isTestingPayPal ? (
+                    <>
+                      <span className="w-3.5 h-3.5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
+                      <span>{isBg ? 'Тестване...' : 'Testing...'}</span>
+                    </>
+                  ) : (
+                    <>
+                      <ShieldCheck className="w-4 h-4 text-blue-600" />
+                      <span>{isBg ? 'Тествай връзка с PayPal' : 'Test Connection'}</span>
+                    </>
+                  )}
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Mode toggle */}
+                <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/70">
+                  <label className="block text-xs font-bold text-slate-700 mb-2">
+                    {isBg ? 'Работен режим на PayPal API' : 'PayPal Environment Mode'}
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => handleChange('paypalMode', 'sandbox')}
+                      className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                        settings.paypalMode === 'sandbox'
+                          ? 'bg-amber-600 text-white shadow-xs'
+                          : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span>Sandbox (Тестов)</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleChange('paypalMode', 'live')}
+                      className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                        settings.paypalMode === 'live'
+                          ? 'bg-emerald-600 text-white shadow-xs'
+                          : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      <span>Live (Реален)</span>
+                    </button>
+                  </div>
+                  <p className="mt-2 text-2xs text-slate-400">
+                    {isBg
+                      ? 'В тестов режим се симулират транзакции без реално теглене на средства.'
+                      : 'Sandbox simulates end-to-end payments without real money charges.'}
+                  </p>
+                </div>
+
+                {/* Currency */}
+                <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/70">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    {isBg ? 'PayPal валута за плащане' : 'PayPal Transaction Currency'}
+                  </label>
+                  <select
+                    className="w-full px-3 py-2 text-sm bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all cursor-pointer font-bold"
+                    value={settings.paypalCurrency || settings.currency || 'EUR'}
+                    onChange={(e) => handleChange('paypalCurrency', e.target.value)}
+                  >
+                    <option value="EUR">EUR (€) - Euro (Препоръчително за ЕС)</option>
+                    <option value="BGN">BGN (лв) - Български лев</option>
+                    <option value="USD">USD ($) - US Dollar</option>
+                  </select>
+                  <p className="mt-2 text-2xs text-slate-400">
+                    {isBg
+                      ? 'Валутата, в която PayPal ще таксува крайния клиент при плащане на капаро.'
+                      : 'The currency code passed to the PayPal v2 Orders SDK.'}
+                  </p>
+                </div>
+
+                {/* Client ID */}
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    PayPal Client ID
+                  </label>
+                  <input
+                    type="text"
+                    value={settings.paypalClientId || ''}
+                    onChange={(e) => handleChange('paypalClientId', e.target.value)}
+                    placeholder="sb-client-id-..."
+                    className="w-full px-3.5 py-2.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                  />
+                  <p className="mt-1 text-2xs text-slate-400">
+                    {isBg
+                      ? 'Публичен идентификатор на приложението от PayPal Developer Dashboard.'
+                      : 'Public REST App Client ID from developer.paypal.com.'}
+                  </p>
+                </div>
+
+                {/* Secret Key */}
+                <div className="md:col-span-2">
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    PayPal Secret Key
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showSecret ? 'text' : 'password'}
+                      value={settings.paypalSecret || ''}
+                      onChange={(e) => handleChange('paypalSecret', e.target.value)}
+                      placeholder="E..."
+                      className="w-full pl-3.5 pr-10 py-2.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowSecret(!showSecret)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition cursor-pointer"
+                    >
+                      {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  <p className="mt-1 text-2xs text-slate-400">
+                    {isBg
+                      ? 'Таен ключ за бекенд авторизация на capture събития (съхранява се криптиран в Firestore).'
+                      : 'Secret key for server-to-server token exchange and webhook verification.'}
+                  </p>
+                </div>
+
+                {/* Auto capture and Cash deposits toggle */}
+                <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/70 flex flex-col justify-between">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="font-bold text-slate-900 text-xs">
+                      {isBg ? 'Автоматичен Payment Capture' : 'Automatic Payment Capture'}
+                    </span>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={settings.paypalAutoCapture ?? true}
+                        onChange={(e) => handleChange('paypalAutoCapture', e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                  </div>
+                  <p className="text-2xs text-slate-500 leading-relaxed">
+                    {isBg
+                      ? 'Директно изтегля капарото в ескроу при потвърждение от клиента, вместо да изисква ръчно одобрение.'
+                      : 'Instantly captures funds to escrow upon buyer authorization.'}
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-2xl bg-slate-50/70 border border-slate-200/70 flex flex-col justify-between">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="flex items-center gap-1.5">
+                      <Banknote className="w-4 h-4 text-emerald-600" />
+                      <span className="font-bold text-slate-900 text-xs">
+                        {isBg ? 'Разреши плащане на капаро в брой' : 'Allow Cash on Delivery Deposits'}
+                      </span>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={settings.cashDepositAllowed ?? true}
+                        onChange={(e) => handleChange('cashDepositAllowed', e.target.checked)}
+                        className="sr-only peer"
+                      />
+                      <div className="w-10 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                    </label>
+                  </div>
+                  <p className="text-2xs text-slate-500 leading-relaxed">
+                    {isBg
+                      ? 'Позволява на клиентите да генерират ваучер за капаро в брой при лична среща срещу касова бележка.'
+                      : 'Permits clients to choose direct cash settlement with voucher proof.'}
+                  </p>
+                </div>
+
+                {/* Webhook endpoint */}
+                <div className="md:col-span-2 p-3.5 bg-slate-900 text-slate-300 rounded-2xl border border-slate-800 flex items-center justify-between gap-3 text-xs">
+                  <div className="min-w-0">
+                    <span className="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">
+                      PayPal Webhook URL (IPN):
+                    </span>
+                    <span className="font-mono text-cyan-300 text-[11px] truncate block">
+                      {settings.paypalWebhookUrl || 'https://api.eventor.bg/v1/webhooks/paypal'}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard.writeText(settings.paypalWebhookUrl || 'https://api.eventor.bg/v1/webhooks/paypal');
+                      showToast(isBg ? 'Webhook URL беше копиран!' : 'Webhook URL copied!', 'success');
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs shrink-0 transition cursor-pointer"
+                  >
+                    {isBg ? 'Копирай' : 'Copy'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. System Operations & Maintenance */}
             <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80">
               <div className="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
                 <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">

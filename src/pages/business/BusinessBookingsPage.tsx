@@ -11,17 +11,31 @@ import {
   CalendarCheck,
   Inbox,
   User,
+  FileText,
+  Banknote,
+  CreditCard,
+  Eye,
+  Download,
+  X,
+  Receipt,
 } from 'lucide-react';
 import { storage } from '../../services/storageService';
-import { Booking } from '../../types';
+import { Booking, Business } from '../../types';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { BusinessLayout } from '../../components/business/BusinessLayout';
+import { InvoiceModal } from '../../components/business/InvoiceModal';
+import { downloadInvoicePdf, downloadVoucherPdf } from '../../utils/pdfExport';
 
 export const BusinessBookingsPage: React.FC = () => {
   const { language } = useTranslation();
   const [bookings, setBookings] = useState<Booking[]>(storage.getBookings());
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
+  const [selectedInvoiceBooking, setSelectedInvoiceBooking] = useState<Booking | null>(null);
+  const [activePreviewReceiptUrl, setActivePreviewReceiptUrl] = useState<string | null>(null);
   const { showToast } = useToast();
+
+  const currentBiz: Business = storage.getActiveBusiness();
 
   useEffect(() => {
     return storage.subscribe(() => {
@@ -44,6 +58,31 @@ export const BusinessBookingsPage: React.FC = () => {
         : 'Анулирана'
       : status;
     showToast(isBg ? `Резервацията е маркирана като "${statusLabel}"` : `Booking marked as ${status}`, 'success');
+  };
+
+  const handleDirectDownloadPdf = (b: Booking) => {
+    const bank = storage.getBankDetails(b.businessId);
+    downloadInvoicePdf({
+      invoiceNumber: `INV-2026-${b.id.replace(/\D/g, '').slice(-4) || '8412'}`,
+      issueDate: b.createdAt || new Date().toISOString().split('T')[0],
+      vendorName: currentBiz.name,
+      vendorCity: currentBiz.city,
+      vendorIban: bank.iban,
+      vendorBic: bank.bic,
+      vendorBankName: bank.bankName,
+      clientName: b.customerName,
+      clientEmail: b.customerEmail,
+      eventTitle: b.eventTitle,
+      eventDate: b.eventDate,
+      serviceSummary: b.serviceSummary,
+      totalAmount: b.totalAmount,
+      depositAmount: b.depositAmount,
+      platformFee: b.platformFee,
+      remainingDue: Math.max(0, b.totalAmount - b.depositAmount),
+      paymentMethod: b.paymentMethod || 'PAYPAL',
+      depositStatus: b.depositStatus,
+      transactionRef: b.paypalTransactionId,
+    });
   };
 
   const getStatusBadge = (status: Booking['status']) => {
@@ -86,30 +125,50 @@ export const BusinessBookingsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200 text-xs font-bold tracking-wide uppercase mb-3">
-              <CalendarCheck className="w-3.5 h-3.5 text-cyan-600" />
-              <span>{isBg ? 'Управление на резервации' : 'Bookings Management'}</span>
+    <BusinessLayout
+      activeTitle={isBg ? 'Потвърдени резервации' : 'Confirmed Bookings'}
+      activeSubtitle={
+        isBg
+          ? 'Резервации от клиенти, капаро в ескроу/в брой и статуси на изпълнение.'
+          : 'Client event bookings, deposit settlements, and service statuses.'
+      }
+      actions={
+        <span className="px-3.5 py-1.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200/60">
+          {bookings.length} {isBg ? 'резервации' : 'bookings'}
+        </span>
+      }
+    >
+      {/* Receipt Proof Photo Modal */}
+      {activePreviewReceiptUrl && (
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-xs">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-4 border border-slate-200 shadow-2xl relative">
+            <div className="flex items-center justify-between pb-3 mb-2 border-b border-slate-100">
+              <span className="font-extrabold text-xs text-slate-800 flex items-center gap-1.5">
+                <Receipt className="w-4 h-4 text-emerald-600" />
+                <span>{isBg ? 'Касова бележка за капаро (Прикачена от клиента)' : 'Cash Deposit Receipt Proof (From Client)'}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setActivePreviewReceiptUrl(null)}
+                className="w-7 h-7 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-2">
-              {isBg ? 'Потвърдени резервации' : 'Confirmed Bookings'}
-            </h1>
-            <p className="text-slate-500 text-sm max-w-2xl leading-relaxed">
-              {isBg
-                ? 'Резервации от клиенти, капаро в ескроу и статуси на изпълнение.'
-                : 'Client event bookings, deposit settlements, and service statuses.'}
-            </p>
+            <div className="rounded-2xl overflow-hidden bg-slate-900 flex items-center justify-center max-h-[70vh]">
+              <img src={activePreviewReceiptUrl} alt="Receipt proof" className="w-full h-full object-contain" />
+            </div>
           </div>
-
-          <span className="px-3.5 py-1.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200/60">
-            {bookings.length} {isBg ? 'резервации' : 'bookings'}
-          </span>
         </div>
+      )}
 
+      <InvoiceModal
+        isOpen={!!selectedInvoiceBooking}
+        onClose={() => setSelectedInvoiceBooking(null)}
+        booking={selectedInvoiceBooking}
+      />
+
+      <div className="space-y-6">
         {/* Bookings Grid */}
         {bookings.length === 0 ? (
           <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-sm max-w-md mx-auto">
@@ -121,109 +180,199 @@ export const BusinessBookingsPage: React.FC = () => {
             </h3>
             <p className="text-slate-500 text-xs leading-relaxed">
               {isBg
-                ? 'Когато клиенти приемат вашите оферти и платят капаро през PayPal, техните резервации ще се появят тук.'
-                : 'When clients accept your offers and submit deposits via PayPal escrow, their confirmed bookings will appear here.'}
+                ? 'Когато клиенти приемат вашите оферти и платят капаро през PayPal или в брой, техните резервации ще се появят тук.'
+                : 'When clients accept your offers and submit deposits via PayPal or cash, their confirmed bookings will appear here.'}
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {bookings.map((b) => (
-              <div
-                key={b.id}
-                className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm hover:border-cyan-500/30 transition-all flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex justify-between items-start gap-4 mb-4">
-                    <div>
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-cyan-50 text-cyan-800 border border-cyan-100 mb-2">
-                        <Calendar className="w-3 h-3 text-cyan-600" />
-                        <span>{b.eventDate}</span>
-                      </span>
-                      <h3 className="text-lg font-black text-slate-900 tracking-tight">{b.eventTitle}</h3>
-                      <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
-                        <User className="w-3.5 h-3.5 text-slate-400" />
-                        <span>
-                          {isBg ? 'Клиент:' : 'Client:'} <strong className="text-slate-800">{b.customerName}</strong>
+            {bookings.map((b) => {
+              const isCash = b.paymentMethod === 'CASH';
+              const isDepositPaid = b.depositStatus === 'PAID' || !isCash;
+              const remainingAmount = Math.max(0, b.totalAmount - b.depositAmount);
+
+              return (
+                <div
+                  key={b.id}
+                  className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm hover:border-cyan-500/30 transition-all flex flex-col justify-between"
+                >
+                  <div>
+                    <div className="flex justify-between items-start gap-4 mb-4">
+                      <div>
+                        <div className="flex items-center gap-2 mb-2 flex-wrap">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-cyan-50 text-cyan-800 border border-cyan-100">
+                            <Calendar className="w-3 h-3 text-cyan-600" />
+                            <span>{b.eventDate}</span>
+                          </span>
+
+                          {isCash ? (
+                            <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                              isDepositPaid
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-amber-50 text-amber-800 border-amber-200'
+                            }`}>
+                              <Banknote className="w-3 h-3" />
+                              <span>
+                                {isDepositPaid
+                                  ? (isBg ? 'В брой (Платено)' : 'Cash Paid')
+                                  : (isBg ? 'В брой (Очаква)' : 'Cash Pending')}
+                              </span>
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
+                              <CreditCard className="w-3 h-3 text-blue-600" />
+                              <span>{isBg ? 'PayPal / Карта' : 'PayPal'}</span>
+                            </span>
+                          )}
+                        </div>
+
+                        <h3 className="text-lg font-black text-slate-900 tracking-tight">{b.eventTitle}</h3>
+                        <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
+                          <User className="w-3.5 h-3.5 text-slate-400" />
+                          <span>
+                            {isBg ? 'Клиент:' : 'Client:'} <strong className="text-slate-800">{b.customerName}</strong>
+                          </span>
+                          {b.customerEmail && <span className="text-slate-400">({b.customerEmail})</span>}
+                        </div>
+                      </div>
+
+                      <div>{getStatusBadge(b.status)}</div>
+                    </div>
+
+                    {/* Pricing Breakdown Box with Explicit Deposit Deduction */}
+                    <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/60 space-y-2 text-xs mb-4">
+                      {b.paypalTransactionId && (
+                        <div className="flex justify-between text-slate-600 pb-1 border-b border-slate-200/60">
+                          <span>{isBg ? 'Транзакция Ref:' : 'Transaction Ref:'}</span>
+                          <span className="font-mono font-bold text-cyan-700">{b.paypalTransactionId}</span>
+                        </div>
+                      )}
+
+                      <div className="flex justify-between text-slate-500">
+                        <span>{isBg ? 'Обща стойност на договора' : 'Total Contract Value'}</span>
+                        <span className="font-black text-slate-900 font-mono">€{b.totalAmount}.00</span>
+                      </div>
+
+                      <div className="flex justify-between items-center text-slate-600">
+                        <span className="flex items-center gap-1">
+                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                          <span className="font-bold text-emerald-700">
+                            {isBg ? 'Приспаднато капаро (-20%)' : 'Deducted Deposit (-20%)'}
+                          </span>
                         </span>
-                        {b.customerEmail && <span className="text-slate-400">({b.customerEmail})</span>}
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-black text-emerald-600 font-mono">-€{b.depositAmount}.00</span>
+                          {b.depositReceiptUrl && (
+                            <button
+                              type="button"
+                              onClick={() => setActivePreviewReceiptUrl(b.depositReceiptUrl || null)}
+                              title={isBg ? 'Прегледай качена касова бележка от клиента' : 'View receipt proof from client'}
+                              className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-[10px] transition cursor-pointer"
+                            >
+                              <Eye className="w-3 h-3" />
+                              <span>{isBg ? 'Бележка' : 'Receipt'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex justify-between text-slate-400 pt-1 border-t border-slate-200/60 text-[11px]">
+                        <span>{isBg ? 'Платформена такса (5%)' : 'Platform Service Fee'}</span>
+                        <span className="font-mono">€{b.platformFee}.00</span>
+                      </div>
+
+                      {/* Remaining Balance Due Row */}
+                      <div className="pt-2 border-t border-slate-200 flex justify-between items-center">
+                        <div>
+                          <span className="font-extrabold text-slate-900 block text-xs">
+                            {isBg ? 'Остатък за получаване на събитието:' : 'Balance Due on Event Day:'}
+                          </span>
+                          <span className="text-[10px] text-slate-400">
+                            {isBg ? 'Получава се директно от клиента в деня' : 'Direct collection on event day'}
+                          </span>
+                        </div>
+                        <span className="text-sm font-black text-cyan-800 font-mono">
+                          €{remainingAmount}.00
+                        </span>
                       </div>
                     </div>
-
-                    <div>{getStatusBadge(b.status)}</div>
                   </div>
 
-                  {/* Pricing Breakdown Box */}
-                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/60 space-y-2 text-xs mb-4">
-                    <div className="flex justify-between text-slate-500">
-                      <span>{isBg ? 'Обща стойност' : 'Total Value'}</span>
-                      <span className="font-black text-slate-900 font-mono">€{b.totalAmount}.00</span>
+                  {/* Bottom Actions */}
+                  <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-2">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <Link
+                        to="/messages"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/60 transition cursor-pointer"
+                      >
+                        <MessageSquare className="w-3.5 h-3.5" />
+                        <span>{isBg ? 'Чат' : 'Chat'}</span>
+                      </Link>
+
+                      <button
+                        type="button"
+                        onClick={() => setSelectedInvoiceBooking(b)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200/60 transition cursor-pointer"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>{isBg ? 'Фактура' : 'Invoice'}</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDirectDownloadPdf(b)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200/60 transition cursor-pointer"
+                        title={isBg ? 'Свали официална PDF фактура' : 'Download PDF invoice'}
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>{isBg ? 'PDF' : 'PDF'}</span>
+                      </button>
                     </div>
-                    <div className="flex justify-between text-slate-500">
-                      <span className="flex items-center gap-1">
-                        <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                        <span>{isBg ? 'Събрано капаро (Ескроу)' : 'Deposit (Escrow)'}</span>
-                      </span>
-                      <span className="font-black text-emerald-600 font-mono">€{b.depositAmount}.00</span>
-                    </div>
-                    <div className="flex justify-between text-slate-400 pt-1 border-t border-slate-200/60 text-[11px]">
-                      <span>{isBg ? 'Платформена такса' : 'Platform Service Fee'}</span>
-                      <span className="font-mono">€{b.platformFee}.00</span>
+
+                    <div className="relative">
+                      <button
+                        type="button"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer border border-slate-200/60"
+                        onClick={() => setOpenDropdownId(openDropdownId === b.id ? null : b.id)}
+                      >
+                        <span>{isBg ? 'Статус' : 'Status'}</span>
+                        <ChevronDown className="w-3 h-3 text-slate-400" />
+                      </button>
+
+                      {openDropdownId === b.id && (
+                        <div className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 p-1.5 z-30 space-y-1">
+                          <button
+                            type="button"
+                            className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
+                            onClick={() => handleUpdateStatus(b.id, 'IN_PROGRESS')}
+                          >
+                            {isBg ? 'В процес на изпълнение' : 'Mark In Progress'}
+                          </button>
+                          <button
+                            type="button"
+                            className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-emerald-600 hover:bg-emerald-50 transition cursor-pointer"
+                            onClick={() => handleUpdateStatus(b.id, 'COMPLETED')}
+                          >
+                            {isBg ? 'Отбележи като завършено' : 'Mark Completed'}
+                          </button>
+                          <button
+                            type="button"
+                            className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
+                            onClick={() => handleUpdateStatus(b.id, 'CANCELLED')}
+                          >
+                            {isBg ? 'Анулирай резервация' : 'Cancel Booking'}
+                          </button>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
-
-                {/* Bottom Actions */}
-                <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-2">
-                  <Link
-                    to="/messages"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200/60 transition cursor-pointer"
-                  >
-                    <MessageSquare className="w-3.5 h-3.5" />
-                    <span>{isBg ? 'Съобщение до клиента' : 'Message Client'}</span>
-                  </Link>
-
-                  <div className="relative">
-                    <button
-                      type="button"
-                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer border border-slate-200/60"
-                      onClick={() => setOpenDropdownId(openDropdownId === b.id ? null : b.id)}
-                    >
-                      <span>{isBg ? 'Промени статус' : 'Update Status'}</span>
-                      <ChevronDown className="w-3 h-3 text-slate-400" />
-                    </button>
-
-                    {openDropdownId === b.id && (
-                      <div className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 p-1.5 z-30 space-y-1">
-                        <button
-                          type="button"
-                          className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:bg-slate-50 transition cursor-pointer"
-                          onClick={() => handleUpdateStatus(b.id, 'IN_PROGRESS')}
-                        >
-                          {isBg ? 'В процес на изпълнение' : 'Mark In Progress'}
-                        </button>
-                        <button
-                          type="button"
-                          className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-emerald-600 hover:bg-emerald-50 transition cursor-pointer"
-                          onClick={() => handleUpdateStatus(b.id, 'COMPLETED')}
-                        >
-                          {isBg ? 'Отбележи като завършено' : 'Mark Completed'}
-                        </button>
-                        <button
-                          type="button"
-                          className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                          onClick={() => handleUpdateStatus(b.id, 'CANCELLED')}
-                        >
-                          {isBg ? 'Анулирай резервация' : 'Cancel Booking'}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
-    </div>
+    </BusinessLayout>
   );
 };
+

@@ -39,6 +39,10 @@ import { BusinessCalendarPage } from './pages/business/BusinessCalendarPage';
 import { BusinessPackagesPage } from './pages/business/BusinessPackagesPage';
 import { BusinessPortfolioPage } from './pages/business/BusinessPortfolioPage';
 import { BusinessSettingsPage } from './pages/business/BusinessSettingsPage';
+import { BusinessReviewsPage } from './pages/business/BusinessReviewsPage';
+import { BusinessFinancesPage } from './pages/business/BusinessFinancesPage';
+import { BusinessAnalyticsPage } from './pages/business/BusinessAnalyticsPage';
+import { BusinessPromotionsPage } from './pages/business/BusinessPromotionsPage';
 
 // Admin Pages
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
@@ -52,6 +56,7 @@ import { AdminSubscriptionsPage } from './pages/admin/AdminSubscriptionsPage';
 import { AdminEmailsPage } from './pages/admin/AdminEmailsPage';
 import { AdminSettingsPage } from './pages/admin/AdminSettingsPage';
 import { AdminLogsPage } from './pages/admin/AdminLogsPage';
+import { AdminTransactionsPage } from './pages/admin/AdminTransactionsPage';
 
 // Scroll to top on navigation helper
 const ScrollToTop: React.FC = () => {
@@ -214,9 +219,42 @@ export const App: React.FC = () => {
                     </BusinessProtectedRoute>
                   }
                 />
+                <Route
+                  path="/business/reviews"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessReviewsPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/finances"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessFinancesPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/analytics"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessAnalyticsPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/business/promotions"
+                  element={
+                    <BusinessProtectedRoute>
+                      <BusinessPromotionsPage />
+                    </BusinessProtectedRoute>
+                  }
+                />
 
                 {/* Admin Routes */}
                 <Route path="/admin" element={<AdminDashboardPage />} />
+                <Route path="/admin/transactions" element={<AdminTransactionsPage />} />
                 <Route path="/admin/users" element={<AdminUsersPage />} />
                 <Route path="/admin/businesses" element={<AdminBusinessesPage />} />
                 <Route path="/admin/verifications" element={<AdminVerificationsPage />} />

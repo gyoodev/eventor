@@ -84,6 +84,19 @@ class PayPalService {
   }
 
   public getConfig(): PayPalConfig {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('ep_platform_settings');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            clientId: parsed.paypalClientId || this.config.clientId,
+            currency: parsed.paypalCurrency || parsed.currency || this.config.currency,
+            environment: parsed.paypalMode === 'live' ? 'production' : 'sandbox',
+          };
+        }
+      } catch {}
+    }
     return { ...this.config };
   }
 
@@ -97,11 +110,13 @@ class PayPalService {
       return true;
     }
 
+    const currentConfig = this.getConfig();
+
     return new Promise((resolve) => {
       const script = document.createElement('script');
       script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(
-        this.config.clientId
-      )}&currency=${encodeURIComponent(this.config.currency)}&intent=capture&components=buttons`;
+        currentConfig.clientId
+      )}&currency=${encodeURIComponent(currentConfig.currency)}&intent=capture&components=buttons`;
       script.async = true;
       script.onload = () => {
         this.scriptLoaded = true;
@@ -166,13 +181,14 @@ class PayPalService {
     // Simulated network capture roundtrip
     await new Promise((res) => setTimeout(res, 800));
 
+    const currentConfig = this.getConfig();
     const generatedCaptureId = `PAYID-CAP-${Math.random().toString(36).substring(2, 9).toUpperCase()}${Date.now().toString().slice(-4)}`;
     const captureResult: PayPalCapture = {
       id: generatedCaptureId,
       orderId,
       status: 'COMPLETED',
       amount: {
-        currencyCode: this.config.currency,
+        currencyCode: currentConfig.currency,
         value: details.totalAmount,
       },
       finalCapture: true,

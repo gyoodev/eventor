@@ -47,12 +47,16 @@ export const CustomerOffersPage: React.FC = () => {
         purchaseDescription: result.purchaseDescription,
         depositAmount: result.depositAmount,
         platformFee: result.platformFee,
-        paymentMethod: 'PAYPAL',
+        paymentMethod: result.paymentMethod,
       });
       showToast(
-        language === 'bg'
-          ? `PayPal капарото с ${selectedOfferForCheckout.businessName} е потвърдено!`
-          : `PayPal Deposit confirmed with ${selectedOfferForCheckout.businessName}!`,
+        result.paymentMethod === 'CASH'
+          ? (language === 'bg'
+              ? `Резервацията с плащане в брой с ${selectedOfferForCheckout.businessName} е потвърдена!`
+              : `Cash reservation with ${selectedOfferForCheckout.businessName} confirmed!`)
+          : (language === 'bg'
+              ? `PayPal капарото с ${selectedOfferForCheckout.businessName} е потвърдено!`
+              : `PayPal Deposit confirmed with ${selectedOfferForCheckout.businessName}!`),
         'success'
       );
     }

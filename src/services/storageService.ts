@@ -18,6 +18,10 @@ import {
   EmailTemplate,
   NavMenuItem,
   RequestStatus,
+  PayoutRequest,
+  BankDetails,
+  ProposalTemplate,
+  Transaction,
 } from '../types';
 import {
   CATEGORIES,
@@ -275,7 +279,7 @@ class StorageService {
           : user.role === 'BUSINESS_OWNER'
           ? query(bookingsRef, where('businessId', '==', user.id))
           : bookingsRef;
-      const un緻Bookings = onSnapshot(
+      const unSubBookings = onSnapshot(
         bookingsQuery,
         (snapshot) => {
           const items = snapshot.docs.map((d) => d.data() as Booking);
@@ -284,11 +288,11 @@ class StorageService {
         },
         (err) => console.warn('User bookings listener:', err.message)
       );
-      this.userListenersUnsubscribe.push(un緻Bookings);
+      this.userListenersUnsubscribe.push(unSubBookings);
 
       // 4. Users collection if admin
       if (user.role === 'ADMIN') {
-        const un緻Users = onSnapshot(
+        const unSubUsers = onSnapshot(
           collection(db, 'users'),
           (snapshot) => {
             const items = snapshot.docs.map((d) => d.data() as User);
@@ -297,8 +301,29 @@ class StorageService {
           },
           (err) => console.warn('Admin users listener:', err.message)
         );
-        this.userListenersUnsubscribe.push(un緻Users);
+        this.userListenersUnsubscribe.push(unSubUsers);
       }
+
+      // 5. Transactions collection
+      const txRef = collection(db, 'transactions');
+      const txQuery =
+        user.role === 'ADMIN'
+          ? txRef
+          : user.role === 'BUSINESS_OWNER'
+          ? query(txRef, where('businessId', '==', user.id))
+          : query(txRef, where('customerId', '==', user.id));
+      const unSubTx = onSnapshot(
+        txQuery,
+        (snapshot) => {
+          const items = snapshot.docs.map((d) => d.data() as Transaction);
+          if (items.length > 0) {
+            localStorage.setItem('ep_transactions', JSON.stringify(items));
+            this.notify();
+          }
+        },
+        (err) => console.warn('Transactions listener:', err.message)
+      );
+      this.userListenersUnsubscribe.push(unSubTx);
     } catch (err) {
       console.warn('Error configuring user-scoped listeners:', err);
     }
@@ -358,6 +383,9 @@ class StorageService {
       }
       if (data.auditLogs) {
         localStorage.setItem('ep_audit_logs', JSON.stringify(data.auditLogs));
+      }
+      if ((data as any).transactions) {
+        localStorage.setItem('ep_transactions', JSON.stringify((data as any).transactions));
       }
 
       this.firestoreSyncStatus = 'synced';
@@ -787,6 +815,75 @@ class StorageService {
     this.notify();
   }
 
+  public getActiveBusiness(): Business {
+    const businesses = this.getBusinesses();
+    const currentUser = this.getCurrentUser();
+    const found =
+      businesses.find((b) => b.id === currentUser?.id || b.name === currentUser?.name) ||
+      businesses.find((b) => b.id === 'biz-1') ||
+      businesses[0];
+
+    if (found) return found;
+
+    return {
+      id: 'biz-1',
+      organizationId: 'org-1',
+      name: currentUser?.name || 'Lumina Wedding Photography',
+      slug: 'lumina-photo',
+      tagline: 'Professional Photography & Videography',
+      description: 'Top event and wedding services provider in Bulgaria.',
+      categoryId: 'photography',
+      categoryName: 'Фотография',
+      city: 'София',
+      serviceRadiusKm: 50,
+      coverImage: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&auto=format&fit=crop&q=80',
+      logoImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
+      rating: 4.9,
+      reviewCount: 24,
+      startingPrice: 650,
+      verified: true,
+      responseTimeMin: 20,
+      languages: ['Bulgarian', 'English'],
+      packages: [
+        {
+          id: 'pkg-default-1',
+          name: 'Пълен сватбен ден (Full Day)',
+          price: 1850,
+          durationHours: 10,
+          description: 'Цялостно непрекъснато фотозаснемане с 2 фотографа и дрон.',
+          features: ['10 часа заснемане', '2 фотографа', 'Дрон кадри', '500+ обработени кадъра'],
+        },
+        {
+          id: 'pkg-default-2',
+          name: 'Стандартен пакет (Standard)',
+          price: 950,
+          durationHours: 6,
+          description: 'Професионално заснемане на ритуал и празнична част.',
+          features: ['6 часа заснемане', '300+ обработени кадъра', 'Онлайн галерия'],
+        },
+      ],
+      portfolio: [
+        {
+          id: 'pf-1',
+          url: 'https://images.unsplash.com/photo-1519741497674-611481863552?w=800&auto=format&fit=crop&q=80',
+          caption: 'Сватбена фотосесия в планината',
+          category: 'Wedding',
+        },
+        {
+          id: 'pf-2',
+          url: 'https://images.unsplash.com/photo-1511285560929-80b456fea0bc?w=800&auto=format&fit=crop&q=80',
+          caption: 'Изнесен градински ритуал',
+          category: 'Wedding',
+        },
+      ],
+      services: ['Сватбена фотография', 'Дрон кадри', 'Фотокниги'],
+      about: 'Професионално студио с над 8 години опит в сватбената и събитийна индустрия.',
+      faqs: [],
+      blockedDates: [],
+      subscriptionTier: 'Pro',
+    };
+  }
+
   // --- Events ---
   public getEvents(): CustomerEvent[] {
     const raw = localStorage.getItem('ep_events');
@@ -991,7 +1088,7 @@ class StorageService {
       purchaseDescription?: string;
       depositAmount?: number;
       platformFee?: number;
-      paymentMethod?: 'PAYPAL';
+      paymentMethod?: 'PAYPAL' | 'CASH';
     }
   ) {
     const offers = this.getOffers();
@@ -1002,12 +1099,17 @@ class StorageService {
     localStorage.setItem('ep_offers', JSON.stringify(offers));
     syncDocToFirestore('offers', target.id, target);
 
+    const isCash = paymentDetails?.paymentMethod === 'CASH';
     const calculatedDeposit = paymentDetails?.depositAmount ?? Math.round(target.price * 0.2);
-    const calculatedFee = paymentDetails?.platformFee ?? Math.round(target.price * 0.02);
-    const generatedTxId = paymentDetails?.paypalTransactionId || `PAYID-EVT-${Date.now().toString().slice(-8)}`;
+    const calculatedFee = isCash ? 0 : (paymentDetails?.platformFee ?? Math.round(target.price * 0.02));
+    const generatedTxId =
+      paymentDetails?.paypalTransactionId ||
+      (isCash ? `CASH-EVT-${Date.now().toString().slice(-8)}` : `PAYID-EVT-${Date.now().toString().slice(-8)}`);
     const defaultDescription =
       paymentDetails?.purchaseDescription ||
-      `20% Escrow Reservation Deposit: ${target.businessName} for "${target.requestEventTitle}" on ${target.requestDate}`;
+      (isCash
+        ? `В брой / На място: Резервация за "${target.requestEventTitle}" на ${target.requestDate}. Изпълнител: ${target.businessName}`
+        : `20% Escrow Reservation Deposit: ${target.businessName} for "${target.requestEventTitle}" on ${target.requestDate}`);
 
     const currentUser = this.getCurrentUser();
 
@@ -1026,23 +1128,46 @@ class StorageService {
       offerId: target.id,
       totalAmount: target.price,
       depositAmount: calculatedDeposit,
+      remainingBalance: Math.max(0, target.price - calculatedDeposit),
       platformFee: calculatedFee,
       status: 'CONFIRMED',
       eventDate: target.requestDate,
       serviceSummary: target.description.slice(0, 80) + '...',
       createdAt: new Date().toISOString().split('T')[0],
       paidAt: new Date().toISOString().split('T')[0],
-      paymentMethod: 'PAYPAL',
+      paymentMethod: isCash ? 'CASH' : 'PAYPAL',
       paypalTransactionId: generatedTxId,
       paypalOrderId: paymentDetails?.paypalOrderId,
       paypalCaptureId: paymentDetails?.paypalCaptureId,
       purchaseDescription: defaultDescription,
+      depositStatus: isCash ? 'PENDING' : 'PAID',
+      depositPaidAt: isCash ? undefined : new Date().toISOString(),
     };
 
     const bookings = this.getBookings();
     bookings.unshift(newBooking);
     localStorage.setItem('ep_bookings', JSON.stringify(bookings));
     syncDocToFirestore('bookings', newBooking.id, newBooking);
+
+    // Create Transaction Record
+    this.createTransaction({
+      bookingId: newBooking.id,
+      eventId: newBooking.eventId,
+      offerId: target.id,
+      customerId: newBooking.customerId,
+      customerName: newBooking.customerName,
+      customerEmail: newBooking.customerEmail,
+      businessId: newBooking.businessId,
+      businessName: newBooking.businessName,
+      amount: calculatedDeposit,
+      currency: 'EUR',
+      type: 'DEPOSIT',
+      paymentMethod: isCash ? 'CASH' : 'PAYPAL',
+      status: isCash ? 'PENDING' : 'COMPLETED',
+      transactionRef: generatedTxId,
+      description: defaultDescription,
+      completedAt: isCash ? undefined : new Date().toISOString(),
+    });
 
     this.notify();
     return newBooking;
@@ -1050,29 +1175,56 @@ class StorageService {
 
   public createDirectBooking(
     bookingData: Omit<Booking, 'id' | 'createdAt' | 'paidAt' | 'status'> & {
-      paymentMethod?: 'PAYPAL';
+      paymentMethod?: 'PAYPAL' | 'CASH';
       paypalTransactionId?: string;
       paypalOrderId?: string;
       paypalCaptureId?: string;
       purchaseDescription?: string;
     }
   ) {
+    const isCash = bookingData.paymentMethod === 'CASH';
+    const depositAmt = bookingData.depositAmount || Math.round(bookingData.totalAmount * 0.2);
+    const txId =
+      bookingData.paypalTransactionId ||
+      (isCash ? `CASH-EVT-${Date.now().toString().slice(-8)}` : `PAYID-EVT-${Date.now().toString().slice(-8)}`);
+
     const newBooking: Booking = {
       ...bookingData,
       id: `bk-${Date.now()}`,
       status: 'CONFIRMED',
       createdAt: new Date().toISOString().split('T')[0],
       paidAt: new Date().toISOString().split('T')[0],
-      paymentMethod: 'PAYPAL',
-      paypalTransactionId:
-        bookingData.paypalTransactionId || `PAYID-EVT-${Date.now().toString().slice(-8)}`,
-      purchaseDescription: bookingData.purchaseDescription || 'Event Service Reservation',
+      paymentMethod: isCash ? 'CASH' : 'PAYPAL',
+      paypalTransactionId: txId,
+      depositAmount: depositAmt,
+      remainingBalance: Math.max(0, bookingData.totalAmount - depositAmt),
+      depositStatus: isCash ? 'PENDING' : 'PAID',
+      depositPaidAt: isCash ? undefined : new Date().toISOString(),
+      purchaseDescription: bookingData.purchaseDescription || (isCash ? 'Резервация с плащане в брой' : 'Event Service Reservation'),
     };
 
     const bookings = this.getBookings();
     bookings.unshift(newBooking);
     localStorage.setItem('ep_bookings', JSON.stringify(bookings));
     syncDocToFirestore('bookings', newBooking.id, newBooking);
+
+    this.createTransaction({
+      bookingId: newBooking.id,
+      eventId: newBooking.eventId,
+      customerId: newBooking.customerId,
+      customerName: newBooking.customerName,
+      customerEmail: newBooking.customerEmail,
+      businessId: newBooking.businessId,
+      businessName: newBooking.businessName,
+      amount: depositAmt,
+      currency: 'EUR',
+      type: 'DEPOSIT',
+      paymentMethod: isCash ? 'CASH' : 'PAYPAL',
+      status: isCash ? 'PENDING' : 'COMPLETED',
+      transactionRef: txId,
+      description: newBooking.purchaseDescription || 'Initial Escrow Deposit',
+      completedAt: isCash ? undefined : new Date().toISOString(),
+    });
 
     this.notify();
     return newBooking;
@@ -1102,6 +1254,161 @@ class StorageService {
     localStorage.setItem('ep_bookings', JSON.stringify(list));
     syncDocToFirestore('bookings', bookingId, { status });
     this.notify();
+  }
+
+  public confirmCashDeposit(
+    bookingId: string,
+    proof: { receiptUrl: string; note?: string; paidAt?: string }
+  ): Booking | null {
+    const bookings = this.getBookings();
+    const target = bookings.find((b) => b.id === bookingId);
+    if (!target) return null;
+
+    target.depositStatus = 'PAID';
+    target.depositPaidAt = proof.paidAt || new Date().toISOString();
+    target.depositReceiptUrl = proof.receiptUrl;
+    target.depositProofNote = proof.note;
+    target.depositConfirmedByCustomer = true;
+    target.remainingBalance = Math.max(0, (target.totalAmount || 0) - (target.depositAmount || 0));
+
+    localStorage.setItem('ep_bookings', JSON.stringify(bookings));
+    syncDocToFirestore('bookings', target.id, target);
+
+    // Update existing transaction or create new completed one
+    const txList = this.getTransactions();
+    const existingTx = txList.find((t) => t.bookingId === bookingId && t.type === 'DEPOSIT');
+    if (existingTx) {
+      existingTx.status = 'COMPLETED';
+      existingTx.receiptUrl = proof.receiptUrl;
+      existingTx.notes = proof.note;
+      existingTx.completedAt = proof.paidAt || new Date().toISOString();
+      localStorage.setItem('ep_transactions', JSON.stringify(txList));
+      syncDocToFirestore('transactions', existingTx.id, existingTx);
+    } else {
+      this.createTransaction({
+        bookingId: target.id,
+        eventId: target.eventId,
+        customerId: target.customerId,
+        customerName: target.customerName,
+        customerEmail: target.customerEmail,
+        businessId: target.businessId,
+        businessName: target.businessName,
+        amount: target.depositAmount,
+        currency: 'EUR',
+        type: 'DEPOSIT',
+        paymentMethod: 'CASH',
+        status: 'COMPLETED',
+        transactionRef: target.paypalTransactionId || `CASH-EVT-${Date.now().toString().slice(-8)}`,
+        receiptUrl: proof.receiptUrl,
+        notes: proof.note,
+        description: `Предадено капаро в брой с касова бележка за "${target.eventTitle}" (${target.businessName})`,
+        completedAt: proof.paidAt || new Date().toISOString(),
+      });
+    }
+
+    this.notify();
+    return target;
+  }
+
+  // --- Transactions ---
+  public getTransactions(): Transaction[] {
+    const raw = localStorage.getItem('ep_transactions');
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      } catch {}
+    }
+    // Initial realistic transactions seed
+    const initialTxs: Transaction[] = [
+      {
+        id: 'tx-init-1',
+        bookingId: 'bk-1',
+        eventId: 'req-1',
+        customerId: 'usr-customer',
+        customerName: 'Alexander Admin',
+        customerEmail: 'admin@eventor.bg',
+        businessId: 'biz-1',
+        businessName: 'Lumina Wedding Photography',
+        amount: 370,
+        currency: 'EUR',
+        type: 'DEPOSIT',
+        paymentMethod: 'PAYPAL',
+        status: 'COMPLETED',
+        transactionRef: 'PAYID-CAP-892401',
+        description: '20% Escrow капаро за сватбено фотозаснемане',
+        createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+        completedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+      },
+      {
+        id: 'tx-init-2',
+        bookingId: 'bk-2',
+        eventId: 'req-2',
+        customerId: 'usr-customer',
+        customerName: 'Alexander Admin',
+        customerEmail: 'admin@eventor.bg',
+        businessId: 'biz-2',
+        businessName: 'DJ Melody & Sound Effects',
+        amount: 240,
+        currency: 'EUR',
+        type: 'DEPOSIT',
+        paymentMethod: 'CARD',
+        status: 'COMPLETED',
+        transactionRef: 'PAYID-CAP-451299',
+        description: 'Капаро за DJ и озвучаване на събитие',
+        createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+        completedAt: new Date(Date.now() - 86400000 * 5).toISOString(),
+      },
+      {
+        id: 'tx-init-3',
+        bookingId: 'bk-3',
+        eventId: 'req-3',
+        customerId: 'usr-customer',
+        customerName: 'Alexander Admin',
+        customerEmail: 'admin@eventor.bg',
+        businessId: 'biz-3',
+        businessName: 'Gourmet Catering Sofia',
+        amount: 450,
+        currency: 'EUR',
+        type: 'DEPOSIT',
+        paymentMethod: 'CASH',
+        status: 'COMPLETED',
+        transactionRef: 'CASH-EVT-78901234',
+        receiptUrl: 'https://images.unsplash.com/photo-1554224155-8d04cb21cd6c?w=800&auto=format&fit=crop&q=80',
+        notes: 'Капарото е предадено на живо в офиса на кетъринга. Прикачена касова бележка.',
+        description: 'Плащане на капаро в брой на място с касова бележка',
+        createdAt: new Date(Date.now() - 86400000 * 7).toISOString(),
+        completedAt: new Date(Date.now() - 86400000 * 6).toISOString(),
+      },
+    ];
+    localStorage.setItem('ep_transactions', JSON.stringify(initialTxs));
+    return initialTxs;
+  }
+
+  public getCustomerTransactions(customerId?: string): Transaction[] {
+    const list = this.getTransactions();
+    if (!customerId) return list;
+    return list.filter((t) => t.customerId === customerId || t.customerEmail === customerId);
+  }
+
+  public getBusinessTransactions(businessId?: string): Transaction[] {
+    const list = this.getTransactions();
+    if (!businessId) return list;
+    return list.filter((t) => t.businessId === businessId);
+  }
+
+  public createTransaction(txData: Omit<Transaction, 'id' | 'createdAt'>): Transaction {
+    const newTx: Transaction = {
+      ...txData,
+      id: `tx-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+      createdAt: new Date().toISOString(),
+    };
+    const list = this.getTransactions();
+    list.unshift(newTx);
+    localStorage.setItem('ep_transactions', JSON.stringify(list));
+    syncDocToFirestore('transactions', newTx.id, newTx);
+    this.notify();
+    return newTx;
   }
 
   // --- Conversations & Messages ---
@@ -1289,7 +1596,194 @@ class StorageService {
     this.notify();
   }
 
-  // --- Favorites ---
+  public replyToReview(reviewId: string, comment: string): void {
+    const reviews = this.getReviews();
+    const target = reviews.find((r) => r.id === reviewId);
+    if (!target) return;
+
+    target.businessReply = {
+      comment: comment.trim(),
+      date: new Date().toISOString().split('T')[0],
+    };
+    localStorage.setItem('ep_reviews', JSON.stringify(reviews));
+    syncDocToFirestore('reviews', reviewId, target);
+    this.notify();
+  }
+
+  // --- Business Bank Details & Payouts ---
+  public getBankDetails(businessId?: string): BankDetails {
+    const key = businessId ? `ep_bank_${businessId}` : 'ep_bank_default';
+    const raw = localStorage.getItem(key);
+    if (raw) {
+      try {
+        return JSON.parse(raw);
+      } catch (e) {
+        // fallback
+      }
+    }
+    return {
+      iban: 'BG80UNCR70001523984712',
+      bic: 'UNCRBGSF',
+      bankName: 'UniCredit Bulbank Sofia',
+      accountHolder: 'Momentum Arts Ltd / Eventor Partner',
+      updatedAt: new Date().toISOString().split('T')[0],
+    };
+  }
+
+  public saveBankDetails(details: BankDetails, businessId?: string): void {
+    const key = businessId ? `ep_bank_${businessId}` : 'ep_bank_default';
+    const updated: BankDetails = {
+      ...details,
+      updatedAt: new Date().toISOString().split('T')[0],
+    };
+    localStorage.setItem(key, JSON.stringify(updated));
+    if (businessId) {
+      syncDocToFirestore('bankDetails', businessId, updated);
+    }
+    this.notify();
+  }
+
+  public getPayoutRequests(businessId?: string): PayoutRequest[] {
+    const raw = localStorage.getItem('ep_payout_requests');
+    let list: PayoutRequest[] = raw ? JSON.parse(raw) : [];
+    if (list.length === 0) {
+      list = [
+        {
+          id: 'pay-seed-1',
+          businessId: businessId || 'biz-1',
+          businessName: 'Lumina Wedding Photography',
+          amount: 1450,
+          status: 'PROCESSED',
+          requestedAt: '2026-08-28',
+          processedAt: '2026-08-30',
+          iban: 'BG80UNCR70001523984712',
+          bankName: 'UniCredit Bulbank',
+          accountHolder: 'Momentum Arts Ltd',
+          notes: 'Regular bi-weekly booking revenue withdrawal',
+        },
+      ];
+      localStorage.setItem('ep_payout_requests', JSON.stringify(list));
+    }
+    if (businessId) {
+      return list.filter((p) => p.businessId === businessId || p.businessId === 'biz-1');
+    }
+    return list;
+  }
+
+  public createPayoutRequest(amount: number, businessId?: string, notes?: string): PayoutRequest {
+    const bank = this.getBankDetails(businessId);
+    const businesses = this.getBusinesses();
+    const currentBiz = businesses.find((b) => b.id === businessId) || businesses[0];
+
+    const newReq: PayoutRequest = {
+      id: `payout-${Date.now()}`,
+      businessId: businessId || currentBiz?.id || 'biz-1',
+      businessName: currentBiz?.name || 'Бизнес Партньор',
+      amount,
+      status: 'PENDING',
+      requestedAt: new Date().toISOString().split('T')[0],
+      iban: bank.iban,
+      bankName: bank.bankName,
+      accountHolder: bank.accountHolder,
+      notes,
+    };
+
+    const list = this.getPayoutRequests();
+    list.unshift(newReq);
+    localStorage.setItem('ep_payout_requests', JSON.stringify(list));
+    syncDocToFirestore('payoutRequests', newReq.id, newReq);
+    this.notify();
+    return newReq;
+  }
+
+  public requestPromotion(
+    businessId: string,
+    placement: 'HOMEPAGE' | 'CATEGORY_TOP' | 'SPONSORED',
+    durationDays: number = 30
+  ): PromotionItem {
+    const businesses = this.getBusinesses();
+    const biz = businesses.find((b) => b.id === businessId) || businesses[0];
+    const now = new Date();
+    const end = new Date();
+    end.setDate(now.getDate() + durationDays);
+
+    const promo: PromotionItem = {
+      id: `promo-${Date.now()}`,
+      businessId,
+      businessName: biz?.name || 'Бизнес Партньор',
+      placement,
+      startDate: now.toISOString().split('T')[0],
+      endDate: end.toISOString().split('T')[0],
+      active: true,
+    };
+
+    const list = this.getPromotions();
+    list.unshift(promo);
+    localStorage.setItem('ep_promotions', JSON.stringify(list));
+    syncDocToFirestore('promotions', promo.id, promo);
+
+    if (biz) {
+      biz.featured = true;
+      this.updateBusiness(biz);
+    }
+
+    this.notify();
+    return promo;
+  }
+
+  public getProposalTemplates(businessId?: string): ProposalTemplate[] {
+    const raw = localStorage.getItem('ep_proposal_templates');
+    let templates: ProposalTemplate[] = raw ? JSON.parse(raw) : [];
+    if (templates.length === 0) {
+      templates = [
+        {
+          id: 'tmpl-pkg-1',
+          businessId: businessId || 'biz-1',
+          name: 'Пълен сватбен пакет (Full Wedding Day)',
+          price: 1850,
+          durationHours: 10,
+          description: 'Цялостно непрекъснато фотозаснемане на сватбения ден с 2 фотографа, дрон кадри и луксозна фотокнига.',
+          includedServices: [
+            '10 часа фотозаснемане с 2 фотографа',
+            'Дрон кадри от ритуала и фотосесията',
+            'Фотокнига 30x30 см с твърди корици',
+            'Обработени 600+ кадъра в лична онлайн галерия',
+          ],
+          extras: 'Включена безплатна предсватбена фотосесия (Love Story).',
+          paymentTerms: '20% капаро през платформата, остатъкът в седмицата на събитието.',
+        },
+        {
+          id: 'tmpl-pkg-2',
+          businessId: businessId || 'biz-1',
+          name: 'Стандартно събитие / Юбилей (Standard Event)',
+          price: 850,
+          durationHours: 6,
+          description: 'Професионално фотозаснемане на рождени дни, корпоративни коктейли и юбилеи.',
+          includedServices: [
+            '6 часа фотозаснемане',
+            '350+ обработени кадъра във висока резолюция',
+            'Онлайн галерия с неограничено сваляне за гостите',
+          ],
+          extras: 'Готови снимки до 7 работни дни.',
+          paymentTerms: '20% капаро през платформата, остатъкът в деня на събитието.',
+        },
+      ];
+      localStorage.setItem('ep_proposal_templates', JSON.stringify(templates));
+    }
+    return templates;
+  }
+
+  public saveProposalTemplate(template: ProposalTemplate): void {
+    const templates = this.getProposalTemplates();
+    const idx = templates.findIndex((t) => t.id === template.id);
+    if (idx >= 0) {
+      templates[idx] = template;
+    } else {
+      templates.unshift(template);
+    }
+    localStorage.setItem('ep_proposal_templates', JSON.stringify(templates));
+    this.notify();
+  }
   public getFavorites(): string[] {
     const raw = localStorage.getItem('ep_favorites');
     return raw ? JSON.parse(raw) : [];
@@ -1471,6 +1965,15 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   supportPhone: '+359 2 800 1234',
   commercialRegistrySync: true,
   paypalMode: 'sandbox',
+  paypalClientId: 'sb-client-id-eventor-sandbox-2026',
+  paypalSecret: 'sb-secret-key-eventor-live-secure',
+  paypalCurrency: 'EUR',
+  paypalAutoCapture: true,
+  paypalWebhookUrl: 'https://api.eventor.bg/v1/webhooks/paypal',
+  cashDepositAllowed: true,
+  platformFeePercentage: 2,
+  escrowReleaseDays: 7,
+  defaultCurrency: 'EUR',
   updatedAt: '2026-09-06 10:00:00',
 };
 

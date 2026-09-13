@@ -176,9 +176,26 @@ service cloud.firestore {
       allow read, write: if true;
     }
 
+    // =========================================================================
+    // 18. Transactions & Escrow Payments (PayPal, Card, Cash Deposit Records)
+    // =========================================================================
+    match /transactions/{transactionId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
+    // =========================================================================
+    // 19. Payout Requests (Vendor Bank IBAN Withdrawals)
+    // =========================================================================
+    match /payoutRequests/{payoutId} {
+      allow read: if true;
+      allow write: if true;
+    }
+
     // Default catch-all
     match /{document=**} {
       allow read, write: if true;
     }
   }
 }
+

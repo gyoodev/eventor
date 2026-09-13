@@ -15,6 +15,7 @@ import {
   Settings,
   ShieldAlert,
   ArrowUpRight,
+  Receipt,
 } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -24,6 +25,7 @@ export const AdminSidebar: React.FC = () => {
 
   const navItems = [
     { label: isBg ? 'Общ преглед' : 'Overview', icon: LayoutDashboard, path: '/admin' },
+    { label: isBg ? 'Транзакции & Плащания' : 'Transactions', icon: Receipt, path: '/admin/transactions' },
     { label: isBg ? 'Потребители' : 'User Directory', icon: Users, path: '/admin/users' },
     { label: isBg ? 'Бизнес профили' : 'Businesses', icon: Building2, path: '/admin/businesses' },
     { label: isBg ? 'Верификации' : 'Verifications', icon: ShieldCheck, path: '/admin/verifications' },

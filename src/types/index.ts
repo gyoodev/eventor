@@ -248,11 +248,48 @@ export interface Booking {
   createdAt: string;
   paidAt?: string;
   hasReview?: boolean;
-  paymentMethod?: 'PAYPAL';
+  paymentMethod?: 'PAYPAL' | 'CASH';
   paypalTransactionId?: string;
   paypalOrderId?: string;
   paypalCaptureId?: string;
   purchaseDescription?: string;
+  remainingBalance?: number;
+  depositStatus?: 'PENDING' | 'PAID';
+  depositPaidAt?: string;
+  depositReceiptUrl?: string;
+  depositProofNote?: string;
+  depositConfirmedByCustomer?: boolean;
+  depositConfirmedByBusiness?: boolean;
+}
+
+export type TransactionType = 'DEPOSIT' | 'FINAL_PAYMENT' | 'SUBSCRIPTION' | 'PAYOUT' | 'REFUND';
+export type TransactionStatus = 'COMPLETED' | 'PENDING' | 'REFUNDED' | 'FAILED';
+
+export interface Transaction {
+  id: string;
+  bookingId?: string;
+  eventId?: string;
+  offerId?: string;
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  businessId?: string;
+  businessName?: string;
+  amount: number;
+  grossAmount?: number;
+  platformFee?: number;
+  netAmount?: number;
+  currency: string;
+  type: TransactionType;
+  paymentMethod: 'PAYPAL' | 'CARD' | 'CASH';
+  status: TransactionStatus;
+  transactionRef: string;
+  receiptUrl?: string;
+  depositReceiptUrl?: string;
+  notes?: string;
+  description: string;
+  createdAt: string;
+  completedAt?: string;
 }
 
 export interface PayPalCheckoutItem {
@@ -383,6 +420,12 @@ export interface PlatformSettings {
   enableRealtimeSync?: boolean;
   seoTitle?: string;
   seoDescription?: string;
+  paypalClientId?: string;
+  paypalSecret?: string;
+  paypalCurrency?: string;
+  paypalAutoCapture?: boolean;
+  paypalWebhookUrl?: string;
+  cashDepositAllowed?: boolean;
 }
 
 export interface EmailTemplate {
@@ -417,3 +460,38 @@ export interface BulgarianCity {
   isPopular?: boolean;
   postalCode?: string;
 }
+
+export interface PayoutRequest {
+  id: string;
+  businessId: string;
+  businessName: string;
+  amount: number;
+  status: 'PENDING' | 'PROCESSED' | 'REJECTED';
+  requestedAt: string;
+  processedAt?: string;
+  iban: string;
+  bankName: string;
+  accountHolder: string;
+  notes?: string;
+}
+
+export interface BankDetails {
+  iban: string;
+  bic: string;
+  bankName: string;
+  accountHolder: string;
+  updatedAt?: string;
+}
+
+export interface ProposalTemplate {
+  id: string;
+  businessId: string;
+  name: string;
+  price: number;
+  durationHours: number;
+  description: string;
+  includedServices: string[];
+  extras?: string;
+  paymentTerms: string;
+}
+

@@ -16,21 +16,11 @@ import { storage } from '../../services/storageService';
 import { Business } from '../../types';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { BusinessLayout } from '../../components/business/BusinessLayout';
 
 export const BusinessSettingsPage: React.FC = () => {
   const { language } = useTranslation();
-  const businesses = storage.getBusinesses();
-  const currentBiz: Business = businesses.find((b) => b.id === 'biz-1') || businesses[0] || {
-    id: 'biz-1',
-    name: 'My Business',
-    tagline: 'Professional Event Services',
-    description: '',
-    city: 'Sofia',
-    serviceRadiusKm: 50,
-    startingPrice: 500,
-    verified: true,
-    subscriptionTier: 'PRO',
-  } as any;
+  const currentBiz: Business = storage.getActiveBusiness();
 
   const { showToast } = useToast();
 
@@ -74,24 +64,15 @@ export const BusinessSettingsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200 text-xs font-bold tracking-wide uppercase mb-3">
-            <Building2 className="w-3.5 h-3.5 text-cyan-600" />
-            <span>{isBg ? 'Бизнес настройки' : 'Business Settings'}</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-2">
-            {isBg ? 'Бизнес профил и верификация' : 'Business Profile & Verification'}
-          </h1>
-          <p className="text-slate-500 text-sm max-w-2xl leading-relaxed">
-            {isBg
-              ? 'Управлявайте фирмените данни, видимостта в каталога и статуса на верификация.'
-              : 'Manage organization credentials, listing visibility, and trust status.'}
-          </p>
-        </div>
-
+    <BusinessLayout
+      activeTitle={isBg ? 'Бизнес профил и верификация' : 'Business Profile & Verification'}
+      activeSubtitle={
+        isBg
+          ? 'Управлявайте фирмените данни, видимостта в каталога и статуса на верификация.'
+          : 'Manage organization credentials, listing visibility, and trust status.'
+      }
+    >
+      <div className="space-y-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Left: Profile Editor */}
           <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
@@ -311,6 +292,6 @@ export const BusinessSettingsPage: React.FC = () => {
           </div>
         </div>
       </div>
-    </div>
+    </BusinessLayout>
   );
 };

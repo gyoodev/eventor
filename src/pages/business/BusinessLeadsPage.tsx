@@ -19,6 +19,7 @@ import {
 import { storage } from '../../services/storageService';
 import { CustomerRequest } from '../../types';
 import { SendOfferModal } from '../../components/business/SendOfferModal';
+import { BusinessLayout } from '../../components/business/BusinessLayout';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { useToast } from '../../components/common/ToastContext';
 import { getCityDisplayName } from '../../data/bulgariaLocations';
@@ -83,43 +84,32 @@ export const BusinessLeadsPage: React.FC = () => {
   const uniqueCategories = Array.from(new Set(requests.map((r) => r.categoryName).filter(Boolean)));
 
   return (
-    <div className="min-h-screen bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
+    <BusinessLayout
+      activeTitle={isBg ? 'Клиентски запитвания (Leads)' : 'Qualified Customer Leads'}
+      activeSubtitle={
+        isBg
+          ? 'Реални запитвания от клиенти в България. Изпращайте директни оферти и договаряйте резервации.'
+          : 'Live event requests from customers. Send instant custom proposals and secure bookings.'
+      }
+      actions={
+        <button
+          type="button"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl font-bold text-xs text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200/60 active:scale-95 transition cursor-pointer disabled:opacity-60"
+          onClick={handleRefresh}
+          disabled={isLoading}
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+          <span>{isBg ? 'Синхронизирай' : 'Sync Leads'}</span>
+        </button>
+      }
+    >
       <SendOfferModal
         isOpen={!!selectedLead}
         onClose={() => setSelectedLead(null)}
         request={selectedLead}
       />
 
-      <div className="max-w-7xl mx-auto space-y-6">
-        {/* Header with Stats & Actions */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold tracking-wide uppercase mb-3">
-              <Radio className="w-3.5 h-3.5 text-emerald-600 animate-pulse" />
-              <span>{isBg ? 'Firestore Live Запитвания' : 'Firestore Live Feed'}</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-2">
-              {isBg ? 'Клиентски запитвания (Leads)' : 'Qualified Customer Leads'}
-            </h1>
-            <p className="text-slate-500 text-sm max-w-2xl leading-relaxed">
-              {isBg
-                ? 'Реални запитвания от клиенти в България. Изпращайте директни оферти и договаряйте резервации.'
-                : 'Live event requests from customers. Send instant custom proposals and secure bookings.'}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl font-bold text-xs text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200/60 active:scale-95 transition cursor-pointer disabled:opacity-60"
-              onClick={handleRefresh}
-              disabled={isLoading}
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-              <span>{isBg ? 'Синхронизирай с Firestore' : 'Sync with Firestore'}</span>
-            </button>
-          </div>
-        </div>
+      <div className="space-y-6">
 
         {/* Filters Bar */}
         <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
@@ -296,6 +286,6 @@ export const BusinessLeadsPage: React.FC = () => {
           </div>
         )}
       </div>
-    </div>
+    </BusinessLayout>
   );
 };

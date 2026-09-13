@@ -249,14 +249,18 @@ export const EventWorkspacePage: React.FC = () => {
               purchaseDescription: result.purchaseDescription,
               depositAmount: result.depositAmount,
               platformFee: result.platformFee,
-              paymentMethod: 'PAYPAL',
+              paymentMethod: result.paymentMethod,
             }
           : undefined
       );
       showToast(
-        isBg
-          ? `Капарото през PayPal е платено! Резервацията с ${checkoutOffer.businessName} е потвърдена.`
-          : `PayPal Deposit paid! Booking with ${checkoutOffer.businessName} is confirmed.`,
+        result?.paymentMethod === 'CASH'
+          ? (isBg
+              ? `Резервацията в брой с ${checkoutOffer.businessName} е потвърдена!`
+              : `Cash booking with ${checkoutOffer.businessName} is confirmed.`)
+          : (isBg
+              ? `Капарото през PayPal е платено! Резервацията с ${checkoutOffer.businessName} е потвърдена.`
+              : `PayPal Deposit paid! Booking with ${checkoutOffer.businessName} is confirmed.`),
         'success'
       );
     }

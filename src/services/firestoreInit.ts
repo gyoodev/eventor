@@ -156,6 +156,7 @@ export async function ensureInitialDeploymentSeededAndFetch() {
     promotions,
     auditLogs,
     subscriptionPlans,
+    transactions,
   ] = await Promise.all([
     fetchCollectionFromFirestore('categories'),
     fetchCollectionFromFirestore('businesses'),
@@ -170,6 +171,7 @@ export async function ensureInitialDeploymentSeededAndFetch() {
     fetchCollectionFromFirestore('promotions'),
     fetchCollectionFromFirestore('auditLogs'),
     fetchCollectionFromFirestore('subscriptionPlans'),
+    fetchCollectionFromFirestore('transactions'),
   ]);
 
   return {
@@ -186,5 +188,6 @@ export async function ensureInitialDeploymentSeededAndFetch() {
     promotions,
     auditLogs,
     subscriptionPlans,
+    transactions,
   };
 }
