@@ -426,6 +426,15 @@ export interface PlatformSettings {
   paypalAutoCapture?: boolean;
   paypalWebhookUrl?: string;
   cashDepositAllowed?: boolean;
+  boostCategoryTopPrice14?: number;
+  boostCategoryTopPrice30?: number;
+  boostHomepagePrice14?: number;
+  boostHomepagePrice30?: number;
+  boostSponsoredPrice14?: number;
+  boostSponsoredPrice30?: number;
+  boostDiscountEnabled?: boolean;
+  boostDiscountPercentage?: number;
+  boostDiscountBadgeText?: string;
 }
 
 export interface EmailTemplate {

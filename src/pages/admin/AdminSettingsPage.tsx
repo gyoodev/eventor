@@ -23,6 +23,12 @@ import {
   Banknote,
   Link as LinkIcon,
   Copy,
+  Sparkles,
+  TrendingUp,
+  Zap,
+  Flame,
+  Percent,
+  Tag,
 } from 'lucide-react';
 
 export const AdminSettingsPage: React.FC = () => {
@@ -124,9 +130,9 @@ export const AdminSettingsPage: React.FC = () => {
             </div>
 
             <button
-              type="submit"
-              form="settings-form"
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 shadow-xs transition-all active:scale-95 disabled:opacity-60 self-start sm:self-auto"
+              type="button"
+              onClick={handleSave}
+              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 shadow-xs transition-all active:scale-95 disabled:opacity-60 self-start sm:self-auto cursor-pointer"
               disabled={isSaving}
             >
               <Check className="w-4 h-4" />
@@ -477,7 +483,446 @@ export const AdminSettingsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* 3. System Operations & Maintenance */}
+            {/* 3. Business Boost & Marketplace Promotion Pricing */}
+            <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-orange-500 text-white flex items-center justify-center shadow-xs">
+                    <Flame className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-bold text-slate-900 text-base">
+                        {isBg ? 'Цени на Бизнес Boost & Промо пакети' : 'Business Boost & Promotion Pricing'}
+                      </h3>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-50 text-amber-700 border border-amber-200">
+                        {isBg ? 'Каталог & Маркетинг' : 'Directory Ads'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-500">
+                      {isBg
+                        ? 'Управлявайте тарифите за промотиране, които изпълнителите заплащат за челни позиции в каталога.'
+                        : 'Configure the rates charged to event vendors for catalog spotlight placements.'}
+                    </p>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-amber-600 to-orange-500 hover:from-amber-500 hover:to-orange-400 active:scale-95 shadow-sm transition-all disabled:opacity-60 cursor-pointer shrink-0 self-start sm:self-auto"
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{isSaving ? (isBg ? 'Запазване...' : 'Saving...') : (isBg ? 'Запази цените' : 'Save Prices')}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                {/* Package 1: Category Top */}
+                <div className="p-5 rounded-2xl bg-gradient-to-b from-amber-50/40 to-slate-50 border border-amber-200/70 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                      {isBg ? 'Най-популярен' : 'Most Popular'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-black text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded-md">
+                      <TrendingUp className="w-3 h-3" />
+                      3.8x {isBg ? 'ръст' : 'traffic'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h4 className="font-black text-slate-900 text-sm">
+                      {isBg ? 'Лидер в категорията' : 'Category Leader'}
+                    </h4>
+                    <p className="text-2xs text-slate-500 mt-0.5">
+                      {isBg
+                        ? '1-во място в категорията и съответния град над стандартните резултати.'
+                        : 'Top position in category and chosen city.'}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <div>
+                      <label htmlFor="boostCategoryTopPrice14" className="block text-[11px] font-bold text-slate-700 mb-1">
+                        {isBg ? '14 дни (€)' : '14 Days (€)'}
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="boostCategoryTopPrice14"
+                          name="boostCategoryTopPrice14"
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={settings.boostCategoryTopPrice14 ?? 29}
+                          onChange={(e) => handleChange('boostCategoryTopPrice14', e.target.value === '' ? 0 : parseFloat(e.target.value))}
+                          className="w-full pl-3 pr-7 py-2 text-sm font-black bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                          required
+                        />
+                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">€</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="boostCategoryTopPrice30" className="block text-[11px] font-bold text-slate-700 mb-1">
+                        {isBg ? '30 дни (€)' : '30 Days (€)'}
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="boostCategoryTopPrice30"
+                          name="boostCategoryTopPrice30"
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={settings.boostCategoryTopPrice30 ?? 49}
+                          onChange={(e) => handleChange('boostCategoryTopPrice30', e.target.value === '' ? 0 : parseFloat(e.target.value))}
+                          className="w-full pl-3 pr-7 py-2 text-sm font-black bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500"
+                          required
+                        />
+                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">€</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Package 2: Homepage Hero Spotlight */}
+                <div className="p-5 rounded-2xl bg-gradient-to-b from-cyan-50/40 to-slate-50 border border-cyan-200/70 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-cyan-100 text-cyan-800 border border-cyan-200">
+                      {isBg ? 'Максимален обхват' : 'Maximum Reach'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-black text-cyan-700 bg-cyan-100/70 px-2 py-0.5 rounded-md">
+                      <TrendingUp className="w-3 h-3" />
+                      5.2x {isBg ? 'ръст' : 'traffic'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h4 className="font-black text-slate-900 text-sm">
+                      {isBg ? 'Начална страница Spotlight' : 'Homepage Hero Spotlight'}
+                    </h4>
+                    <p className="text-2xs text-slate-500 mt-0.5">
+                      {isBg
+                        ? 'Показване в началната въртележка (Hero) с национално покритие.'
+                        : 'Featured in homepage Hero spotlight across all regions.'}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <div>
+                      <label htmlFor="boostHomepagePrice14" className="block text-[11px] font-bold text-slate-700 mb-1">
+                        {isBg ? '14 дни (€)' : '14 Days (€)'}
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="boostHomepagePrice14"
+                          name="boostHomepagePrice14"
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={settings.boostHomepagePrice14 ?? 39}
+                          onChange={(e) => handleChange('boostHomepagePrice14', e.target.value === '' ? 0 : parseFloat(e.target.value))}
+                          className="w-full pl-3 pr-7 py-2 text-sm font-black bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500"
+                          required
+                        />
+                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">€</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="boostHomepagePrice30" className="block text-[11px] font-bold text-slate-700 mb-1">
+                        {isBg ? '30 дни (€)' : '30 Days (€)'}
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="boostHomepagePrice30"
+                          name="boostHomepagePrice30"
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={settings.boostHomepagePrice30 ?? 69}
+                          onChange={(e) => handleChange('boostHomepagePrice30', e.target.value === '' ? 0 : parseFloat(e.target.value))}
+                          className="w-full pl-3 pr-7 py-2 text-sm font-black bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500"
+                          required
+                        />
+                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">€</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Package 3: Sponsored Search */}
+                <div className="p-5 rounded-2xl bg-gradient-to-b from-purple-50/40 to-slate-50 border border-purple-200/70 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-purple-100 text-purple-800 border border-purple-200">
+                      {isBg ? 'Бюджетен избор' : 'Budget Friendly'}
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[11px] font-black text-purple-700 bg-purple-100/70 px-2 py-0.5 rounded-md">
+                      <TrendingUp className="w-3 h-3" />
+                      2.4x {isBg ? 'ръст' : 'traffic'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h4 className="font-black text-slate-900 text-sm">
+                      {isBg ? 'Спонсорирано търсене' : 'Sponsored Search Placement'}
+                    </h4>
+                    <p className="text-2xs text-slate-500 mt-0.5">
+                      {isBg
+                        ? 'Приоритетно класиране при клиентско филтриране и ключови търсения.'
+                        : 'Priority exposure in keyword searches and catalog filters.'}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2.5 pt-1">
+                    <div>
+                      <label htmlFor="boostSponsoredPrice14" className="block text-[11px] font-bold text-slate-700 mb-1">
+                        {isBg ? '14 дни (€)' : '14 Days (€)'}
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="boostSponsoredPrice14"
+                          name="boostSponsoredPrice14"
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={settings.boostSponsoredPrice14 ?? 19}
+                          onChange={(e) => handleChange('boostSponsoredPrice14', e.target.value === '' ? 0 : parseFloat(e.target.value))}
+                          className="w-full pl-3 pr-7 py-2 text-sm font-black bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
+                          required
+                        />
+                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">€</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="boostSponsoredPrice30" className="block text-[11px] font-bold text-slate-700 mb-1">
+                        {isBg ? '30 дни (€)' : '30 Days (€)'}
+                      </label>
+                      <div className="relative">
+                        <input
+                          id="boostSponsoredPrice30"
+                          name="boostSponsoredPrice30"
+                          type="number"
+                          min="1"
+                          step="1"
+                          value={settings.boostSponsoredPrice30 ?? 34}
+                          onChange={(e) => handleChange('boostSponsoredPrice30', e.target.value === '' ? 0 : parseFloat(e.target.value))}
+                          className="w-full pl-3 pr-7 py-2 text-sm font-black bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500"
+                          required
+                        />
+                        <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">€</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Optional Promotional Discount Box */}
+              <div className="mt-5 p-5 rounded-3xl bg-gradient-to-br from-rose-50/60 via-amber-50/30 to-slate-50 border border-rose-200/80 space-y-4">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-rose-500 to-amber-500 text-white flex items-center justify-center shadow-xs shrink-0">
+                      <Percent className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-extrabold text-slate-900 text-sm">
+                          {isBg ? 'Промоционална отстъпка за Boost пакетите' : 'Promotional Discount for Boost Packages'}
+                        </h4>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-rose-100 text-rose-700 border border-rose-200">
+                          {isBg ? 'Кампания' : 'Campaign'}
+                        </span>
+                      </div>
+                      <p className="text-2xs text-slate-500 mt-0.5">
+                        {isBg
+                          ? 'Активирайте глобално намаление в процент с промоционален етикет и зачеркната стара цена в каталога.'
+                          : 'Enable a sitewide percentage discount with promo badges and strike-through prices.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Toggle Switch */}
+                  <label className="relative inline-flex items-center cursor-pointer select-none self-start sm:self-auto shrink-0">
+                    <input
+                      id="boostDiscountToggle"
+                      name="boostDiscountEnabled"
+                      type="checkbox"
+                      checked={!!settings.boostDiscountEnabled}
+                      onChange={(e) => handleChange('boostDiscountEnabled', e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-12 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gradient-to-r peer-checked:from-rose-500 peer-checked:to-amber-500 shadow-xs"></div>
+                    <span className="ml-2.5 text-xs font-black text-slate-800">
+                      {settings.boostDiscountEnabled
+                        ? (isBg ? 'Включена' : 'Active')
+                        : (isBg ? 'Изключена' : 'Disabled')}
+                    </span>
+                  </label>
+                </div>
+
+                {/* Conditional Settings & Live Preview when Enabled */}
+                {settings.boostDiscountEnabled && (
+                  <div className="pt-4 border-t border-rose-200/60 space-y-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {/* Discount % */}
+                      <div>
+                        <label htmlFor="boostDiscountPercentage" className="block text-xs font-bold text-slate-700 mb-1">
+                          {isBg ? 'Процент на отстъпката (%)' : 'Discount Percentage (%)'}
+                        </label>
+                        <div className="relative">
+                          <input
+                            id="boostDiscountPercentage"
+                            name="boostDiscountPercentage"
+                            type="number"
+                            min="1"
+                            max="90"
+                            step="1"
+                            value={settings.boostDiscountPercentage ?? 20}
+                            onChange={(e) => handleChange('boostDiscountPercentage', e.target.value === '' ? 0 : parseFloat(e.target.value))}
+                            className="w-full pl-3 pr-8 py-2 text-sm font-black bg-white border border-rose-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
+                            required
+                          />
+                          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 pointer-events-none">%</span>
+                        </div>
+
+                        {/* Quick Presets */}
+                        <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                          <span className="text-[10px] text-slate-400 font-semibold">{isBg ? 'Бърз избор:' : 'Quick set:'}</span>
+                          {[10, 15, 20, 25, 30, 50].map((pct) => (
+                            <button
+                              key={pct}
+                              type="button"
+                              onClick={() => handleChange('boostDiscountPercentage', pct)}
+                              className={`px-2 py-0.5 rounded-lg text-[11px] font-black transition cursor-pointer ${
+                                (settings.boostDiscountPercentage ?? 20) === pct
+                                  ? 'bg-rose-600 text-white shadow-xs'
+                                  : 'bg-white text-slate-700 border border-slate-200 hover:bg-slate-50'
+                              }`}
+                            >
+                              {pct}%
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Promo Badge Text */}
+                      <div>
+                        <label htmlFor="boostDiscountBadgeText" className="block text-xs font-bold text-slate-700 mb-1">
+                          {isBg ? 'Промоционален надпис / Бадж' : 'Campaign Badge Label'}
+                        </label>
+                        <div className="relative">
+                          <Tag className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                          <input
+                            id="boostDiscountBadgeText"
+                            name="boostDiscountBadgeText"
+                            type="text"
+                            value={settings.boostDiscountBadgeText ?? 'Сезонна отстъпка'}
+                            onChange={(e) => handleChange('boostDiscountBadgeText', e.target.value)}
+                            placeholder={isBg ? 'напр. Сезонна отстъпка, Пролетно намаление...' : 'e.g. Seasonal Sale, Limited Offer...'}
+                            className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-rose-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500/20 focus:border-rose-500"
+                          />
+                        </div>
+                        <p className="mt-1 text-2xs text-slate-500">
+                          {isBg
+                            ? 'Този надпис ще се визуализира в червен бадж върху всяка промо карта в бизнес панела.'
+                            : 'This text will appear in a vibrant badge on each promotion card.'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Live Preview Calculation Table */}
+                    <div className="bg-white/80 rounded-2xl p-3.5 border border-rose-200/70">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-2">
+                        <Sparkles className="w-3.5 h-3.5 text-rose-500" />
+                        <span>{isBg ? 'Калкулация на намалените цени в реално време:' : 'Live Discounted Price Calculations:'}</span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                        {/* Package 1 */}
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                          <span className="font-bold text-slate-800 block mb-1">{isBg ? 'Лидер в категорията' : 'Category Leader'}</span>
+                          <div className="flex items-center justify-between text-2xs text-slate-500">
+                            <span>14 дни:</span>
+                            <span className="font-semibold">
+                              <span className="line-through text-slate-400 mr-1">€{settings.boostCategoryTopPrice14 ?? 29}</span>
+                              <strong className="text-rose-600 font-bold">
+                                €{Math.round((settings.boostCategoryTopPrice14 ?? 29) * (1 - (settings.boostDiscountPercentage ?? 20) / 100))}
+                              </strong>
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-2xs text-slate-500 mt-0.5">
+                            <span>30 дни:</span>
+                            <span className="font-semibold">
+                              <span className="line-through text-slate-400 mr-1">€{settings.boostCategoryTopPrice30 ?? 49}</span>
+                              <strong className="text-rose-600 font-bold">
+                                €{Math.round((settings.boostCategoryTopPrice30 ?? 49) * (1 - (settings.boostDiscountPercentage ?? 20) / 100))}
+                              </strong>
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Package 2 */}
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                          <span className="font-bold text-slate-800 block mb-1">{isBg ? 'Начална страница' : 'Homepage Spotlight'}</span>
+                          <div className="flex items-center justify-between text-2xs text-slate-500">
+                            <span>14 дни:</span>
+                            <span className="font-semibold">
+                              <span className="line-through text-slate-400 mr-1">€{settings.boostHomepagePrice14 ?? 39}</span>
+                              <strong className="text-rose-600 font-bold">
+                                €{Math.round((settings.boostHomepagePrice14 ?? 39) * (1 - (settings.boostDiscountPercentage ?? 20) / 100))}
+                              </strong>
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-2xs text-slate-500 mt-0.5">
+                            <span>30 дни:</span>
+                            <span className="font-semibold">
+                              <span className="line-through text-slate-400 mr-1">€{settings.boostHomepagePrice30 ?? 69}</span>
+                              <strong className="text-rose-600 font-bold">
+                                €{Math.round((settings.boostHomepagePrice30 ?? 69) * (1 - (settings.boostDiscountPercentage ?? 20) / 100))}
+                              </strong>
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Package 3 */}
+                        <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                          <span className="font-bold text-slate-800 block mb-1">{isBg ? 'Спонсорирано търсене' : 'Sponsored Search'}</span>
+                          <div className="flex items-center justify-between text-2xs text-slate-500">
+                            <span>14 дни:</span>
+                            <span className="font-semibold">
+                              <span className="line-through text-slate-400 mr-1">€{settings.boostSponsoredPrice14 ?? 19}</span>
+                              <strong className="text-rose-600 font-bold">
+                                €{Math.round((settings.boostSponsoredPrice14 ?? 19) * (1 - (settings.boostDiscountPercentage ?? 20) / 100))}
+                              </strong>
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between text-2xs text-slate-500 mt-0.5">
+                            <span>30 дни:</span>
+                            <span className="font-semibold">
+                              <span className="line-through text-slate-400 mr-1">€{settings.boostSponsoredPrice30 ?? 34}</span>
+                              <strong className="text-rose-600 font-bold">
+                                €{Math.round((settings.boostSponsoredPrice30 ?? 34) * (1 - (settings.boostDiscountPercentage ?? 20) / 100))}
+                              </strong>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-4 p-3.5 bg-slate-50 rounded-2xl border border-slate-200/80 flex items-center gap-2.5 text-xs text-slate-600">
+                <Sparkles className="w-4 h-4 text-amber-500 shrink-0" />
+                <span>
+                  {isBg
+                    ? 'Зададените цени и отстъпки се прилагат мигновено в Бизнес панела (Промоции & Каталожен Boost) за всички 14-дневни и 30-дневни кампании.'
+                    : 'Configured prices and promotional discounts are automatically reflected live across all vendor boost checkout pages.'}
+                </span>
+              </div>
+            </div>
+
+            {/* 4. System Operations & Maintenance */}
             <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80">
               <div className="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
                 <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -618,6 +1063,26 @@ export const AdminSettingsPage: React.FC = () => {
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Bottom Actions Bar */}
+            <div className="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="flex items-center gap-2 text-xs text-slate-600">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>
+                  {isBg
+                    ? 'Всички промени по финансовите параметри и промо пакетите се прилагат в реално време.'
+                    : 'All fee and boost pricing modifications take effect immediately across the marketplace.'}
+                </span>
+              </div>
+              <button
+                type="submit"
+                disabled={isSaving}
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-6 py-2.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 shadow-md shadow-cyan-600/20 transition-all active:scale-95 disabled:opacity-60 cursor-pointer"
+              >
+                <Check className="w-4 h-4" />
+                <span>{isSaving ? (isBg ? 'Запазване...' : 'Saving...') : (isBg ? 'Запази промените' : 'Save Changes')}</span>
+              </button>
             </div>
           </form>
         </div>

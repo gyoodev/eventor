@@ -17,6 +17,8 @@ import {
   Check,
   ArrowRight,
   Flame,
+  Tag,
+  Percent,
 } from 'lucide-react';
 
 export const BusinessPromotionsPage: React.FC = () => {
@@ -27,6 +29,7 @@ export const BusinessPromotionsPage: React.FC = () => {
   const currentBiz: Business = storage.getActiveBusiness();
 
   const [promotions, setPromotions] = useState<PromotionItem[]>(() => storage.getPromotions());
+  const [settings, setSettings] = useState(() => storage.getSettings());
   const [selectedPlacement, setSelectedPlacement] = useState<
     'CATEGORY_TOP' | 'HOMEPAGE' | 'SPONSORED'
   >('CATEGORY_TOP');
@@ -36,6 +39,7 @@ export const BusinessPromotionsPage: React.FC = () => {
   useEffect(() => {
     return storage.subscribe(() => {
       setPromotions(storage.getPromotions());
+      setSettings(storage.getSettings());
     });
   }, []);
 
@@ -49,8 +53,8 @@ export const BusinessPromotionsPage: React.FC = () => {
       title: isBg ? 'Лидер в категорията' : 'Category Leader',
       tagline: isBg ? '1-во място в категорията в съответния град' : 'Top 1 ranking in your category & city',
       badge: isBg ? 'Най-популярен' : 'Most Popular',
-      price14: 29,
-      price30: 49,
+      price14: settings.boostCategoryTopPrice14 ?? 29,
+      price30: settings.boostCategoryTopPrice30 ?? 49,
       multiplier: '3.8x',
       features: isBg
         ? [
@@ -72,8 +76,8 @@ export const BusinessPromotionsPage: React.FC = () => {
       title: isBg ? 'Начална страница Spotlight' : 'Homepage Hero Spotlight',
       tagline: isBg ? 'Показване на първа страница на Eventor' : 'Showcased directly on the Eventor homepage',
       badge: isBg ? 'Максимален обхват' : 'Maximum Reach',
-      price14: 39,
-      price30: 69,
+      price14: settings.boostHomepagePrice14 ?? 39,
+      price30: settings.boostHomepagePrice30 ?? 69,
       multiplier: '5.2x',
       features: isBg
         ? [
@@ -95,8 +99,8 @@ export const BusinessPromotionsPage: React.FC = () => {
       title: isBg ? 'Спонсорирано търсене' : 'Sponsored Search Placement',
       tagline: isBg ? 'Увеличава видимостта при ключови търсения' : 'Boosts card visibility across keyword searches',
       badge: isBg ? 'Бюджетен избор' : 'Budget Friendly',
-      price14: 19,
-      price30: 34,
+      price14: settings.boostSponsoredPrice14 ?? 19,
+      price30: settings.boostSponsoredPrice30 ?? 34,
       multiplier: '2.4x',
       features: isBg
         ? [
@@ -113,8 +117,19 @@ export const BusinessPromotionsPage: React.FC = () => {
     },
   ];
 
+  const discountEnabled = !!settings.boostDiscountEnabled && (settings.boostDiscountPercentage || 0) > 0;
+  const discountPercentage = settings.boostDiscountPercentage || 0;
+  const discountBadgeText = settings.boostDiscountBadgeText || (isBg ? 'Сезонна отстъпка' : 'Special Discount');
+
+  const getDiscountedPrice = (origPrice: number): number => {
+    if (!discountEnabled) return origPrice;
+    return Math.round(origPrice * (1 - discountPercentage / 100));
+  };
+
   const selectedPlan = boostPlans.find((p) => p.id === selectedPlacement) || boostPlans[0];
-  const activePrice = durationDays === 14 ? selectedPlan.price14 : selectedPlan.price30;
+  const origActivePrice = durationDays === 14 ? selectedPlan.price14 : selectedPlan.price30;
+  const activePrice = getDiscountedPrice(origActivePrice);
+  const activeSavings = origActivePrice - activePrice;
 
   const handleActivateBoost = () => {
     setIsActivating(true);
@@ -158,6 +173,17 @@ export const BusinessPromotionsPage: React.FC = () => {
                 ? 'Промотираните профили в Eventor генерират средно с 380% повече изпратени запитвания и сключват 2 пъти повече резервации.'
                 : 'Featured vendors on Eventor enjoy 380% higher inquiry volumes and confirm bookings twice as fast.'}
             </p>
+
+            {discountEnabled && (
+              <div className="pt-2">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl text-xs font-black bg-rose-500/20 text-rose-300 border border-rose-400/30 backdrop-blur-xs">
+                  <Tag className="w-3.5 h-3.5 text-rose-400 shrink-0" />
+                  <span>
+                    {discountBadgeText}: {isBg ? `-${discountPercentage}% промоционална отстъпка на всички пакети за ограничен период!` : `-${discountPercentage}% promotional discount across all packages!`}
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -194,7 +220,9 @@ export const BusinessPromotionsPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {boostPlans.map((plan) => {
               const isSelected = selectedPlacement === plan.id;
-              const price = durationDays === 14 ? plan.price14 : plan.price30;
+              const origPrice = durationDays === 14 ? plan.price14 : plan.price30;
+              const finalPrice = getDiscountedPrice(origPrice);
+              const hasDiscount = discountEnabled && origPrice > finalPrice;
 
               return (
                 <div
@@ -226,11 +254,25 @@ export const BusinessPromotionsPage: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="flex items-baseline gap-1 py-1">
-                      <span className="text-3xl font-black text-slate-900">€{price}</span>
-                      <span className="text-xs text-slate-400 font-semibold">
-                        / {durationDays} {isBg ? 'дни' : 'days'}
-                      </span>
+                    <div className="space-y-1.5 py-1">
+                      <div className="flex items-baseline gap-2 flex-wrap">
+                        <span className="text-3xl font-black text-slate-900">€{finalPrice}</span>
+                        {hasDiscount && (
+                          <span className="text-sm font-bold text-slate-400 line-through">
+                            €{origPrice}
+                          </span>
+                        )}
+                        <span className="text-xs text-slate-400 font-semibold">
+                          / {durationDays} {isBg ? 'дни' : 'days'}
+                        </span>
+                      </div>
+                      {hasDiscount && (
+                        <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-lg text-[11px] font-black text-rose-700 bg-rose-50 border border-rose-200/80">
+                          <Tag className="w-3 h-3 text-rose-500" />
+                          <span>{discountBadgeText}</span>
+                          <span className="bg-rose-500 text-white text-[10px] px-1.5 py-0.2 rounded-md ml-0.5">-{discountPercentage}%</span>
+                        </div>
+                      )}
                     </div>
 
                     <ul className="space-y-2 text-xs text-slate-600 pt-2 border-t border-slate-100">
@@ -289,6 +331,10 @@ export const BusinessPromotionsPage: React.FC = () => {
               <span>
                 {isActivating
                   ? (isBg ? 'Активиране...' : 'Activating...')
+                  : discountEnabled && activeSavings > 0
+                  ? (isBg
+                      ? `Активирай Boost за €${activePrice} (Спестявате €${activeSavings})`
+                      : `Activate Boost for €${activePrice} (Save €${activeSavings})`)
                   : (isBg ? `Активирай Boost за €${activePrice}` : `Activate Boost for €${activePrice}`)}
               </span>
             </button>
