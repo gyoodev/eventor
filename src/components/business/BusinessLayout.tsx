@@ -109,12 +109,11 @@ export const BusinessLayout: React.FC<BusinessLayoutProps> = ({
             </Link>
 
             <Link
-              to={`/business/${currentBiz?.slug || 'biz-1'}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 transition"
+              to={`/business/${currentBiz?.slug || currentBiz?.id || 'biz-1'}`}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200/80 border border-slate-200 transition cursor-pointer shadow-2xs"
+              title={isBg ? 'Преглед на публичната витрина' : 'View Public Storefront'}
             >
-              <span>{isBg ? 'Виж витрина' : 'Public Page'}</span>
+              <span>{isBg ? 'Виж витрината' : 'View Storefront'}</span>
               <ArrowUpRight className="w-3.5 h-3.5 text-slate-500" />
             </Link>
 

@@ -33,6 +33,8 @@ import {
   syncDocToFirestore,
   initializeFirestoreCollections,
   FirestoreInitResult,
+  fetchFirestoreDashboardData,
+  FirestoreDashboardData,
 } from './firestoreInit';
 import {
   signInWithPopup,
@@ -55,6 +57,23 @@ import {
   deleteDoc,
   Unsubscribe,
 } from 'firebase/firestore';
+
+function getSessionCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(new RegExp('(^|;\\s*)' + name + '=([^;]*)'));
+  return match ? decodeURIComponent(match[2]) : null;
+}
+
+function setSessionCookie(name: string, value: string, days = 30) {
+  if (typeof document === 'undefined') return;
+  const expires = new Date(Date.now() + days * 864e5).toUTCString();
+  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+}
+
+function removeSessionCookie(name: string) {
+  if (typeof document === 'undefined') return;
+  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax`;
+}
 
 type Listener = () => void;
 
@@ -114,18 +133,24 @@ class StorageService {
           if (uDoc.exists()) {
             user = uDoc.data() as User;
           } else {
+            const currentLocal = this.getCurrentUser();
+            const preservedRole = (currentLocal && (currentLocal.id === fbUser.uid || currentLocal.email === fbUser.email) && currentLocal.role)
+              ? currentLocal.role
+              : ((fbUser.email && fbUser.email.toLowerCase().includes('admin')) ? 'ADMIN' : 'CUSTOMER');
+
             user = {
               id: fbUser.uid,
-              name: fbUser.displayName || fbUser.email?.split('@')[0] || 'User',
-              email: fbUser.email || '',
-              role: (fbUser.email && fbUser.email.toLowerCase().includes('admin')) ? 'ADMIN' : 'CUSTOMER',
+              name: fbUser.displayName || currentLocal?.name || fbUser.email?.split('@')[0] || 'User',
+              email: fbUser.email || currentLocal?.email || '',
+              role: preservedRole,
               avatar:
                 fbUser.photoURL ||
+                currentLocal?.avatar ||
                 `https://ui-avatars.com/api/?name=${encodeURIComponent(
                   fbUser.displayName || fbUser.email?.split('@')[0] || 'User'
                 )}&background=0D8DB8&color=fff&bold=true`,
-              city: 'Sofia',
-              phone: fbUser.phoneNumber || '',
+              city: currentLocal?.city || 'Sofia',
+              phone: fbUser.phoneNumber || currentLocal?.phone || '',
             };
             await setDoc(doc(db, 'users', fbUser.uid), user, { merge: true });
           }
@@ -136,10 +161,10 @@ class StorageService {
         }
       } else {
         this.clearUserRealtimeListeners();
-        // Only clear if no offline session
-        const raw = localStorage.getItem('ep_current_user');
-        if (raw) {
-          // Keep whatever valid session was saved or clear
+        // Only clear if no offline session across storage tiers
+        const local = this.getCurrentUser();
+        if (local) {
+          // Keep active local session across browser reopen
         }
       }
     });
@@ -404,22 +429,122 @@ class StorageService {
     return res;
   }
 
-  // --- Current User & Authentication ---
-  public getCurrentUser(): User | null {
-    const raw = localStorage.getItem('ep_current_user');
-    if (!raw || raw === 'null') return null;
-    try {
-      return JSON.parse(raw);
-    } catch {
-      return null;
+  public async fetchFirestoreDashboardData(): Promise<FirestoreDashboardData> {
+    const data = await fetchFirestoreDashboardData();
+    if (data.categories && data.categories.length > 0) {
+      localStorage.setItem('ep_categories', JSON.stringify(data.categories));
     }
+    if (data.businesses) {
+      localStorage.setItem('ep_businesses', JSON.stringify(data.businesses));
+    }
+    if (data.events) {
+      localStorage.setItem('ep_events', JSON.stringify(data.events));
+    }
+    if (data.requests) {
+      localStorage.setItem('ep_requests', JSON.stringify(data.requests));
+    }
+    if (data.offers) {
+      localStorage.setItem('ep_offers', JSON.stringify(data.offers));
+    }
+    if (data.bookings) {
+      localStorage.setItem('ep_bookings', JSON.stringify(data.bookings));
+    }
+    if (data.reviews) {
+      localStorage.setItem('ep_reviews', JSON.stringify(data.reviews));
+    }
+    if (data.conversations) {
+      localStorage.setItem('ep_conversations', JSON.stringify(data.conversations));
+    }
+    if (data.verificationApplications) {
+      localStorage.setItem('ep_verifications', JSON.stringify(data.verificationApplications));
+    }
+    if (data.promotions) {
+      localStorage.setItem('ep_promotions', JSON.stringify(data.promotions));
+    }
+    if (data.users) {
+      localStorage.setItem('ep_users', JSON.stringify(data.users));
+    }
+    if (data.subscriptionPlans && data.subscriptionPlans.length > 0) {
+      localStorage.setItem('ep_subscription_plans', JSON.stringify(data.subscriptionPlans));
+    }
+    if (data.auditLogs) {
+      localStorage.setItem('ep_audit_logs', JSON.stringify(data.auditLogs));
+    }
+    if (data.transactions) {
+      localStorage.setItem('ep_transactions', JSON.stringify(data.transactions));
+    }
+    this.firestoreSyncStatus = 'synced';
+    this.notify();
+    return data;
+  }
+
+  // --- Current User & Authentication (Multi-Tier Session Resilience) ---
+  public getCurrentUser(): User | null {
+    if (typeof window === 'undefined') return null;
+
+    let user: User | null = null;
+
+    // Tier 1: localStorage (Standard persistent storage)
+    const rawLocal = localStorage.getItem('ep_current_user');
+    if (rawLocal && rawLocal !== 'null') {
+      try {
+        user = JSON.parse(rawLocal);
+      } catch {}
+    }
+
+    // Tier 2: sessionStorage (Survives in-tab reloads & tab duplicates)
+    if (!user) {
+      try {
+        const rawSession = sessionStorage.getItem('ep_session_user');
+        if (rawSession && rawSession !== 'null') {
+          user = JSON.parse(rawSession);
+        }
+      } catch {}
+    }
+
+    // Tier 3: Cookie (Survives browser close/reopen and storage sandbox isolation)
+    if (!user) {
+      try {
+        const rawCookie = getSessionCookie('eventor_session_user');
+        if (rawCookie && rawCookie !== 'null') {
+          user = JSON.parse(rawCookie);
+        }
+      } catch {}
+    }
+
+    // If user was restored from a fallback tier, immediately rehydrate all tiers
+    if (user) {
+      try {
+        const serialized = JSON.stringify(user);
+        if (localStorage.getItem('ep_current_user') !== serialized) {
+          localStorage.setItem('ep_current_user', serialized);
+        }
+        if (sessionStorage.getItem('ep_session_user') !== serialized) {
+          sessionStorage.setItem('ep_session_user', serialized);
+        }
+        setSessionCookie('eventor_session_user', serialized, 30);
+      } catch {}
+    }
+
+    return user;
   }
 
   public setCurrentUser(user: User | null) {
+    if (typeof window === 'undefined') return;
+
     if (user) {
-      localStorage.setItem('ep_current_user', JSON.stringify(user));
+      const serialized = JSON.stringify(user);
+      try {
+        localStorage.setItem('ep_current_user', serialized);
+        sessionStorage.setItem('ep_session_user', serialized);
+        setSessionCookie('eventor_session_user', serialized, 30);
+      } catch {}
     } else {
-      localStorage.removeItem('ep_current_user');
+      try {
+        localStorage.removeItem('ep_current_user');
+        sessionStorage.removeItem('ep_session_user');
+        removeSessionCookie('eventor_session_user');
+      } catch {}
     }
     this.notify();
   }
@@ -602,6 +727,8 @@ class StorageService {
     this.clearUserRealtimeListeners();
     this.setCurrentUser(null);
     localStorage.removeItem('ep_current_user');
+    sessionStorage.removeItem('ep_session_user');
+    removeSessionCookie('eventor_session_user');
     localStorage.removeItem('ep_events');
     localStorage.removeItem('ep_requests');
     localStorage.removeItem('ep_bookings');
@@ -802,7 +929,63 @@ class StorageService {
   }
 
   public getBusinessBySlug(slug: string): Business | undefined {
-    return this.getBusinesses().find((b) => b.slug === slug || b.id === slug);
+    if (!slug) return this.getActiveBusiness();
+    const list = this.getBusinesses();
+    const found = list.find((b) => b.slug === slug || b.id === slug);
+    if (found) return found;
+
+    const active = this.getActiveBusiness();
+    if (active && (active.slug === slug || active.id === slug || slug === 'biz-1' || slug === 'current')) {
+      return active;
+    }
+
+    return list[0] || active;
+  }
+
+  /**
+   * Check if a specific user owns a customized business profile (not the fallback biz-1)
+   */
+  public hasBusiness(userId?: string): boolean {
+    if (!userId) {
+      const current = this.getCurrentUser();
+      userId = current?.id;
+    }
+    if (!userId) return false;
+    const list = this.getBusinesses();
+    return list.some(
+      (b) =>
+        (b.organizationId === userId || b.id === userId) &&
+        b.id !== 'biz-1'
+    );
+  }
+
+  /**
+   * Get the custom business owned by a specific user
+   */
+  public getBusinessForUser(userId?: string): Business | undefined {
+    if (!userId) {
+      const current = this.getCurrentUser();
+      userId = current?.id;
+    }
+    if (!userId) return undefined;
+    const list = this.getBusinesses();
+    return list.find(
+      (b) =>
+        (b.organizationId === userId || b.id === userId) &&
+        b.id !== 'biz-1'
+    );
+  }
+
+  /**
+   * Create a new business profile and persist to Firestore + localStorage
+   */
+  public createBusiness(business: Business) {
+    const list = this.getBusinesses().filter((b) => b.id !== business.id);
+    list.unshift(business);
+    localStorage.setItem('ep_businesses', JSON.stringify(list));
+    syncDocToFirestore('businesses', business.id, business);
+    this.logAdminAction('BUSINESS_CREATE', `Business: ${business.name}`, 'SUCCESS', `Created new business profile`);
+    this.notify();
   }
 
   public updateBusiness(business: Business) {
@@ -818,14 +1001,32 @@ class StorageService {
   public getActiveBusiness(): Business {
     const businesses = this.getBusinesses();
     const currentUser = this.getCurrentUser();
-    const found =
-      businesses.find((b) => b.id === currentUser?.id || b.name === currentUser?.name) ||
-      businesses.find((b) => b.id === 'biz-1') ||
-      businesses[0];
 
-    if (found) return found;
+    // 1. First priority: Business explicitly owned by current user
+    if (currentUser?.id) {
+      const userBiz = businesses.find(
+        (b) =>
+          (b.organizationId === currentUser.id || b.id === currentUser.id) &&
+          b.id !== 'biz-1'
+      );
+      if (userBiz) return userBiz;
+    }
 
-    return {
+    // 2. Second priority: Match by name if any (excluding biz-1)
+    if (currentUser?.name) {
+      const foundByName = businesses.find(
+        (b) => b.name.toLowerCase() === currentUser.name.toLowerCase() && b.id !== 'biz-1'
+      );
+      if (foundByName) return foundByName;
+    }
+
+    // 3. Third priority: Pre-seeded biz-1
+    const fallbackBiz = businesses.find((b) => b.id === 'biz-1');
+    if (fallbackBiz) return fallbackBiz;
+
+    if (businesses.length > 0) return businesses[0];
+
+    const fallback: Business = {
       id: 'biz-1',
       organizationId: 'org-1',
       name: currentUser?.name || 'Lumina Wedding Photography',
@@ -882,6 +1083,14 @@ class StorageService {
       blockedDates: [],
       subscriptionTier: 'Pro',
     };
+
+    const currentList = this.getBusinesses();
+    if (!currentList.some((b) => b.id === fallback.id)) {
+      currentList.push(fallback);
+      localStorage.setItem('ep_businesses', JSON.stringify(currentList));
+    }
+
+    return fallback;
   }
 
   // --- Events ---
@@ -1930,6 +2139,40 @@ class StorageService {
     ];
     localStorage.setItem('ep_audit_logs', JSON.stringify(seedLogs));
     return seedLogs;
+  }
+
+  public async fetchAuditLogs(): Promise<AuditLogItem[]> {
+    try {
+      const snap = await getDocs(collection(db, 'auditLogs'));
+      const items = snap.docs.map((d) => d.data() as AuditLogItem);
+      if (items.length > 0) {
+        items.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+        localStorage.setItem('ep_audit_logs', JSON.stringify(items));
+        this.notify();
+        return items;
+      }
+      return this.getAuditLogs();
+    } catch (err) {
+      console.warn('fetchAuditLogs notice:', err);
+      return this.getAuditLogs();
+    }
+  }
+
+  public async fetchTransactions(): Promise<Transaction[]> {
+    try {
+      const snap = await getDocs(collection(db, 'transactions'));
+      const items = snap.docs.map((d) => d.data() as Transaction);
+      if (items.length > 0) {
+        items.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        localStorage.setItem('ep_transactions', JSON.stringify(items));
+        this.notify();
+        return items;
+      }
+      return this.getTransactions();
+    } catch (err) {
+      console.warn('fetchTransactions notice:', err);
+      return this.getTransactions();
+    }
   }
 
   public saveAuditLog(log: AuditLogItem): void {

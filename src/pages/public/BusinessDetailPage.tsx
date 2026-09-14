@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, Navigate } from 'react-router-dom';
 import {
   ArrowLeft,
   Heart,
@@ -53,11 +53,34 @@ const getCategoryDisplayName = (name: string, lang: string) => {
   return map[name] || name;
 };
 
+const BUSINESS_PANEL_SUBPATHS = [
+  'dashboard',
+  'leads',
+  'offers',
+  'bookings',
+  'calendar',
+  'packages',
+  'portfolio',
+  'settings',
+  'reviews',
+  'finances',
+  'analytics',
+  'promotions',
+];
+
 export const BusinessDetailPage: React.FC = () => {
   const { language } = useTranslation();
+  const isBg = language === 'bg';
   const { slug } = useParams<{ slug: string }>();
-  const business = storage.getBusinessBySlug(slug || '') || storage.getBusinesses()[0];
-  const reviews = storage.getReviews().filter((r) => r.businessId === business.id);
+
+  // If slug matches a known business panel subroute, immediately redirect to that panel route
+  if (slug && BUSINESS_PANEL_SUBPATHS.includes(slug.toLowerCase())) {
+    return <Navigate to={`/business/${slug.toLowerCase()}`} replace />;
+  }
+
+  const currentUser = storage.getCurrentUser();
+  const business = storage.getBusinessBySlug(slug || '') || storage.getActiveBusiness();
+  const reviews = storage.getReviews().filter((r) => r.businessId === business?.id);
   const { showToast } = useToast();
 
   const [activeTab, setActiveTab] = useState<'overview' | 'packages' | 'portfolio' | 'reviews' | 'faq'>('overview');
@@ -65,9 +88,30 @@ export const BusinessDetailPage: React.FC = () => {
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const [lightboxCaption, setLightboxCaption] = useState<string>('');
   const [isQuoteOpen, setIsQuoteOpen] = useState(false);
-  const [isFavorite, setIsFavorite] = useState(() => storage.getFavorites().includes(business.id));
+  const [isFavorite, setIsFavorite] = useState(() => storage.getFavorites().includes(business?.id || ''));
   const [selectedPackageForPayPal, setSelectedPackageForPayPal] = useState<PayPalCheckoutItem | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+
+  if (!business) {
+    return (
+      <div className="min-h-[70vh] flex flex-col items-center justify-center p-6 text-center">
+        <h2 className="text-xl font-bold text-slate-800 mb-2">
+          {isBg ? 'Витрината не е намерена' : 'Storefront Not Found'}
+        </h2>
+        <p className="text-sm text-slate-500 mb-6">
+          {isBg
+            ? 'Този бизнес профил не съществува или все още не е публикуван.'
+            : 'This business storefront does not exist or has not been published yet.'}
+        </p>
+        <Link
+          to="/businesses"
+          className="px-5 py-2.5 rounded-xl bg-cyan-600 text-white text-xs font-bold shadow-md shadow-cyan-600/20"
+        >
+          {isBg ? 'Към каталога с изпълнители' : 'Browse Vendors'}
+        </Link>
+      </div>
+    );
+  }
 
   const handleBookPackageWithPayPal = (pkg: PackageItem) => {
     const calculatedDeposit = Math.round(pkg.price * 0.2);
@@ -88,7 +132,7 @@ export const BusinessDetailPage: React.FC = () => {
   };
 
   const handlePackagePaymentSuccess = (result: PayPalSuccessResult) => {
-    const currentUser = storage.getCurrentUser();
+    const activeUser = storage.getCurrentUser();
     const userEvents = storage.getEvents();
     const activeEvent = userEvents[0];
 
@@ -96,9 +140,9 @@ export const BusinessDetailPage: React.FC = () => {
       storage.createDirectBooking({
         eventId: activeEvent?.id || `event-${Date.now()}`,
         eventTitle: activeEvent?.title || `${business.categoryName} Booking`,
-        customerId: currentUser?.id || 'customer-anonymous',
-        customerName: currentUser?.name || 'Client',
-        customerEmail: currentUser?.email || 'client@eventor.bg',
+        customerId: activeUser?.id || 'customer-anonymous',
+        customerName: activeUser?.name || 'Client',
+        customerEmail: activeUser?.email || 'client@eventor.bg',
         businessId: business.id,
         businessName: business.name,
         businessLogo: business.logoImage,
@@ -152,14 +196,37 @@ export const BusinessDetailPage: React.FC = () => {
     }
   };
 
-  const portfolioCategories = ['All', ...Array.from(new Set(business.portfolio.map((p) => p.category)))];
+  const portfolioList = business.portfolio || [];
+  const portfolioCategories = ['All', ...Array.from(new Set(portfolioList.map((p) => p.category)))];
 
   const filteredPortfolio = portfolioCategory === 'All'
-    ? business.portfolio
-    : business.portfolio.filter((item) => item.category === portfolioCategory);
+    ? portfolioList
+    : portfolioList.filter((item) => item.category === portfolioCategory);
 
   return (
     <div className="min-h-screen bg-slate-50 pb-16">
+      {/* Business Owner / Admin Preview Banner */}
+      {(currentUser?.role === 'ADMIN' || currentUser?.id === business.id || currentUser?.name === business.name) && (
+        <div className="bg-gradient-to-r from-cyan-950 via-slate-900 to-teal-950 text-white px-4 py-2.5 shadow-md border-b border-cyan-800/40 sticky top-16 z-30">
+          <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span className="font-bold text-cyan-300">
+                {isBg ? 'Режим на предварителен преглед на витрината' : 'Storefront Preview Mode'}
+              </span>
+              <span className="hidden md:inline text-slate-400">
+                — {isBg ? 'Ето как клиентите виждат вашия публичен профил.' : 'This is how potential clients see your public listing.'}
+              </span>
+            </div>
+            <Link
+              to="/business"
+              className="inline-flex items-center gap-1 text-xs font-bold text-cyan-300 hover:text-white bg-white/10 hover:bg-white/20 px-3 py-1 rounded-lg transition shrink-0 self-start sm:self-auto"
+            >
+              <span>{isBg ? '← Обратно към Бизнес панела' : '← Back to Business Panel'}</span>
+            </Link>
+          </div>
+        </div>
+      )}
       {/* Lightbox Modal */}
       <LightboxModal
         isOpen={!!lightboxImage}

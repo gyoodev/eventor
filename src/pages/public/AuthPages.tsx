@@ -71,8 +71,12 @@ export const LoginPage: React.FC = () => {
 
         if (result.user.role === 'ADMIN') {
           navigate('/admin');
-        } else if (result.user.role === 'BUSINESS_OWNER') {
-          navigate('/business/dashboard');
+        } else if (result.user.role === 'BUSINESS_OWNER' || result.user.role === 'BUSINESS') {
+          if (!storage.hasBusiness(result.user.id)) {
+            navigate('/business/onboarding');
+          } else {
+            navigate('/business/dashboard');
+          }
         } else {
           navigate('/dashboard');
         }
@@ -123,8 +127,12 @@ export const LoginPage: React.FC = () => {
 
         if (result.user.role === 'ADMIN') {
           navigate('/admin');
-        } else if (result.user.role === 'BUSINESS_OWNER') {
-          navigate('/business/dashboard');
+        } else if (result.user.role === 'BUSINESS_OWNER' || result.user.role === 'BUSINESS') {
+          if (!storage.hasBusiness(result.user.id)) {
+            navigate('/business/onboarding');
+          } else {
+            navigate('/business/dashboard');
+          }
         } else {
           navigate('/dashboard');
         }
@@ -328,8 +336,8 @@ export const RegisterPage: React.FC = () => {
           'success'
         );
 
-        if (result.user.role === 'BUSINESS_OWNER') {
-          navigate('/business/dashboard');
+        if (result.user.role === 'BUSINESS_OWNER' || result.user.role === 'BUSINESS') {
+          navigate('/business/onboarding');
         } else {
           navigate('/dashboard');
         }

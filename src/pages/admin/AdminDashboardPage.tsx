@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Users,
   Building2,
@@ -20,50 +20,93 @@ import {
   AlertCircle,
   Activity,
   HeartHandshake,
+  TrendingUp,
+  Clock,
+  Sparkles,
+  ArrowUpRight,
+  ShieldAlert,
 } from 'lucide-react';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
 import { MetricCard } from '../../components/admin/MetricCard';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar } from 'recharts';
 import { storage } from '../../services/storageService';
-import { FirestoreInitResult } from '../../services/firestoreInit';
+import { FirestoreInitResult, FirestoreDashboardData } from '../../services/firestoreInit';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { User, Business, CustomerEvent, Booking, Transaction, Category, AuditLogItem } from '../../types';
 
 export const AdminDashboardPage: React.FC = () => {
   const { language } = useTranslation();
   const isBg = language === 'bg';
-
-  const gmvData = [
-    { month: isBg ? 'Апр' : 'Apr', gmv: 68000, revenue: 13600 },
-    { month: isBg ? 'Май' : 'May', gmv: 84000, revenue: 16800 },
-    { month: isBg ? 'Юни' : 'Jun', gmv: 98000, revenue: 19600 },
-    { month: isBg ? 'Юли' : 'Jul', gmv: 112000, revenue: 22400 },
-    { month: isBg ? 'Авг' : 'Aug', gmv: 124820, revenue: 24820 },
-  ];
-
-  const categoryDistribution = [
-    { name: isBg ? 'Фотография' : 'Photography', count: 88 },
-    { name: isBg ? 'Локации' : 'Venues', count: 42 },
-    { name: isBg ? 'DJ & Музика' : 'DJs & Music', count: 64 },
-    { name: isBg ? 'Кетъринг' : 'Catering', count: 52 },
-    { name: isBg ? 'Декорация' : 'Decoration', count: 47 },
-    { name: isBg ? 'Торти' : 'Cakes', count: 31 },
-  ];
-
   const { showToast } = useToast();
+
+  // Platform state
+  const [users, setUsers] = useState<User[]>(() => storage.getUsers());
+  const [businesses, setBusinesses] = useState<Business[]>(() => storage.getBusinesses());
+  const [events, setEvents] = useState<CustomerEvent[]>(() => storage.getEvents());
+  const [bookings, setBookings] = useState<Booking[]>(() => storage.getBookings());
+  const [transactions, setTransactions] = useState<Transaction[]>(() => storage.getTransactions());
+  const [categories, setCategories] = useState<Category[]>(() => storage.getCategories());
+  const [auditLogs, setAuditLogs] = useState<AuditLogItem[]>(() => storage.getAuditLogs());
+  const [collectionCounts, setCollectionCounts] = useState<Record<string, number>>({});
+
+  // Status state
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastSyncTime, setLastSyncTime] = useState<Date | null>(null);
   const [isInitializing, setIsInitializing] = useState(false);
   const [initResult, setInitResult] = useState<FirestoreInitResult | null>(null);
-  const [auditLogs, setAuditLogs] = useState(() => storage.getAuditLogs());
   const [syncStatus, setSyncStatus] = useState(() => storage.getFirestoreSyncStatus());
 
+  // Function to pull real-time data directly from Firestore
+  const loadFirestoreData = useCallback(async (isManualRefresh = false) => {
+    if (isManualRefresh) setIsRefreshing(true);
+    try {
+      const data: FirestoreDashboardData = await storage.fetchFirestoreDashboardData();
+      if (data) {
+        setUsers(data.users || []);
+        setBusinesses(data.businesses || []);
+        setEvents(data.events || []);
+        setBookings(data.bookings || []);
+        setTransactions(data.transactions || []);
+        setCategories(data.categories || []);
+        setAuditLogs(data.auditLogs || []);
+        setCollectionCounts(data.counts || {});
+        setLastSyncTime(new Date());
+        if (isManualRefresh) {
+          showToast(
+            isBg
+              ? 'Данните от Cloud Firestore бяха успешно актуализирани в реално време!'
+              : 'Live Cloud Firestore data refreshed successfully!',
+            'success'
+          );
+        }
+      }
+    } catch (err: any) {
+      console.warn('Error loading Firestore dashboard data:', err);
+      if (isManualRefresh) {
+        showToast(
+          err?.message || (isBg ? 'Грешка при синхронизация с Firestore.' : 'Error refreshing Firestore data.'),
+          'danger'
+        );
+      }
+    } finally {
+      setIsLoading(false);
+      if (isManualRefresh) setIsRefreshing(false);
+    }
+  }, [isBg, showToast]);
+
+  // Initial load and subscription
   useEffect(() => {
+    loadFirestoreData(false);
+
     const unsub = storage.subscribe(() => {
-      setAuditLogs(storage.getAuditLogs());
       setSyncStatus(storage.getFirestoreSyncStatus());
     });
     return unsub;
-  }, []);
+  }, [loadFirestoreData]);
 
+  // Handle manual database re-seed / overwrite if clicked by admin
   const handleInitFirestore = async (force: boolean = false) => {
     setIsInitializing(true);
     try {
@@ -71,6 +114,7 @@ export const AdminDashboardPage: React.FC = () => {
       setInitResult(res);
       if (res.success) {
         showToast(res.message, 'success');
+        await loadFirestoreData(false);
       } else {
         showToast(res.message || (isBg ? 'Информация за Firestore инициализация' : 'Firestore initialization notice'), 'warning');
       }
@@ -80,6 +124,139 @@ export const AdminDashboardPage: React.FC = () => {
       setIsInitializing(false);
     }
   };
+
+  // --- Real-time Calculations from Firestore Collections ---
+  const customerUsers = useMemo(() => users.filter((u) => u.role === 'CUSTOMER'), [users]);
+  const businessUsers = useMemo(
+    () =>
+      users.filter(
+        (u) =>
+          u.role === 'BUSINESS' ||
+          u.role === 'BUSINESS_OWNER' ||
+          u.role === 'BUSINESS_MANAGER' ||
+          u.role === 'BUSINESS_STAFF'
+      ),
+    [users]
+  );
+  const adminUsers = useMemo(() => users.filter((u) => u.role === 'ADMIN'), [users]);
+  const verifiedBusinesses = useMemo(() => businesses.filter((b) => b.verified), [businesses]);
+  const confirmedBookings = useMemo(
+    () => bookings.filter((b) => b.status === 'CONFIRMED' || b.status === 'COMPLETED'),
+    [bookings]
+  );
+
+  // Platform GMV & Revenue from bookings and transactions
+  const totalGmv = useMemo(() => {
+    const bookingGmv = bookings.reduce((sum, b) => sum + (Number(b.totalAmount) || 0), 0);
+    return bookingGmv;
+  }, [bookings]);
+
+  const totalPlatformRevenue = useMemo(() => {
+    return bookings.reduce((sum, b) => {
+      const fee =
+        Number(b.platformFee) > 0
+          ? Number(b.platformFee)
+          : (Number(b.totalAmount) || 0) * 0.05;
+      return sum + fee;
+    }, 0);
+  }, [bookings]);
+
+  // Dynamic GMV & Revenue by Month Chart Data (Trailing 5 months based on actual dates)
+  const dynamicGmvData = useMemo(() => {
+    const monthNamesBg = ['Яну', 'Фев', 'Мар', 'Апр', 'Май', 'Юни', 'Юли', 'Авг', 'Сеп', 'Окт', 'Ное', 'Дек'];
+    const monthNamesEn = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const now = new Date();
+    const result = [];
+
+    // Generate last 5 months
+    for (let i = 4; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const year = d.getFullYear();
+      const monthIndex = d.getMonth();
+      const monthLabel = isBg ? monthNamesBg[monthIndex] : monthNamesEn[monthIndex];
+
+      // Match bookings in this year & month
+      let gmv = 0;
+      let revenue = 0;
+
+      bookings.forEach((b) => {
+        const dateStr = b.paidAt || b.createdAt || b.eventDate;
+        if (dateStr) {
+          const bDate = new Date(dateStr);
+          if (!isNaN(bDate.getTime()) && bDate.getFullYear() === year && bDate.getMonth() === monthIndex) {
+            const amount = Number(b.totalAmount) || 0;
+            gmv += amount;
+            revenue += Number(b.platformFee) > 0 ? Number(b.platformFee) : amount * 0.05;
+          }
+        }
+      });
+
+      result.push({
+        month: monthLabel,
+        gmv: Math.round(gmv),
+        revenue: Math.round(revenue),
+      });
+    }
+
+    return result;
+  }, [bookings, isBg]);
+
+  // Dynamic Provider Distribution by Category Chart Data
+  const dynamicCategoryDistribution = useMemo(() => {
+    if (!categories || categories.length === 0) {
+      return [];
+    }
+
+    const countsByCategory: Record<string, { name: string; count: number }> = {};
+
+    categories.forEach((cat) => {
+      const label = isBg ? (cat.nameBg || cat.name) : cat.name;
+      countsByCategory[cat.id] = { name: label, count: 0 };
+    });
+
+    businesses.forEach((b) => {
+      let matched = false;
+      if (b.categoryId && countsByCategory[b.categoryId]) {
+        countsByCategory[b.categoryId].count += 1;
+        matched = true;
+      } else if (b.categoryName) {
+        const foundCat = categories.find(
+          (c) =>
+            c.name.toLowerCase() === b.categoryName?.toLowerCase() ||
+            (c.nameBg && c.nameBg.toLowerCase() === b.categoryName?.toLowerCase())
+        );
+        if (foundCat && countsByCategory[foundCat.id]) {
+          countsByCategory[foundCat.id].count += 1;
+          matched = true;
+        }
+      }
+      if (!matched && categories[0]) {
+        countsByCategory[categories[0].id].count += 1;
+      }
+    });
+
+    return Object.values(countsByCategory)
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 6);
+  }, [categories, businesses, isBg]);
+
+  // Collections list for database inspection
+  const collectionsList = [
+    { name: 'categories', label: isBg ? 'Категории' : 'Categories', icon: Layers },
+    { name: 'businesses', label: isBg ? 'Бизнес профили' : 'Businesses', icon: Building2 },
+    { name: 'users', label: isBg ? 'Потребители' : 'Users', icon: Users },
+    { name: 'events', label: isBg ? 'Събития' : 'Events', icon: Calendar },
+    { name: 'requests', label: isBg ? 'Запитвания' : 'Requests (RFQ)', icon: FileText },
+    { name: 'offers', label: isBg ? 'Оферти' : 'Offers / Quotes', icon: Tag },
+    { name: 'bookings', label: isBg ? 'Резервации' : 'Bookings', icon: CalendarCheck },
+    { name: 'reviews', label: isBg ? 'Отзиви' : 'Reviews', icon: Star },
+    { name: 'conversations', label: isBg ? 'Съобщения' : 'Messages', icon: MessageSquare },
+    { name: 'verificationApplications', label: isBg ? 'Верификации' : 'Verifications', icon: ShieldCheck },
+    { name: 'promotions', label: isBg ? 'Промоции' : 'Promotions', icon: Megaphone },
+    { name: 'auditLogs', label: isBg ? 'Одитен журнал' : 'Audit Logs', icon: Activity },
+    { name: 'subscriptionPlans', label: isBg ? 'Планове' : 'Subscription Plans', icon: CreditCard },
+    { name: 'transactions', label: isBg ? 'Транзакции' : 'Transactions', icon: Euro },
+  ];
 
   return (
     <div className="min-h-screen bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
@@ -92,94 +269,127 @@ export const AdminDashboardPage: React.FC = () => {
 
           {/* Admin Main Workspace */}
           <div className="lg:col-span-9 space-y-6">
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            {/* Top Workspace Header */}
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 relative overflow-hidden">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 via-teal-400 to-indigo-500" />
               <div>
-                <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-2">
-                  {isBg ? 'Административен контролен панел' : 'Platform Control Center'}
-                </h1>
+                <div className="flex items-center gap-2 mb-1.5">
+                  <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+                    {isBg ? 'Административен контролен панел' : 'Platform Control Center'}
+                  </h1>
+                  {isLoading && (
+                    <RefreshCw className="w-4 h-4 text-cyan-500 animate-spin shrink-0" />
+                  )}
+                </div>
                 <p className="text-slate-500 text-sm max-w-2xl leading-relaxed">
                   {isBg
-                    ? 'Основни показатели, финансови тенденции, сигурност и логове на платформата.'
-                    : 'High-level marketplace KPIs, revenue trends, and security audit logs.'}
+                    ? 'Актуални данни в реално време, извлечени директно от Cloud Firestore колекциите.'
+                    : 'Real-time marketplace KPIs, revenue trends, and security logs live from Cloud Firestore.'}
                 </p>
+                {lastSyncTime && (
+                  <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-2 font-mono">
+                    <Clock className="w-3.5 h-3.5 text-slate-400" />
+                    <span>
+                      {isBg ? 'Последно обновяване от Firestore:' : 'Last Firestore sync:'}{' '}
+                      {lastSyncTime.toLocaleTimeString()} ({lastSyncTime.toLocaleDateString()})
+                    </span>
+                  </div>
+                )}
               </div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span>{isBg ? 'Всички системи работят нормално' : 'All Systems Operational'}</span>
-              </span>
+
+              <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
+                <button
+                  type="button"
+                  onClick={() => loadFirestoreData(true)}
+                  disabled={isRefreshing || isLoading}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 transition cursor-pointer disabled:opacity-60 shadow-sm"
+                  title={isBg ? 'Изтегли най-новите данни от Firestore' : 'Sync latest Firestore data'}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 text-cyan-600 ${isRefreshing ? 'animate-spin' : ''}`} />
+                  <span>{isRefreshing ? (isBg ? 'Синхронизиране...' : 'Syncing...') : (isBg ? 'Обнови от Firestore' : 'Refresh Firestore')}</span>
+                </button>
+
+                <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                  <span>{isBg ? 'Firestore Свързан' : 'Firestore Live'}</span>
+                </span>
+              </div>
             </div>
 
-            {/* 6 Core Admin Metric Cards */}
+            {/* 6 Real-time Admin Metric Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <MetricCard
                 title={isBg ? 'Общо потребители' : 'Total Users'}
-                value="12,482"
-                change="+14.2%"
+                value={users.length.toLocaleString()}
+                change={`${customerUsers.length} ${isBg ? 'клиента' : 'clients'} · ${businessUsers.length} ${isBg ? 'бизнеса' : 'vendors'}`}
                 isPositive={true}
                 IconComponent={Users}
                 color="#0D8DB8"
               />
               <MetricCard
                 title={isBg ? 'Клиенти и организатори' : 'Customers'}
-                value="10,842"
-                change="+12.8%"
+                value={customerUsers.length.toLocaleString()}
+                change={`${((customerUsers.length / Math.max(users.length, 1)) * 100).toFixed(0)}% ${isBg ? 'от потребителите' : 'of userbase'}`}
                 isPositive={true}
                 IconComponent={HeartHandshake}
                 color="#134576"
               />
               <MetricCard
-                title={isBg ? 'Проверени бизнеси' : 'Verified Businesses'}
-                value="1,640"
-                change="+8.4%"
+                title={isBg ? 'Регистрирани бизнеси' : 'Registered Businesses'}
+                value={businesses.length.toLocaleString()}
+                change={`${verifiedBusinesses.length} ${isBg ? 'верифицирани' : 'verified'}`}
                 isPositive={true}
                 IconComponent={ShieldCheck}
                 color="#10B981"
               />
               <MetricCard
                 title={isBg ? 'Активни събития' : 'Active Events'}
-                value="3,284"
-                change="+22.0%"
-                isPositive={true}
+                value={events.length.toLocaleString()}
+                change={isBg ? 'Планирани в платформата' : 'Scheduled on platform'}
+                isPositive={events.length > 0}
                 IconComponent={Calendar}
                 color="#F59E0B"
               />
               <MetricCard
-                title={isBg ? 'Месечни резервации' : 'Monthly Bookings'}
-                value="1,248"
-                change="+19.5%"
-                isPositive={true}
+                title={isBg ? 'Резервации' : 'Bookings'}
+                value={bookings.length.toLocaleString()}
+                change={`${confirmedBookings.length} ${isBg ? 'потвърдени' : 'confirmed'}`}
+                isPositive={bookings.length > 0}
                 IconComponent={CalendarCheck}
                 color="#0D8DB8"
               />
               <MetricCard
-                title={isBg ? 'Приходи на платформата' : 'Platform Revenue'}
-                value="€24,820"
-                change="+28.3%"
-                isPositive={true}
+                title={isBg ? 'Оборот (GMV) / Приходи' : 'Platform GMV & Fees'}
+                value={`€${totalGmv.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`}
+                change={`€${totalPlatformRevenue.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 })} ${isBg ? 'комисионни такси' : 'platform fee'}`}
+                isPositive={totalGmv > 0}
                 IconComponent={Euro}
                 color="#059669"
               />
             </div>
 
-            {/* Charts */}
+            {/* Real-time Charts */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm">
                 <div className="flex justify-between items-center mb-4">
                   <div>
-                    <h3 className="font-extrabold text-slate-900 text-base">
-                      {isBg ? 'Оборот (GMV) & Приходи на платформата (€)' : 'Platform GMV & Revenue (€)'}
+                    <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
+                      <span>{isBg ? 'Оборот (GMV) & Приходи по месеци (€)' : 'Platform GMV & Revenue by Month (€)'}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
+                        {isBg ? 'Реални резервации' : 'Live Data'}
+                      </span>
                     </h3>
                     <span className="text-xs text-slate-400">
-                      {isBg ? 'Общ обем на транзакциите в България' : 'Gross merchandise volume across Bulgaria'}
+                      {isBg ? 'Оборот от потвърдени събития и транзакции в Cloud Firestore' : 'Gross merchandise volume from Firestore bookings'}
                     </span>
                   </div>
                   <span className="px-3 py-1 rounded-full text-xs font-bold bg-cyan-50 text-cyan-700 border border-cyan-100">
-                    {isBg ? 'Растеж 2026' : '2026 Growth'}
+                    {isBg ? 'Оборот 2026' : '2026 Season'}
                   </span>
                 </div>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={gmvData}>
+                    <AreaChart data={dynamicGmvData}>
                       <defs>
                         <linearGradient id="gmvGrad" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="5%" stopColor="#0D8DB8" stopOpacity={0.4} />
@@ -202,15 +412,15 @@ export const AdminDashboardPage: React.FC = () => {
                     {isBg ? 'Изпълнители по категории' : 'Providers by Category'}
                   </h3>
                   <span className="text-xs text-slate-400 block mb-4">
-                    {isBg ? 'Активни регистрирани бизнеси' : 'Active registered vendors'}
+                    {isBg ? 'Реално регистрирани бизнеси във Firestore' : 'Active registered businesses in Firestore'}
                   </span>
                 </div>
                 <div className="h-64">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={categoryDistribution} layout="vertical">
+                    <BarChart data={dynamicCategoryDistribution} layout="vertical">
                       <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#F1F5F9" />
-                      <XAxis type="number" stroke="#94A3B8" />
-                      <YAxis dataKey="name" type="category" width={90} stroke="#94A3B8" tick={{ fontSize: 11 }} />
+                      <XAxis type="number" stroke="#94A3B8" allowDecimals={false} />
+                      <YAxis dataKey="name" type="category" width={110} stroke="#94A3B8" tick={{ fontSize: 11 }} />
                       <Tooltip />
                       <Bar dataKey="count" fill="#0D8DB8" radius={[0, 6, 6, 0]} />
                     </BarChart>
@@ -219,7 +429,7 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Cloud Firestore Control */}
+            {/* Cloud Firestore Live Collections Control */}
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="flex items-center gap-3">
@@ -237,8 +447,8 @@ export const AdminDashboardPage: React.FC = () => {
                     </div>
                     <p className="text-xs text-slate-500 leading-relaxed mt-0.5">
                       {isBg
-                        ? 'Управление и синхронизиране на 12-те основни колекции в базата данни с реални примерни данни.'
-                        : 'Manage and seed the 12 core marketplace database collections with sample data & security rules.'}
+                        ? 'Преглед на реалния брой документи за всяка от 14-те колекции в базата данни на Eventor.'
+                        : 'Accurate live document counts across all 14 database collections in Cloud Firestore.'}
                     </p>
                   </div>
                 </div>
@@ -255,7 +465,7 @@ export const AdminDashboardPage: React.FC = () => {
                     ) : (
                       <>
                         <CloudUpload className="w-3.5 h-3.5" />
-                        <span>{isBg ? 'Инициализирай Firestore' : 'Seed Firestore'}</span>
+                        <span>{isBg ? 'Инициализирай базата' : 'Seed Missing'}</span>
                       </>
                     )}
                   </button>
@@ -278,40 +488,49 @@ export const AdminDashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Collections Grid */}
+              {/* Collections Grid with Accurate Live Counts */}
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 pt-4 border-t border-slate-100">
-                {[
-                  { name: 'categories', label: isBg ? 'Категории' : 'Categories', icon: Layers },
-                  { name: 'businesses', label: isBg ? 'Бизнес профили' : 'Businesses', icon: Building2 },
-                  { name: 'users', label: isBg ? 'Потребители' : 'Users', icon: Users },
-                  { name: 'events', label: isBg ? 'Събития' : 'Events', icon: Calendar },
-                  { name: 'requests', label: isBg ? 'Запитвания' : 'Requests (RFQ)', icon: FileText },
-                  { name: 'offers', label: isBg ? 'Оферти' : 'Offers / Quotes', icon: Tag },
-                  { name: 'bookings', label: isBg ? 'Резервации' : 'Bookings', icon: CalendarCheck },
-                  { name: 'reviews', label: isBg ? 'Отзиви' : 'Reviews', icon: Star },
-                  { name: 'conversations', label: isBg ? 'Съобщения' : 'Messages', icon: MessageSquare },
-                  { name: 'verificationApplications', label: isBg ? 'Верификации' : 'Verifications', icon: ShieldCheck },
-                  { name: 'promotions', label: isBg ? 'Промоции' : 'Promotions', icon: Megaphone },
-                  { name: 'auditLogs', label: isBg ? 'Одитен журнал' : 'Audit Logs', icon: FileText },
-                  { name: 'subscriptionPlans', label: isBg ? 'Планове' : 'Subscription Plans', icon: CreditCard },
-                ].map((col) => {
+                {collectionsList.map((col) => {
                   const Icon = col.icon;
+                  // Look up count from Firestore fetch, or fallback to storage arrays
+                  const count =
+                    collectionCounts[col.name] !== undefined
+                      ? collectionCounts[col.name]
+                      : col.name === 'users'
+                      ? users.length
+                      : col.name === 'businesses'
+                      ? businesses.length
+                      : col.name === 'categories'
+                      ? categories.length
+                      : col.name === 'bookings'
+                      ? bookings.length
+                      : col.name === 'events'
+                      ? events.length
+                      : col.name === 'transactions'
+                      ? transactions.length
+                      : col.name === 'auditLogs'
+                      ? auditLogs.length
+                      : 0;
+
                   return (
                     <div
                       key={col.name}
-                      className="p-3 bg-slate-50 rounded-2xl border border-slate-200/60 flex items-center justify-between text-xs"
+                      className="p-3 bg-slate-50 hover:bg-slate-100/70 rounded-2xl border border-slate-200/60 flex items-center justify-between text-xs transition"
                     >
                       <div className="flex items-center gap-2 min-w-0">
                         <Icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span className="font-mono text-slate-800 font-semibold truncate">{col.name}</span>
+                        <div className="truncate">
+                          <span className="font-mono text-slate-800 font-semibold block truncate">{col.name}</span>
+                          <span className="text-[10px] text-slate-400 block">{col.label}</span>
+                        </div>
                       </div>
-                      {initResult?.counts && initResult.counts[col.name] !== undefined ? (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0">
-                          {initResult.counts[col.name]} docs
+                      {count > 0 ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0 font-mono">
+                          {count} {count === 1 ? 'doc' : 'docs'}
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600 shrink-0">
-                          {isBg ? 'Готов' : 'Ready'}
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 text-slate-600 shrink-0 font-mono">
+                          0 docs
                         </span>
                       )}
                     </div>
@@ -346,13 +565,18 @@ export const AdminDashboardPage: React.FC = () => {
               )}
             </div>
 
-            {/* Audit Trail Table */}
+            {/* Live Audit Trail Table */}
             <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-4">
               <div className="flex justify-between items-center">
-                <h3 className="text-base font-extrabold text-slate-900">
-                  {isBg ? 'Одитен журнал на събитията в реално време' : 'Live Platform Audit Trail'}
-                </h3>
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-base font-extrabold text-slate-900">
+                    {isBg ? 'Одитен журнал на събитията в реално време' : 'Live Platform Audit Trail'}
+                  </h3>
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    Cloud Firestore
+                  </span>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-600 font-mono">
                   {auditLogs.length} {isBg ? 'записа' : 'events'}
                 </span>
               </div>

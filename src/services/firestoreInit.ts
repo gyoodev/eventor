@@ -123,6 +123,22 @@ export async function fetchCollectionFromFirestore<T = any>(colName: string): Pr
 }
 
 /**
+ * Fetch all documents and accurate size count from a Firestore collection
+ */
+export async function fetchCollectionWithCountFromFirestore<T = any>(colName: string): Promise<{ items: T[]; count: number }> {
+  try {
+    const snap = await getDocs(collection(db, colName));
+    return {
+      items: snap.docs.map((d) => d.data() as T),
+      count: snap.size,
+    };
+  } catch (err) {
+    console.warn(`Notice fetching ${colName} from Firestore:`, err);
+    return { items: [], count: 0 };
+  }
+}
+
+/**
  * Sync a single document to Firestore
  */
 export async function syncDocToFirestore(colName: string, id: string, data: any): Promise<void> {
@@ -131,6 +147,96 @@ export async function syncDocToFirestore(colName: string, id: string, data: any)
   } catch (err) {
     console.warn(`Error syncing doc ${id} to ${colName} in Firestore:`, err);
   }
+}
+
+export interface FirestoreDashboardData {
+  categories: any[];
+  businesses: any[];
+  users: any[];
+  events: any[];
+  requests: any[];
+  offers: any[];
+  bookings: any[];
+  reviews: any[];
+  conversations: any[];
+  verificationApplications: any[];
+  promotions: any[];
+  auditLogs: any[];
+  subscriptionPlans: any[];
+  transactions: any[];
+  counts: Record<string, number>;
+}
+
+/**
+ * Comprehensive real-time fetch of all collections and accurate document counts for Admin Dashboard
+ */
+export async function fetchFirestoreDashboardData(): Promise<FirestoreDashboardData> {
+  const [
+    categoriesRes,
+    businessesRes,
+    usersRes,
+    eventsRes,
+    requestsRes,
+    offersRes,
+    bookingsRes,
+    reviewsRes,
+    conversationsRes,
+    verificationsRes,
+    promotionsRes,
+    auditLogsRes,
+    subscriptionPlansRes,
+    transactionsRes,
+  ] = await Promise.all([
+    fetchCollectionWithCountFromFirestore('categories'),
+    fetchCollectionWithCountFromFirestore('businesses'),
+    fetchCollectionWithCountFromFirestore('users'),
+    fetchCollectionWithCountFromFirestore('events'),
+    fetchCollectionWithCountFromFirestore('requests'),
+    fetchCollectionWithCountFromFirestore('offers'),
+    fetchCollectionWithCountFromFirestore('bookings'),
+    fetchCollectionWithCountFromFirestore('reviews'),
+    fetchCollectionWithCountFromFirestore('conversations'),
+    fetchCollectionWithCountFromFirestore('verificationApplications'),
+    fetchCollectionWithCountFromFirestore('promotions'),
+    fetchCollectionWithCountFromFirestore('auditLogs'),
+    fetchCollectionWithCountFromFirestore('subscriptionPlans'),
+    fetchCollectionWithCountFromFirestore('transactions'),
+  ]);
+
+  const counts: Record<string, number> = {
+    categories: categoriesRes.count,
+    businesses: businessesRes.count,
+    users: usersRes.count,
+    events: eventsRes.count,
+    requests: requestsRes.count,
+    offers: offersRes.count,
+    bookings: bookingsRes.count,
+    reviews: reviewsRes.count,
+    conversations: conversationsRes.count,
+    verificationApplications: verificationsRes.count,
+    promotions: promotionsRes.count,
+    auditLogs: auditLogsRes.count,
+    subscriptionPlans: subscriptionPlansRes.count,
+    transactions: transactionsRes.count,
+  };
+
+  return {
+    categories: categoriesRes.items,
+    businesses: businessesRes.items,
+    users: usersRes.items,
+    events: eventsRes.items,
+    requests: requestsRes.items,
+    offers: offersRes.items,
+    bookings: bookingsRes.items,
+    reviews: reviewsRes.items,
+    conversations: conversationsRes.items,
+    verificationApplications: verificationsRes.items,
+    promotions: promotionsRes.items,
+    auditLogs: auditLogsRes.items,
+    subscriptionPlans: subscriptionPlansRes.items,
+    transactions: transactionsRes.items,
+    counts,
+  };
 }
 
 /**

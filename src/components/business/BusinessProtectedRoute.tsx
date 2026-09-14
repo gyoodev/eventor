@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { storage } from '../../services/storageService';
 import { User } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -15,6 +15,7 @@ export const BusinessProtectedRoute: React.FC<BusinessProtectedRouteProps> = ({ 
   const isBg = language === 'bg';
   const { showToast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [currentUser, setCurrentUser] = useState<User | null>(() => storage.getCurrentUser());
 
@@ -34,25 +35,31 @@ export const BusinessProtectedRoute: React.FC<BusinessProtectedRouteProps> = ({ 
       currentUser.role === 'ADMIN');
 
   if (isBusinessOrAdmin) {
+    const isOnboarding = location.pathname.startsWith('/business/onboarding');
+    // If business user without a business, redirect to onboarding wizard unless already there or admin
+    if (!isOnboarding && currentUser.role !== 'ADMIN' && !storage.hasBusiness(currentUser.id)) {
+      return <Navigate to="/business/onboarding" replace />;
+    }
     return <>{children}</>;
   }
 
   const handleUpgradeToBusiness = () => {
     if (!currentUser) {
-      navigate('/login?redirect=/business/dashboard');
+      navigate('/login?redirect=/business/onboarding');
       return;
     }
     const updatedUser: User = {
       ...currentUser,
-      role: 'BUSINESS',
+      role: 'BUSINESS_OWNER',
     };
     storage.updateUser(updatedUser);
     showToast(
       isBg
-        ? 'Честито! Вашият профил беше успешно превключен на Бизнес партньор.'
-        : 'Congratulations! Your account role is now Business Partner.',
+        ? 'Честито! Вашият профил беше успешно превключен на Бизнес партньор. Настройте вашата първа витрина!'
+        : 'Congratulations! Your account role is now Business Partner. Set up your storefront!',
       'success'
     );
+    navigate('/business/onboarding');
   };
 
   return (

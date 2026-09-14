@@ -244,14 +244,12 @@ export const BusinessSidebar: React.FC<BusinessSidebarProps> = ({ onNavClick }) 
       {/* Public Storefront Link */}
       <div className="pt-2 border-t border-slate-100">
         <Link
-          to={`/business/${currentBiz?.slug || 'biz-1'}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/70 transition group"
+          to={`/business/${currentBiz?.slug || currentBiz?.id || 'biz-1'}`}
+          className="flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold bg-slate-50 text-slate-700 hover:bg-slate-100 hover:text-slate-900 border border-slate-200/70 transition group cursor-pointer"
         >
           <div className="flex items-center gap-2 truncate">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
-            <span className="truncate">{isBg ? 'Виж профила в сайта' : 'View Public Storefront'}</span>
+            <span className="truncate">{isBg ? 'Виж витрината в сайта' : 'View Public Storefront'}</span>
           </div>
           <ArrowUpRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-700 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform shrink-0" />
         </Link>
