@@ -22,6 +22,7 @@ import {
   ShieldCheck,
   Banknote,
   Link as LinkIcon,
+  Copy,
 } from 'lucide-react';
 
 export const AdminSettingsPage: React.FC = () => {
@@ -419,25 +420,59 @@ export const AdminSettingsPage: React.FC = () => {
                 </div>
 
                 {/* Webhook endpoint */}
-                <div className="md:col-span-2 p-3.5 bg-slate-900 text-slate-300 rounded-2xl border border-slate-800 flex items-center justify-between gap-3 text-xs">
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-bold uppercase text-slate-400 block mb-0.5">
-                      PayPal Webhook URL (IPN):
-                    </span>
-                    <span className="font-mono text-cyan-300 text-[11px] truncate block">
-                      {settings.paypalWebhookUrl || 'https://api.eventor.bg/v1/webhooks/paypal'}
+                <div className="md:col-span-2 p-4 bg-slate-900 text-slate-200 rounded-2xl border border-slate-800 space-y-2.5 text-xs">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      PayPal Webhook URL (IPN / Event Notifications):
+                    </label>
+                    <span className="text-[10px] text-cyan-400 font-mono">
+                      {isBg ? 'Въведете този адрес в PayPal Developer Dashboard' : 'Paste into PayPal Developer Dashboard'}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      navigator.clipboard.writeText(settings.paypalWebhookUrl || 'https://api.eventor.bg/v1/webhooks/paypal');
-                      showToast(isBg ? 'Webhook URL беше копиран!' : 'Webhook URL copied!', 'success');
-                    }}
-                    className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs shrink-0 transition cursor-pointer"
-                  >
-                    {isBg ? 'Копирай' : 'Copy'}
-                  </button>
+
+                  {(() => {
+                    const siteOrigin =
+                      typeof window !== 'undefined' && window.location && window.location.origin
+                        ? window.location.origin
+                        : 'https://eventor.bg';
+                    const dynamicWebhookUrl = `${siteOrigin}/api/webhooks/paypal`;
+                    const currentWebhookUrl = settings.paypalWebhookUrl || dynamicWebhookUrl;
+
+                    return (
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="url"
+                          value={currentWebhookUrl}
+                          onChange={(e) => handleChange('paypalWebhookUrl', e.target.value)}
+                          placeholder={dynamicWebhookUrl}
+                          className="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-800/90 border border-slate-700 font-mono text-cyan-300 text-xs focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(currentWebhookUrl);
+                            showToast(isBg ? 'Webhook URL беше копиран в клипборда!' : 'Webhook URL copied to clipboard!', 'success');
+                          }}
+                          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition cursor-pointer shrink-0 shadow-sm active:scale-95"
+                        >
+                          <Copy className="w-3.5 h-3.5" />
+                          <span>{isBg ? 'Копирай' : 'Copy'}</span>
+                        </button>
+                      </div>
+                    );
+                  })()}
+
+                  <div className="p-2.5 bg-slate-950/60 rounded-xl border border-slate-800/80 text-[11px] text-slate-400 space-y-1">
+                    <div className="font-bold text-slate-300">
+                      {isBg ? 'Препоръчани събития за абониране в PayPal:' : 'Recommended PayPal Webhook Events:'}
+                    </div>
+                    <div className="font-mono text-cyan-400/90 text-[10px] flex flex-wrap gap-2">
+                      <span className="px-1.5 py-0.5 bg-slate-800 rounded">PAYMENT.CAPTURE.COMPLETED</span>
+                      <span className="px-1.5 py-0.5 bg-slate-800 rounded">PAYMENT.CAPTURE.DENIED</span>
+                      <span className="px-1.5 py-0.5 bg-slate-800 rounded">PAYMENT.CAPTURE.REFUNDED</span>
+                      <span className="px-1.5 py-0.5 bg-slate-800 rounded">CHECKOUT.ORDER.APPROVED</span>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>

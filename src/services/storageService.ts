@@ -1815,7 +1815,21 @@ class StorageService {
   // --- Platform Settings ---
   public getSettings(): PlatformSettings {
     const raw = localStorage.getItem('ep_platform_settings');
-    return raw ? JSON.parse(raw) : DEFAULT_PLATFORM_SETTINGS;
+    const dynamicDefaultUrl =
+      typeof window !== 'undefined' && window.location && window.location.origin
+        ? `${window.location.origin}/api/webhooks/paypal`
+        : 'https://eventor.bg/api/webhooks/paypal';
+
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.paypalWebhookUrl || parsed.paypalWebhookUrl.includes('api.eventor.bg')) {
+          parsed.paypalWebhookUrl = dynamicDefaultUrl;
+        }
+        return { ...DEFAULT_PLATFORM_SETTINGS, ...parsed };
+      } catch (e) {}
+    }
+    return { ...DEFAULT_PLATFORM_SETTINGS, paypalWebhookUrl: dynamicDefaultUrl };
   }
 
   public saveSettings(settings: PlatformSettings): void {
@@ -1954,6 +1968,13 @@ class StorageService {
   }
 }
 
+export const getDefaultWebhookUrl = (): string => {
+  if (typeof window !== 'undefined' && window.location && window.location.origin) {
+    return `${window.location.origin}/api/webhooks/paypal`;
+  }
+  return 'https://eventor.bg/api/webhooks/paypal';
+};
+
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   platformCommissionPercent: 5,
   escrowDepositPercent: 20,
@@ -1969,7 +1990,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   paypalSecret: 'sb-secret-key-eventor-live-secure',
   paypalCurrency: 'EUR',
   paypalAutoCapture: true,
-  paypalWebhookUrl: 'https://api.eventor.bg/v1/webhooks/paypal',
+  paypalWebhookUrl: getDefaultWebhookUrl(),
   cashDepositAllowed: true,
   platformFeePercentage: 2,
   escrowReleaseDays: 7,
