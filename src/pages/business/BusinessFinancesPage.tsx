@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { BusinessLayout } from '../../components/business/BusinessLayout';
 import { InvoiceModal } from '../../components/business/InvoiceModal';
 import { storage } from '../../services/storageService';
@@ -407,7 +407,7 @@ export const BusinessFinancesPage: React.FC = () => {
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
                               <CreditCard className="w-3 h-3 text-blue-600" />
-                              <span>PayPal</span>
+                              <span>{t.paymentMethod === 'CARD' ? (isBg ? 'Карта' : 'Card') : 'PayPal'}</span>
                             </span>
                           )}
                         </td>

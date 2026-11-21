@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+﻿import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { storage } from '../../services/storageService';
 import { User, NotificationItem, Category, Business, NavMenuItem } from '../../types';
@@ -169,7 +169,7 @@ export const Navbar: React.FC = () => {
           <EventorLogo size="md" clickable={true} className="mr-6 shrink-0" />
 
           {/* Centered Logical Navigation Groups */}
-          <div className="hidden lg:flex items-center gap-2 flex-1" ref={navCenterRef}>
+          <div className="hidden xl:flex items-center gap-2 flex-1" ref={navCenterRef}>
             <div className="flex items-center gap-1">
               {/* GROUP 1: EXPLORE & CATEGORIES (Mega Menu) */}
               <div className="relative">
@@ -391,12 +391,13 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* Right Action Suite & Controls */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            {/* Notifications Bell */}
+          <div className="flex items-center gap-2 shrink-0 min-w-0">
+            {/* Notifications Bell - only for logged-in users */}
+            {currentUser && (
             <div className="relative">
               <button
                 type="button"
-                className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-cyan-700 relative flex items-center justify-center transition-colors cursor-pointer"
+                className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-cyan-700 relative flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 onClick={() => {
                   setShowNotifs(!showNotifs);
                   setShowUserMenu(false);
@@ -461,6 +462,7 @@ export const Navbar: React.FC = () => {
                 </div>
               )}
             </div>
+            )}
 
             {/* User Profile Or Guest Auth */}
             {currentUser ? (
@@ -609,7 +611,7 @@ export const Navbar: React.FC = () => {
                 </Link>
                 <Link
                   to="/register"
-                  className="hidden sm:inline-flex btn-primary-modern text-xs py-1.5 px-4 shadow-sm"
+                  className="hidden md:inline-flex btn-primary-modern text-xs py-1.5 px-4 shadow-sm"
                 >
                   {t('nav.register')}
                 </Link>
@@ -629,7 +631,7 @@ export const Navbar: React.FC = () => {
                   </button>
 
                   {showUserMenu && (
-                    <div className="absolute right-0 mt-2 w-64 bg-white border border-slate-200 rounded-3xl shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
+                    <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-3xl shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
                       <div className="px-3 py-2 border-b border-slate-100 mb-2 bg-slate-50/70 rounded-2xl">
                         <div className="font-bold text-slate-800 text-xs">{language === 'bg' ? 'Добре дошли в Eventor' : 'Welcome to Eventor'}</div>
                         <div className="text-slate-400 text-[11px]">{language === 'bg' ? 'Влезте или направете регистрация' : 'Sign in or register an account'}</div>
@@ -704,7 +706,7 @@ export const Navbar: React.FC = () => {
             {/* Mobile Hamburger Button */}
             <button
               type="button"
-              className={`lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+              className={`xl:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all cursor-pointer ${
                 showMobileNav
                   ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/20'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
@@ -722,13 +724,13 @@ export const Navbar: React.FC = () => {
           <>
             {/* Backdrop */}
             <div
-              className="fixed inset-0 top-[57px] sm:top-[65px] bg-slate-950/40 backdrop-blur-xs z-30 lg:hidden animate-in fade-in duration-200"
+              className="fixed inset-0 top-[57px] sm:top-[65px] bg-slate-950/40 backdrop-blur-xs z-30 xl:hidden animate-in fade-in duration-200"
               onClick={() => setShowMobileNav(false)}
               aria-hidden="true"
             />
 
             {/* Drawer Sheet */}
-            <div className="fixed inset-x-0 top-[57px] sm:top-[65px] max-h-[calc(100vh-57px)] sm:max-h-[calc(100vh-65px)] overflow-y-auto bg-white border-b border-slate-200 shadow-2xl z-40 p-4 sm:p-6 lg:hidden animate-in slide-in-from-top-2 duration-200">
+            <div className="fixed inset-x-0 top-[57px] sm:top-[65px] max-h-[calc(100vh-57px)] sm:max-h-[calc(100vh-65px)] overflow-y-auto bg-white border-b border-slate-200 shadow-2xl z-40 p-4 sm:p-6 xl:hidden animate-in slide-in-from-top-2 duration-200">
               <div className="flex flex-col gap-4 max-w-lg mx-auto">
                 {/* 1. User Identity or Guest Quick Auth Bar */}
                 {currentUser ? (

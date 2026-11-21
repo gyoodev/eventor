@@ -1,4 +1,4 @@
-export type Role = 'ADMIN' | 'CUSTOMER' | 'BUSINESS_OWNER' | 'BUSINESS_MANAGER' | 'BUSINESS_STAFF' | 'BUSINESS';
+﻿export type Role = 'ADMIN' | 'CUSTOMER' | 'BUSINESS_OWNER' | 'BUSINESS_MANAGER' | 'BUSINESS_STAFF' | 'BUSINESS';
 
 export type EventType =
   | 'Wedding'
@@ -248,7 +248,7 @@ export interface Booking {
   createdAt: string;
   paidAt?: string;
   hasReview?: boolean;
-  paymentMethod?: 'PAYPAL' | 'CASH';
+  paymentMethod?: 'PAYPAL' | 'CARD' | 'CASH';
   paypalTransactionId?: string;
   paypalOrderId?: string;
   paypalCaptureId?: string;
@@ -282,6 +282,7 @@ export interface Transaction {
   currency: string;
   type: TransactionType;
   paymentMethod: 'PAYPAL' | 'CARD' | 'CASH';
+  fundingSource?: 'PAYPAL_BALANCE' | 'PAY_LATER' | 'CARD' | 'CASH_ON_DELIVERY';
   status: TransactionStatus;
   transactionRef: string;
   receiptUrl?: string;

@@ -1,4 +1,4 @@
-import {
+﻿import {
   Business,
   CustomerEvent,
   CustomerRequest,
@@ -1297,7 +1297,10 @@ class StorageService {
       purchaseDescription?: string;
       depositAmount?: number;
       platformFee?: number;
-      paymentMethod?: 'PAYPAL' | 'CASH';
+      paymentMethod?: 'PAYPAL' | 'CASH' | 'CARD';
+      fundingSource?: 'PAYPAL_BALANCE' | 'PAY_LATER' | 'CARD' | 'CASH_ON_DELIVERY';
+      grossAmount?: number;
+      netAmount?: number;
     }
   ) {
     const offers = this.getOffers();
@@ -1309,11 +1312,13 @@ class StorageService {
     syncDocToFirestore('offers', target.id, target);
 
     const isCash = paymentDetails?.paymentMethod === 'CASH';
+    const isCard = paymentDetails?.paymentMethod === 'CARD' || paymentDetails?.fundingSource === 'CARD';
+    const storedPaymentMethod: 'CASH' | 'CARD' | 'PAYPAL' = isCash ? 'CASH' : isCard ? 'CARD' : 'PAYPAL';
     const calculatedDeposit = paymentDetails?.depositAmount ?? Math.round(target.price * 0.2);
     const calculatedFee = isCash ? 0 : (paymentDetails?.platformFee ?? Math.round(target.price * 0.02));
     const generatedTxId =
       paymentDetails?.paypalTransactionId ||
-      (isCash ? `CASH-EVT-${Date.now().toString().slice(-8)}` : `PAYID-EVT-${Date.now().toString().slice(-8)}`);
+      (isCash ? `CASH-EVT-${Date.now().toString().slice(-8)}` : isCard ? `CARD-EVT-${Date.now().toString().slice(-8)}` : `PAYID-EVT-${Date.now().toString().slice(-8)}`);
     const defaultDescription =
       paymentDetails?.purchaseDescription ||
       (isCash
@@ -1344,7 +1349,7 @@ class StorageService {
       serviceSummary: target.description.slice(0, 80) + '...',
       createdAt: new Date().toISOString().split('T')[0],
       paidAt: new Date().toISOString().split('T')[0],
-      paymentMethod: isCash ? 'CASH' : 'PAYPAL',
+      paymentMethod: storedPaymentMethod,
       paypalTransactionId: generatedTxId,
       paypalOrderId: paymentDetails?.paypalOrderId,
       paypalCaptureId: paymentDetails?.paypalCaptureId,
@@ -1369,9 +1374,13 @@ class StorageService {
       businessId: newBooking.businessId,
       businessName: newBooking.businessName,
       amount: calculatedDeposit,
+      grossAmount: paymentDetails?.grossAmount ?? calculatedDeposit,
+      platformFee: calculatedFee,
+      netAmount: paymentDetails?.netAmount ?? (calculatedDeposit - calculatedFee),
       currency: 'EUR',
       type: 'DEPOSIT',
-      paymentMethod: isCash ? 'CASH' : 'PAYPAL',
+      paymentMethod: storedPaymentMethod,
+      fundingSource: paymentDetails?.fundingSource,
       status: isCash ? 'PENDING' : 'COMPLETED',
       transactionRef: generatedTxId,
       description: defaultDescription,
@@ -1384,7 +1393,10 @@ class StorageService {
 
   public createDirectBooking(
     bookingData: Omit<Booking, 'id' | 'createdAt' | 'paidAt' | 'status'> & {
-      paymentMethod?: 'PAYPAL' | 'CASH';
+      paymentMethod?: 'PAYPAL' | 'CASH' | 'CARD';
+      fundingSource?: 'PAYPAL_BALANCE' | 'PAY_LATER' | 'CARD' | 'CASH_ON_DELIVERY';
+      grossAmount?: number;
+      netAmount?: number;
       paypalTransactionId?: string;
       paypalOrderId?: string;
       paypalCaptureId?: string;
@@ -1392,10 +1404,13 @@ class StorageService {
     }
   ) {
     const isCash = bookingData.paymentMethod === 'CASH';
+    const isCard = bookingData.paymentMethod === 'CARD' || bookingData.fundingSource === 'CARD';
+    const storedPaymentMethod: 'CASH' | 'CARD' | 'PAYPAL' = isCash ? 'CASH' : isCard ? 'CARD' : 'PAYPAL';
     const depositAmt = bookingData.depositAmount || Math.round(bookingData.totalAmount * 0.2);
+    const platformFee = bookingData.platformFee ?? (isCash ? 0 : Math.round(bookingData.totalAmount * 0.02));
     const txId =
       bookingData.paypalTransactionId ||
-      (isCash ? `CASH-EVT-${Date.now().toString().slice(-8)}` : `PAYID-EVT-${Date.now().toString().slice(-8)}`);
+      (isCash ? `CASH-EVT-${Date.now().toString().slice(-8)}` : isCard ? `CARD-EVT-${Date.now().toString().slice(-8)}` : `PAYID-EVT-${Date.now().toString().slice(-8)}`);
 
     const newBooking: Booking = {
       ...bookingData,
@@ -1403,9 +1418,10 @@ class StorageService {
       status: 'CONFIRMED',
       createdAt: new Date().toISOString().split('T')[0],
       paidAt: new Date().toISOString().split('T')[0],
-      paymentMethod: isCash ? 'CASH' : 'PAYPAL',
+      paymentMethod: storedPaymentMethod,
       paypalTransactionId: txId,
       depositAmount: depositAmt,
+      platformFee: platformFee,
       remainingBalance: Math.max(0, bookingData.totalAmount - depositAmt),
       depositStatus: isCash ? 'PENDING' : 'PAID',
       depositPaidAt: isCash ? undefined : new Date().toISOString(),
@@ -1426,9 +1442,13 @@ class StorageService {
       businessId: newBooking.businessId,
       businessName: newBooking.businessName,
       amount: depositAmt,
+      grossAmount: bookingData.grossAmount ?? depositAmt,
+      platformFee: platformFee,
+      netAmount: bookingData.netAmount ?? (depositAmt - platformFee),
       currency: 'EUR',
       type: 'DEPOSIT',
-      paymentMethod: isCash ? 'CASH' : 'PAYPAL',
+      paymentMethod: storedPaymentMethod,
+      fundingSource: bookingData.fundingSource,
       status: isCash ? 'PENDING' : 'COMPLETED',
       transactionRef: txId,
       description: newBooking.purchaseDescription || 'Initial Escrow Deposit',

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -251,6 +251,25 @@ export const PricingPage: React.FC = () => {
   };
 
   const handlePaymentSuccess = (result: PayPalSuccessResult) => {
+    const user = storage.getCurrentUser();
+    storage.createTransaction({
+      customerId: user?.id || 'guest',
+      customerName: user?.name || 'Customer',
+      customerEmail: user?.email || 'customer@eventor.bg',
+      amount: result.depositAmount,
+      grossAmount: result.grossAmount ?? result.depositAmount,
+      platformFee: result.platformFee ?? 0,
+      netAmount: result.netAmount ?? result.depositAmount,
+      currency: 'EUR',
+      type: 'SUBSCRIPTION',
+      paymentMethod: result.paymentMethod === 'CARD' || result.fundingSource === 'CARD' ? 'CARD' : 'PAYPAL',
+      fundingSource: result.fundingSource,
+      status: 'COMPLETED',
+      transactionRef: result.captureId || result.transactionId || `SUB-${Date.now()}`,
+      description: result.purchaseDescription || 'Business Subscription Plan',
+      completedAt: new Date().toISOString(),
+    });
+
     showToast(
       isBg
         ? `PayPal абонаментът е потвърден успешно! ${result.purchaseDescription}`

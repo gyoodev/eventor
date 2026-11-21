@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Tag,
@@ -46,8 +46,11 @@ export const CustomerOffersPage: React.FC = () => {
         paypalCaptureId: result.captureId,
         purchaseDescription: result.purchaseDescription,
         depositAmount: result.depositAmount,
+        grossAmount: result.grossAmount ?? result.depositAmount,
         platformFee: result.platformFee,
+        netAmount: result.netAmount ?? (result.depositAmount - (result.platformFee ?? 0)),
         paymentMethod: result.paymentMethod,
+        fundingSource: result.fundingSource,
       });
       showToast(
         result.paymentMethod === 'CASH'

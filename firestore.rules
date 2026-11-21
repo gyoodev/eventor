@@ -1,14 +1,12 @@
-rules_version = '2';
+﻿rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // =========================================================================
     // Eventor Cloud Firestore Security Rules
-    // Synchronized with storageService.ts, firestoreInit.ts & Admin CMS
     // =========================================================================
 
-    // --- Helper Functions ---
     function isAuthenticated() {
       return request.auth != null;
     }
@@ -42,43 +40,43 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // 1. Categories & Taxonomy (Managed in AdminCategoriesPage & firestoreInit)
+    // 1. Categories & Taxonomy
     // =========================================================================
     match /categories/{categoryId} {
       allow read: if true;
-      allow write: if true; // Open for initial catalog seed and Admin CMS
+      allow write: if isAdmin();
     }
 
     // =========================================================================
-    // 2. Navigation Menu CMS (Managed in CMS menu manager)
+    // 2. Navigation Menu CMS
     // =========================================================================
     match /navMenu/{menuItemId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin();
     }
 
     // =========================================================================
-    // 3. Subscription Plans (Managed in AdminSubscriptionsPage & firestoreInit)
+    // 3. Subscription Plans
     // =========================================================================
     match /subscriptionPlans/{planId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin();
     }
 
     // =========================================================================
-    // 4. Platform Settings (Platform Fee %, Escrow % in AdminSettingsPage)
+    // 4. Platform Settings
     // =========================================================================
     match /settings/{settingId} {
       allow read: if true;
-      allow write: if true;
+      allow write: if isAdmin();
     }
 
     // =========================================================================
-    // 5. Email Templates (Managed in AdminEmailsPage)
+    // 5. Email Templates
     // =========================================================================
     match /emailTemplates/{templateId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isAdmin();
+      allow write: if isAdmin();
     }
 
     // =========================================================================
@@ -86,47 +84,71 @@ service cloud.firestore {
     // =========================================================================
     match /businesses/{businessId} {
       allow read: if true;
-      allow write: if true;
+      // Business owner can update their own record; admin can write any
+      allow create: if isAuthenticated();
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.ownerId == request.auth.uid);
+      allow delete: if isAdmin();
     }
 
     // =========================================================================
-    // 7. Users (Customers, Business Owners, Administrators)
+    // 7. Users
     // =========================================================================
     match /users/{userId} {
-      allow read: if true;
-      allow write: if true; // Open for registration, profile updates, and admin user management
+      // Users can read/write their own doc; admin reads all
+      allow read: if isAdmin() || isOwner(userId);
+      allow create: if isAuthenticated();
+      allow update: if isAdmin() || isOwner(userId);
+      allow delete: if isAdmin();
     }
 
     // =========================================================================
-    // 8. Events (Customer Planned Celebrations)
+    // 8. Events
     // =========================================================================
     match /events/{eventId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
+      allow create: if isAuthenticated();
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
+      allow delete: if isAdmin();
     }
 
     // =========================================================================
-    // 9. Requests (RFQ Leads & Inquiries for Vendors)
+    // 9. Requests (RFQ)
     // =========================================================================
     match /requests/{requestId} {
-      allow read: if true;
-      allow write: if true;
+      // Businesses can read all requests to find work; customer reads own; admin reads all
+      allow read: if isAdmin() || isBusiness() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
+      allow create: if isAuthenticated();
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.customerId == request.auth.uid) || isBusiness();
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
     }
 
     // =========================================================================
-    // 10. Offers (Proposals submitted by Vendors)
+    // 10. Offers (Proposals by Vendors)
     // =========================================================================
     match /offers/{offerId} {
-      allow read: if true;
-      allow write: if true;
+      // Business reads/writes their own offers; customer reads offers on their requests; admin all
+      allow read: if isAdmin()
+        || (isAuthenticated() && resource.data.businessId == request.auth.uid)
+        || (isAuthenticated() && resource.data.customerId == request.auth.uid);
+      allow create: if isBusiness();
+      allow update: if isAdmin()
+        || (isAuthenticated() && resource.data.businessId == request.auth.uid)
+        || (isAuthenticated() && resource.data.customerId == request.auth.uid);
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.businessId == request.auth.uid);
     }
 
     // =========================================================================
     // 11. Bookings & Escrow Payments
     // =========================================================================
     match /bookings/{bookingId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isAdmin()
+        || (isAuthenticated() && resource.data.customerId == request.auth.uid)
+        || (isAuthenticated() && resource.data.businessId == request.auth.uid);
+      allow create: if isAuthenticated();
+      allow update: if isAdmin()
+        || (isAuthenticated() && resource.data.customerId == request.auth.uid)
+        || (isAuthenticated() && resource.data.businessId == request.auth.uid);
+      allow delete: if isAdmin();
     }
 
     // =========================================================================
@@ -134,17 +156,28 @@ service cloud.firestore {
     // =========================================================================
     match /reviews/{reviewId} {
       allow read: if true;
-      allow write: if true;
+      allow create: if isAuthenticated();
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.customerId == request.auth.uid);
+      allow delete: if isAdmin();
     }
 
     // =========================================================================
-    // 13. Conversations & Messages (Real-Time Chat)
+    // 13. Conversations & Messages
     // =========================================================================
     match /conversations/{conversationId} {
-      allow read, write: if true;
+      allow read: if isAdmin()
+        || (isAuthenticated() && request.auth.uid in resource.data.participantIds);
+      allow create: if isAuthenticated();
+      allow update: if isAdmin()
+        || (isAuthenticated() && request.auth.uid in resource.data.participantIds);
+      allow delete: if isAdmin();
 
       match /messages/{messageId} {
-        allow read, write: if true;
+        allow read: if isAdmin()
+          || (isAuthenticated() && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds);
+        allow create: if isAuthenticated()
+          && request.auth.uid in get(/databases/$(database)/documents/conversations/$(conversationId)).data.participantIds;
+        allow update, delete: if isAdmin();
       }
     }
 
@@ -152,50 +185,64 @@ service cloud.firestore {
     // 14. In-App Notifications
     // =========================================================================
     match /notifications/{notificationId} {
-      allow read, write: if true;
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated();
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
     }
 
     // =========================================================================
-    // 15. Verification Applications (KYC & Commercial Registry Verification)
+    // 15. Verification Applications (KYC)
     // =========================================================================
     match /verificationApplications/{appId} {
-      allow read, write: if true;
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow create: if isAuthenticated();
+      allow update: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
+      allow delete: if isAdmin();
     }
 
     // =========================================================================
-    // 16. Promotions & Sponsored Ads (Managed in AdminPromotionsPage)
+    // 16. Promotions & Sponsored Ads
     // =========================================================================
     match /promotions/{promoId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     // =========================================================================
-    // 17. Audit Logs & System Activity (Admin Compliance & Security)
+    // 17. Audit Logs (Admin Compliance)
     // =========================================================================
     match /auditLogs/{logId} {
-      allow read, write: if true;
+      allow read: if isAdmin();
+      allow create: if isAuthenticated();
+      allow update, delete: if isAdmin();
     }
 
     // =========================================================================
-    // 18. Transactions & Escrow Payments (PayPal, Card, Cash Deposit Records)
+    // 18. Transactions
     // =========================================================================
     match /transactions/{transactionId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isAdmin()
+        || (isAuthenticated() && resource.data.customerId == request.auth.uid)
+        || (isAuthenticated() && resource.data.businessId == request.auth.uid);
+      allow create: if isAuthenticated();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
 
     // =========================================================================
-    // 19. Payout Requests (Vendor Bank IBAN Withdrawals)
+    // 19. Payout Requests
     // =========================================================================
     match /payoutRequests/{payoutId} {
-      allow read: if true;
-      allow write: if true;
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.businessId == request.auth.uid);
+      allow create: if isBusiness();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
 
-    // Default catch-all
+    // Default deny-all catch-all (replaces the open if true)
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if isAdmin();
     }
   }
 }
-

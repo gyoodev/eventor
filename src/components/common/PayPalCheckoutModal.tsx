@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BusinessOffer, PayPalCheckoutItem } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -28,11 +28,13 @@ export interface PayPalSuccessResult {
   transactionId: string;
   orderId: string;
   captureId: string;
-  paymentMethod: 'PAYPAL' | 'CASH';
+  paymentMethod: 'PAYPAL' | 'CARD' | 'CASH';
   fundingSource: 'PAYPAL_BALANCE' | 'PAY_LATER' | 'CARD' | 'CASH_ON_DELIVERY';
   totalCharged: number;
   depositAmount: number;
+  grossAmount?: number;
   platformFee: number;
+  netAmount?: number;
   purchaseDescription: string;
   paidAt: string;
   payerEmail: string;
@@ -153,7 +155,9 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
         fundingSource: 'CASH_ON_DELIVERY',
         totalCharged: deposit,
         depositAmount: deposit,
+        grossAmount: deposit,
         platformFee: 0,
+        netAmount: deposit,
         purchaseDescription: cashDesc,
         paidAt: new Date().toISOString(),
         payerEmail,
@@ -214,11 +218,13 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
         transactionId: capture.id,
         orderId: order.id,
         captureId: capture.id,
-        paymentMethod: 'PAYPAL',
+        paymentMethod: fundingSource === 'CARD' ? 'CARD' : 'PAYPAL',
         fundingSource,
         totalCharged,
         depositAmount: deposit,
+        grossAmount: deposit,
         platformFee: fee,
+        netAmount: deposit - fee,
         purchaseDescription: itemDescription,
         paidAt: capture.createTime,
         payerEmail: capture.payer.emailAddress,

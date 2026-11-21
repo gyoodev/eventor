@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -149,10 +149,13 @@ export const BusinessDetailPage: React.FC = () => {
         businessCategory: business.categoryName,
         totalAmount: selectedPackageForPayPal.totalPrice,
         depositAmount: result.depositAmount,
+        grossAmount: result.grossAmount ?? result.depositAmount,
         platformFee: result.platformFee,
+        netAmount: result.netAmount ?? (result.depositAmount - (result.platformFee ?? 0)),
         eventDate: activeEvent?.date || new Date().toISOString().split('T')[0],
         serviceSummary: selectedPackageForPayPal.name,
         paymentMethod: result.paymentMethod,
+        fundingSource: result.fundingSource,
         paypalTransactionId: result.captureId || result.transactionId,
         paypalOrderId: result.orderId,
         paypalCaptureId: result.captureId,
