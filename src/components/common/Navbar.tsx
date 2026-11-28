@@ -151,8 +151,18 @@ export const Navbar: React.FC = () => {
   };
 
   // Dynamic nav items from CMS
-  const planningItems = navMenu.filter((i) => i.group === 'planning' && i.isActive);
-  const businessItems = navMenu.filter((i) => i.group === 'business' && i.isActive);
+  // Profile & dashboard links belong in the profile button, not in the main navbar
+  const planningItems = navMenu.filter((i) => {
+    if (i.group !== 'planning' || !i.isActive) return false;
+    if (i.id === 'menu-my-events' || i.path === '/events' || i.path === '/my-events') return false;
+    return true;
+  });
+
+  const businessItems = navMenu.filter((i) => {
+    if (i.group !== 'business' || !i.isActive) return false;
+    if (i.id === 'menu-leads' || i.path === '/business/leads' || i.path.startsWith('/business/dashboard')) return false;
+    return true;
+  });
 
   return (
     <header className="sticky top-0 z-40 transition-all duration-200">
@@ -169,7 +179,7 @@ export const Navbar: React.FC = () => {
           <EventorLogo size="md" clickable={true} className="mr-6 shrink-0" />
 
           {/* Centered Logical Navigation Groups */}
-          <div className="hidden xl:flex items-center gap-2 flex-1" ref={navCenterRef}>
+          <div className="hidden lg:flex items-center justify-between gap-3 flex-1" ref={navCenterRef}>
             <div className="flex items-center gap-1">
               {/* GROUP 1: EXPLORE & CATEGORIES (Mega Menu) */}
               <div className="relative">
@@ -388,6 +398,34 @@ export const Navbar: React.FC = () => {
                 )}
               </div>
             </div>
+
+            {/* When user is NOT logged in: Auth & Language links in main navigation */}
+            {!currentUser && (
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  to="/login"
+                  className="px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-700 hover:bg-slate-100 hover:text-cyan-700 transition-colors whitespace-nowrap"
+                >
+                  {t('nav.login')}
+                </Link>
+                <Link
+                  to="/register"
+                  className="btn-primary-modern text-xs py-1.5 px-4 shadow-sm whitespace-nowrap"
+                >
+                  {t('nav.register')}
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setLanguage(language === 'bg' ? 'en' : 'bg')}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                  title={language === 'bg' ? 'Switch to English' : 'Превключи на Български'}
+                  aria-label="Language Toggle"
+                >
+                  <Globe className="w-3.5 h-3.5 text-cyan-600" />
+                  <span className="text-[11px] uppercase font-extrabold">{language}</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Right Action Suite & Controls */}
@@ -602,111 +640,23 @@ export const Navbar: React.FC = () => {
                 )}
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 sm:gap-2">
-                <Link
-                  to="/login"
-                  className="hidden sm:inline-flex px-3.5 py-1.5 rounded-full text-xs font-bold text-slate-700 hover:bg-slate-100 transition-colors"
-                >
-                  {t('nav.login')}
-                </Link>
-                <Link
-                  to="/register"
-                  className="hidden md:inline-flex btn-primary-modern text-xs py-1.5 px-4 shadow-sm"
-                >
-                  {t('nav.register')}
-                </Link>
-                {/* Guest Profile Menu Button */}
-                <div className="relative">
-                  <button
-                    type="button"
-                    className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors cursor-pointer"
-                    onClick={() => {
-                      setShowUserMenu(!showUserMenu);
-                      setShowNotifs(false);
-                    }}
-                    title={language === 'bg' ? 'Профил и език' : 'Profile & Language'}
-                    aria-label="Profile Menu"
-                  >
-                    <UserIcon className="w-4 h-4 text-slate-600" />
-                  </button>
-
-                  {showUserMenu && (
-                    <div className="absolute right-0 mt-2 w-64 max-w-[calc(100vw-2rem)] bg-white border border-slate-200 rounded-3xl shadow-2xl p-2.5 z-50 animate-in fade-in zoom-in-95 duration-150">
-                      <div className="px-3 py-2 border-b border-slate-100 mb-2 bg-slate-50/70 rounded-2xl">
-                        <div className="font-bold text-slate-800 text-xs">{language === 'bg' ? 'Добре дошли в Eventor' : 'Welcome to Eventor'}</div>
-                        <div className="text-slate-400 text-[11px]">{language === 'bg' ? 'Влезте или направете регистрация' : 'Sign in or register an account'}</div>
-                      </div>
-
-                      <div className="space-y-1 mb-2">
-                        <Link
-                          to="/login"
-                          onClick={() => setShowUserMenu(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
-                        >
-                          <UserIcon className="w-4 h-4 text-cyan-600" />
-                          <span>{t('nav.login')}</span>
-                        </Link>
-                        <Link
-                          to="/register"
-                          onClick={() => setShowUserMenu(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-2xl hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
-                        >
-                          <Plus className="w-4 h-4 text-cyan-600" />
-                          <span>{t('nav.register')}</span>
-                        </Link>
-                      </div>
-
-                      <div className="border-t border-slate-100 my-1.5"></div>
-
-                      {/* Language Selector */}
-                      <div className="px-3 py-2">
-                        <div className="flex items-center justify-between text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                          <span className="flex items-center gap-1.5">
-                            <Globe className="w-3.5 h-3.5 text-cyan-600" />
-                            <span>{language === 'bg' ? 'Език' : 'Language'}</span>
-                          </span>
-                          <span className="text-[10px] font-extrabold text-cyan-700 bg-cyan-50 px-1.5 py-0.5 rounded">
-                            {language.toUpperCase()}
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-2xl border border-slate-200/70">
-                          <button
-                            type="button"
-                            onClick={() => setLanguage('bg')}
-                            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                              language === 'bg'
-                                ? 'bg-white text-slate-900 shadow-sm'
-                                : 'text-slate-500 hover:text-slate-800'
-                            }`}
-                          >
-                            <span className="text-xs">🇧🇬</span>
-                            <span>Български</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setLanguage('en')}
-                            className={`flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                              language === 'en'
-                                ? 'bg-white text-slate-900 shadow-sm'
-                                : 'text-slate-500 hover:text-slate-800'
-                            }`}
-                          >
-                            <span className="text-xs">🇬🇧</span>
-                            <span>English</span>
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </div>
+              /* When NOT logged in: No profile icon button! Only mobile language toggle */
+              <button
+                type="button"
+                onClick={() => setLanguage(language === 'bg' ? 'en' : 'bg')}
+                className="lg:hidden flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer"
+                title={language === 'bg' ? 'Switch to English' : 'Превключи на Български'}
+                aria-label="Language Toggle"
+              >
+                <span>{language === 'bg' ? '🇧🇬' : '🇬🇧'}</span>
+                <span className="text-[11px] uppercase font-extrabold">{language}</span>
+              </button>
             )}
 
             {/* Mobile Hamburger Button */}
             <button
               type="button"
-              className={`xl:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all cursor-pointer ${
+              className={`lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center transition-all cursor-pointer ${
                 showMobileNav
                   ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/20'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
@@ -724,13 +674,13 @@ export const Navbar: React.FC = () => {
           <>
             {/* Backdrop */}
             <div
-              className="fixed inset-0 top-[57px] sm:top-[65px] bg-slate-950/40 backdrop-blur-xs z-30 xl:hidden animate-in fade-in duration-200"
+              className="fixed inset-0 top-[57px] sm:top-[65px] bg-slate-950/40 backdrop-blur-xs z-30 lg:hidden animate-in fade-in duration-200"
               onClick={() => setShowMobileNav(false)}
               aria-hidden="true"
             />
 
             {/* Drawer Sheet */}
-            <div className="fixed inset-x-0 top-[57px] sm:top-[65px] max-h-[calc(100vh-57px)] sm:max-h-[calc(100vh-65px)] overflow-y-auto bg-white border-b border-slate-200 shadow-2xl z-40 p-4 sm:p-6 xl:hidden animate-in slide-in-from-top-2 duration-200">
+            <div className="fixed inset-x-0 top-[57px] sm:top-[65px] max-h-[calc(100vh-57px)] sm:max-h-[calc(100vh-65px)] overflow-y-auto bg-white border-b border-slate-200 shadow-2xl z-40 p-4 sm:p-6 lg:hidden animate-in slide-in-from-top-2 duration-200">
               <div className="flex flex-col gap-4 max-w-lg mx-auto">
                 {/* 1. User Identity or Guest Quick Auth Bar */}
                 {currentUser ? (
