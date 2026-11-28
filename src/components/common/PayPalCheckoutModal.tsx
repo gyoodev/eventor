@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BusinessOffer, PayPalCheckoutItem } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -140,35 +140,46 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
     setErrorMessage(null);
     setStepStatus('creating_order');
 
-    setTimeout(() => {
-      const generatedCode = `CASH-EVT-${Date.now().toString().slice(-8)}`;
-      const cashDesc =
-        language === 'bg'
-          ? `В брой / На място: Резервация за "${itemName}" на ${eventContext}. Изпълнител: ${providerName}`
-          : `Cash on Delivery: Reservation for "${itemName}" on ${eventContext}. Vendor: ${providerName}`;
+    setTimeout(async () => {
+      try {
+        if (!Number.isFinite(deposit) || deposit <= 0) {
+          throw new Error(language === 'bg' ? 'Невалидна сума за резервация.' : 'Invalid reservation deposit amount.');
+        }
 
-      const result: PayPalSuccessResult = {
-        transactionId: generatedCode,
-        orderId: `ORDER-${generatedCode}`,
-        captureId: generatedCode,
-        paymentMethod: 'CASH',
-        fundingSource: 'CASH_ON_DELIVERY',
-        totalCharged: deposit,
-        depositAmount: deposit,
-        grossAmount: deposit,
-        platformFee: 0,
-        netAmount: deposit,
-        purchaseDescription: cashDesc,
-        paidAt: new Date().toISOString(),
-        payerEmail,
-        payerName,
-        status: 'COMPLETED',
-      };
+        const generatedCode = `CASH-EVT-${Date.now().toString().slice(-8)}`;
+        const cashDesc =
+          language === 'bg'
+            ? `В брой / На място: Резервация за "${itemName}" на ${eventContext}. Изпълнител: ${providerName}`
+            : `Cash on Delivery: Reservation for "${itemName}" on ${eventContext}. Vendor: ${providerName}`;
 
-      setStepStatus('completed');
-      setPaymentResult(result);
-      onSuccess(result);
-      setProcessing(false);
+        const result: PayPalSuccessResult = {
+          transactionId: generatedCode,
+          orderId: `ORDER-${generatedCode}`,
+          captureId: generatedCode,
+          paymentMethod: 'CASH',
+          fundingSource: 'CASH_ON_DELIVERY',
+          totalCharged: deposit,
+          depositAmount: deposit,
+          grossAmount: deposit,
+          platformFee: 0,
+          netAmount: deposit,
+          purchaseDescription: cashDesc,
+          paidAt: new Date().toISOString(),
+          payerEmail,
+          payerName,
+          status: 'COMPLETED',
+        };
+
+        await Promise.resolve(onSuccess(result));
+        setStepStatus('completed');
+        setPaymentResult(result);
+      } catch (err: any) {
+        console.error('Cash Reservation Error:', err);
+        setErrorMessage(err?.message || (language === 'bg' ? 'Грешка при потвърждаване на резервацията в брой.' : 'Could not confirm cash reservation.'));
+        setStepStatus('failed');
+      } finally {
+        setProcessing(false);
+      }
     }, 500);
   };
 
@@ -178,6 +189,20 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
     setActiveFunding(fundingSource);
 
     try {
+      if (fundingSource === 'CARD') {
+        const isDefaultMasked = cardNumber.includes('••••');
+        const digitsOnly = cardNumber.replace(/\D/g, '');
+        if (!isDefaultMasked && digitsOnly.length < 13) {
+          throw new Error(language === 'bg' ? 'Моля, въведете валиден номер на карта (поне 13 цифри).' : 'Please enter a valid card number.');
+        }
+        if (!/^\d{2}\s*\/\s*\d{2}$/.test(expiry.trim())) {
+          throw new Error(language === 'bg' ? 'Невалидна дата на валидност (MM/YY).' : 'Invalid expiry date (MM/YY).');
+        }
+        if (!/^\d{3,4}$/.test(cvc.trim())) {
+          throw new Error(language === 'bg' ? 'Невалиден CVV/CVC код (3-4 цифри).' : 'Invalid CVV/CVC code (3-4 digits).');
+        }
+      }
+
       // Step 1: PayPal Checkout Phase — Create Order with intent CAPTURE
       setStepStatus('creating_order');
       const order = await paypalService.createOrder({
@@ -232,9 +257,9 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
         status: 'COMPLETED',
       };
 
+      await Promise.resolve(onSuccess(result));
       setStepStatus('completed');
       setPaymentResult(result);
-      onSuccess(result);
     } catch (err: any) {
       console.error('PayPal Checkout/Capture Error:', err);
       setErrorMessage(err?.message || 'PayPal transaction could not be completed.');

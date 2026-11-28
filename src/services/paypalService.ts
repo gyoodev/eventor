@@ -135,6 +135,14 @@ class PayPalService {
    * Generates a PayPal order with intent CAPTURE and itemized purchase description.
    */
   public async createOrder(params: PayPalCreateOrderParams): Promise<PayPalOrder> {
+    if (!params.purchaseUnits || params.purchaseUnits.length === 0) {
+      throw new Error('Order must contain at least one purchase unit.');
+    }
+    const totalVal = params.purchaseUnits.reduce((sum, u) => sum + (u.amount?.value || 0), 0);
+    if (!Number.isFinite(totalVal) || totalVal <= 0) {
+      throw new Error('Invalid payment amount. Total must be greater than zero.');
+    }
+
     const timestamp = Date.now();
     const generatedOrderId = `EC-${Math.random().toString(36).substring(2, 8).toUpperCase()}${timestamp.toString().slice(-4)}`;
 
@@ -178,6 +186,13 @@ class PayPalService {
       purchaseDescription: string;
     }
   ): Promise<PayPalCapture> {
+    if (!orderId || !orderId.trim()) {
+      throw new Error('Missing PayPal Order ID for capture.');
+    }
+    if (!Number.isFinite(details.totalAmount) || details.totalAmount <= 0) {
+      throw new Error('Invalid capture amount.');
+    }
+
     // Simulated network capture roundtrip
     await new Promise((res) => setTimeout(res, 800));
 

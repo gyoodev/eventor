@@ -8,12 +8,12 @@ import { useTranslation } from '../../i18n/LanguageContext';
 export const BusinessCalendarPage: React.FC = () => {
   const { language } = useTranslation();
   const [bookings, setBookings] = useState<Booking[]>(storage.getBookings());
-  const businesses = storage.getBusinesses();
-  const currentBiz = businesses.find((b) => b.id === 'biz-1') || businesses[0] || { id: 'biz-1' };
+  const [currentBiz, setCurrentBiz] = useState(() => storage.getActiveBusiness());
 
   useEffect(() => {
     return storage.subscribe(() => {
       setBookings(storage.getBookings());
+      setCurrentBiz(storage.getActiveBusiness());
     });
   }, []);
 

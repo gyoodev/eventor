@@ -248,8 +248,11 @@ export const EventWorkspacePage: React.FC = () => {
               paypalCaptureId: result.captureId,
               purchaseDescription: result.purchaseDescription,
               depositAmount: result.depositAmount,
+              grossAmount: result.grossAmount ?? result.depositAmount,
               platformFee: result.platformFee,
+              netAmount: result.netAmount ?? (result.depositAmount - (result.platformFee ?? 0)),
               paymentMethod: result.paymentMethod,
+              fundingSource: result.fundingSource,
             }
           : undefined
       );

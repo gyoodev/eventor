@@ -271,7 +271,7 @@ class StorageService {
       // 1. Events for this user (or all events if admin)
       const eventsRef = collection(db, 'events');
       const eventsQuery = user.role === 'ADMIN' ? eventsRef : query(eventsRef, where('customerId', '==', user.id));
-      const un緻Events = onSnapshot(
+      const unsubEvents = onSnapshot(
         eventsQuery,
         (snapshot) => {
           const items = snapshot.docs.map((d) => d.data() as CustomerEvent);
@@ -280,12 +280,12 @@ class StorageService {
         },
         (err) => console.warn('User events listener:', err.message)
       );
-      this.userListenersUnsubscribe.push(un緻Events);
+      this.userListenersUnsubscribe.push(unsubEvents);
 
       // 2. Requests for this user (or broadcast requests for business/admin)
       const requestsRef = collection(db, 'requests');
       const requestsQuery = user.role === 'CUSTOMER' ? query(requestsRef, where('customerId', '==', user.id)) : requestsRef;
-      const un緻Requests = onSnapshot(
+      const unsubRequests = onSnapshot(
         requestsQuery,
         (snapshot) => {
           const items = snapshot.docs.map((d) => d.data() as CustomerRequest);
@@ -294,16 +294,19 @@ class StorageService {
         },
         (err) => console.warn('User requests listener:', err.message)
       );
-      this.userListenersUnsubscribe.push(un緻Requests);
+      this.userListenersUnsubscribe.push(unsubRequests);
+
+      const userBiz = user.role === 'BUSINESS_OWNER' || user.role === 'BUSINESS' ? this.getBusinessForUser(user.id) : undefined;
+      const bizId = userBiz?.id || user.id;
 
       // 3. Bookings for this user
       const bookingsRef = collection(db, 'bookings');
       const bookingsQuery =
         user.role === 'CUSTOMER'
           ? query(bookingsRef, where('customerId', '==', user.id))
-          : user.role === 'BUSINESS_OWNER'
-          ? query(bookingsRef, where('businessId', '==', user.id))
-          : bookingsRef;
+          : user.role === 'BUSINESS_OWNER' || user.role === 'BUSINESS'
+            ? query(bookingsRef, where('businessId', '==', bizId))
+            : bookingsRef;
       const unSubBookings = onSnapshot(
         bookingsQuery,
         (snapshot) => {
@@ -334,9 +337,9 @@ class StorageService {
       const txQuery =
         user.role === 'ADMIN'
           ? txRef
-          : user.role === 'BUSINESS_OWNER'
-          ? query(txRef, where('businessId', '==', user.id))
-          : query(txRef, where('customerId', '==', user.id));
+          : user.role === 'BUSINESS_OWNER' || user.role === 'BUSINESS'
+            ? query(txRef, where('businessId', '==', bizId))
+            : query(txRef, where('customerId', '==', user.id));
       const unSubTx = onSnapshot(
         txQuery,
         (snapshot) => {
@@ -349,6 +352,27 @@ class StorageService {
         (err) => console.warn('Transactions listener:', err.message)
       );
       this.userListenersUnsubscribe.push(unSubTx);
+
+      // 6. Real-time In-App Notifications
+      const notifsRef = collection(db, 'notifications');
+      const notifsQuery = user.role === 'ADMIN' ? notifsRef : query(notifsRef, where('userId', '==', user.id));
+      const unsubNotifs = onSnapshot(
+        notifsQuery,
+        (snapshot) => {
+          const remoteItems = snapshot.docs.map((d) => d.data() as NotificationItem);
+          const localItems = this.getNotifications();
+          const mergedMap = new Map<string, NotificationItem>();
+          localItems.forEach((item) => mergedMap.set(item.id, item));
+          remoteItems.forEach((item) => mergedMap.set(item.id, item));
+          const sorted = Array.from(mergedMap.values()).sort((a, b) =>
+            (b.createdAt || '').localeCompare(a.createdAt || '')
+          );
+          localStorage.setItem('ep_notifications', JSON.stringify(sorted));
+          this.notify();
+        },
+        (err) => console.warn('Real-time notifications listener:', err.message)
+      );
+      this.userListenersUnsubscribe.push(unsubNotifs);
     } catch (err) {
       console.warn('Error configuring user-scoped listeners:', err);
     }
@@ -358,7 +382,7 @@ class StorageService {
     this.userListenersUnsubscribe.forEach((unsub) => {
       try {
         unsub();
-      } catch {}
+      } catch { }
     });
     this.userListenersUnsubscribe = [];
   }
@@ -489,7 +513,7 @@ class StorageService {
     if (rawLocal && rawLocal !== 'null') {
       try {
         user = JSON.parse(rawLocal);
-      } catch {}
+      } catch { }
     }
 
     // Tier 2: sessionStorage (Survives in-tab reloads & tab duplicates)
@@ -499,7 +523,7 @@ class StorageService {
         if (rawSession && rawSession !== 'null') {
           user = JSON.parse(rawSession);
         }
-      } catch {}
+      } catch { }
     }
 
     // Tier 3: Cookie (Survives browser close/reopen and storage sandbox isolation)
@@ -509,7 +533,7 @@ class StorageService {
         if (rawCookie && rawCookie !== 'null') {
           user = JSON.parse(rawCookie);
         }
-      } catch {}
+      } catch { }
     }
 
     // If user was restored from a fallback tier, immediately rehydrate all tiers
@@ -523,7 +547,7 @@ class StorageService {
           sessionStorage.setItem('ep_session_user', serialized);
         }
         setSessionCookie('eventor_session_user', serialized, 30);
-      } catch {}
+      } catch { }
     }
 
     return user;
@@ -538,13 +562,13 @@ class StorageService {
         localStorage.setItem('ep_current_user', serialized);
         sessionStorage.setItem('ep_session_user', serialized);
         setSessionCookie('eventor_session_user', serialized, 30);
-      } catch {}
+      } catch { }
     } else {
       try {
         localStorage.removeItem('ep_current_user');
         sessionStorage.removeItem('ep_session_user');
         removeSessionCookie('eventor_session_user');
-      } catch {}
+      } catch { }
     }
     this.notify();
   }
@@ -722,8 +746,8 @@ class StorageService {
 
   public logout(): void {
     try {
-      signOut(auth).catch(() => {});
-    } catch {}
+      signOut(auth).catch(() => { });
+    } catch { }
     this.clearUserRealtimeListeners();
     this.setCurrentUser(null);
     localStorage.removeItem('ep_current_user');
@@ -773,7 +797,7 @@ class StorageService {
             };
           });
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     localStorage.setItem('ep_categories', JSON.stringify(CATEGORIES));
     return CATEGORIES;
@@ -835,7 +859,7 @@ class StorageService {
         if (Array.isArray(parsed) && parsed.length > 0) {
           return parsed.sort((a, b) => a.order - b.order);
         }
-      } catch (e) {}
+      } catch (e) { }
     }
     localStorage.setItem('ep_nav_menu', JSON.stringify(DEFAULT_NAV_MENU));
     return DEFAULT_NAV_MENU;
@@ -1100,7 +1124,7 @@ class StorageService {
       try {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed)) return parsed;
-      } catch (e) {}
+      } catch (e) { }
     }
     const defaultEvents = DEFAULT_INITIAL_EVENTS;
     localStorage.setItem('ep_events', JSON.stringify(defaultEvents));
@@ -1163,7 +1187,7 @@ class StorageService {
       try {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch (e) {}
+      } catch (e) { }
     }
     localStorage.setItem('ep_requests', JSON.stringify(DEFAULT_INITIAL_REQUESTS));
     return DEFAULT_INITIAL_REQUESTS;
@@ -1243,7 +1267,7 @@ class StorageService {
       try {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch (e) {}
+      } catch (e) { }
     }
     localStorage.setItem('ep_offers', JSON.stringify(DEFAULT_INITIAL_OFFERS));
     return DEFAULT_INITIAL_OFFERS;
@@ -1282,6 +1306,16 @@ class StorageService {
       req.status = 'Offers Received';
       localStorage.setItem('ep_requests', JSON.stringify(requests));
       syncDocToFirestore('requests', req.id, req);
+
+      if (req.customerId) {
+        this.addNotification({
+          userId: req.customerId,
+          title: `Нова оферта от ${offer.businessName}`,
+          message: `Получихте оферта за €${offer.price} по запитване "${req.eventTitle}".`,
+          type: 'offer',
+          link: '/offers',
+        });
+      }
     }
 
     this.notify();
@@ -1387,6 +1421,15 @@ class StorageService {
       completedAt: isCash ? undefined : new Date().toISOString(),
     });
 
+    const bizOwner = this.getBusinesses().find((b) => b.id === newBooking.businessId);
+    this.addNotification({
+      userId: bizOwner?.organizationId || newBooking.businessId,
+      title: `Приета оферта за "${newBooking.eventTitle}"`,
+      message: `${newBooking.customerName} потвърди резервация (${storedPaymentMethod}, €${calculatedDeposit}).`,
+      type: 'booking',
+      link: '/business/bookings',
+    });
+
     this.notify();
     return newBooking;
   }
@@ -1453,6 +1496,15 @@ class StorageService {
       transactionRef: txId,
       description: newBooking.purchaseDescription || 'Initial Escrow Deposit',
       completedAt: isCash ? undefined : new Date().toISOString(),
+    });
+
+    const bizOwner = this.getBusinesses().find((b) => b.id === newBooking.businessId);
+    this.addNotification({
+      userId: bizOwner?.organizationId || newBooking.businessId,
+      title: `Нова директна резервация`,
+      message: `${newBooking.customerName} резервира "${newBooking.eventTitle}" (${storedPaymentMethod}, €${depositAmt}).`,
+      type: 'booking',
+      link: '/business/bookings',
     });
 
     this.notify();
@@ -1523,9 +1575,13 @@ class StorageService {
         businessId: target.businessId,
         businessName: target.businessName,
         amount: target.depositAmount,
+        grossAmount: target.depositAmount,
+        platformFee: 0,
+        netAmount: target.depositAmount,
         currency: 'EUR',
         type: 'DEPOSIT',
         paymentMethod: 'CASH',
+        fundingSource: 'CASH_ON_DELIVERY',
         status: 'COMPLETED',
         transactionRef: target.paypalTransactionId || `CASH-EVT-${Date.now().toString().slice(-8)}`,
         receiptUrl: proof.receiptUrl,
@@ -1546,7 +1602,7 @@ class StorageService {
       try {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch {}
+      } catch { }
     }
     // Initial realistic transactions seed
     const initialTxs: Transaction[] = [
@@ -1669,37 +1725,69 @@ class StorageService {
 
     localStorage.setItem('ep_conversations', JSON.stringify(conversations));
     syncDocToFirestore('conversations', conv.id, conv);
+
+    const recipientId =
+      sender.id === conv.customerId
+        ? this.getBusinesses().find((b) => b.id === conv.businessId)?.organizationId || conv.businessId
+        : conv.customerId;
+    if (recipientId && recipientId !== sender.id) {
+      this.addNotification({
+        userId: recipientId,
+        title: `Ново съобщение от ${sender.name}`,
+        message: content.slice(0, 80),
+        type: 'message',
+        link: '/messages',
+      });
+    }
+
     this.notify();
   }
 
   // --- Notifications ---
   public getNotifications(): NotificationItem[] {
     const raw = localStorage.getItem('ep_notifications');
-    return raw ? JSON.parse(raw) : [];
+    if (!raw) return [];
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return [];
+    }
   }
 
   public addNotification(item: Omit<NotificationItem, 'id' | 'read' | 'createdAt'>) {
     const newItem: NotificationItem = {
       ...item,
-      id: `notif-${Date.now()}`,
+      id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
       read: false,
-      createdAt: 'Just now',
+      createdAt: new Date().toISOString(),
     };
     const list = this.getNotifications();
     list.unshift(newItem);
     localStorage.setItem('ep_notifications', JSON.stringify(list));
+    syncDocToFirestore('notifications', newItem.id, newItem);
     this.notify();
+    return newItem;
   }
 
   public markNotificationAsRead(id: string) {
     const list = this.getNotifications().map((n) => (n.id === id ? { ...n, read: true } : n));
     localStorage.setItem('ep_notifications', JSON.stringify(list));
+    syncDocToFirestore('notifications', id, { read: true });
     this.notify();
   }
 
-  public markAllNotificationsAsRead() {
-    const list = this.getNotifications().map((n) => ({ ...n, read: true }));
-    localStorage.setItem('ep_notifications', JSON.stringify(list));
+  public markAllNotificationsAsRead(userId?: string) {
+    const list = this.getNotifications();
+    const updated = list.map((n) => {
+      if (!userId || n.userId === userId || n.userId === 'all') {
+        if (!n.read) {
+          syncDocToFirestore('notifications', n.id, { read: true });
+        }
+        return { ...n, read: true };
+      }
+      return n;
+    });
+    localStorage.setItem('ep_notifications', JSON.stringify(updated));
     this.notify();
   }
 
@@ -2056,7 +2144,7 @@ class StorageService {
           parsed.paypalWebhookUrl = dynamicDefaultUrl;
         }
         return { ...DEFAULT_PLATFORM_SETTINGS, ...parsed };
-      } catch (e) {}
+      } catch (e) { }
     }
     return { ...DEFAULT_PLATFORM_SETTINGS, paypalWebhookUrl: dynamicDefaultUrl };
   }
@@ -2103,7 +2191,7 @@ class StorageService {
       try {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch (e) {}
+      } catch (e) { }
     }
     const seedLogs: AuditLogItem[] = [
       {
@@ -2214,8 +2302,8 @@ class StorageService {
       details === undefined
         ? undefined
         : typeof details === 'string'
-        ? details
-        : JSON.stringify(details);
+          ? details
+          : JSON.stringify(details);
 
     const log: AuditLogItem = {
       id: `log-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,

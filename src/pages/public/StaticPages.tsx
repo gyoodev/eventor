@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -252,10 +252,13 @@ export const PricingPage: React.FC = () => {
 
   const handlePaymentSuccess = (result: PayPalSuccessResult) => {
     const user = storage.getCurrentUser();
+    const userBiz = user ? storage.getBusinessForUser(user.id) : undefined;
     storage.createTransaction({
       customerId: user?.id || 'guest',
       customerName: user?.name || 'Customer',
       customerEmail: user?.email || 'customer@eventor.bg',
+      businessId: userBiz?.id,
+      businessName: userBiz?.name,
       amount: result.depositAmount,
       grossAmount: result.grossAmount ?? result.depositAmount,
       platformFee: result.platformFee ?? 0,
@@ -269,6 +272,15 @@ export const PricingPage: React.FC = () => {
       description: result.purchaseDescription || 'Business Subscription Plan',
       completedAt: new Date().toISOString(),
     });
+
+    if (userBiz && selectedPlanItem) {
+      const matchedTier = selectedPlanItem.name.includes('Premium') || selectedPlanItem.name.includes('VIP')
+        ? 'Premium'
+        : selectedPlanItem.name.includes('Pro')
+        ? 'Pro'
+        : 'Free';
+      storage.updateBusiness({ ...userBiz, subscriptionTier: matchedTier });
+    }
 
     showToast(
       isBg

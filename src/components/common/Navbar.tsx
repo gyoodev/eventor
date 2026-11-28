@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { storage } from '../../services/storageService';
 import { User, NotificationItem, Category, Business, NavMenuItem } from '../../types';
@@ -126,7 +126,27 @@ export const Navbar: React.FC = () => {
     setShowMobileNav(false);
   }, [location.pathname]);
 
-  const unreadNotifs = notifications.filter((n) => !n.read);
+  const userNotifications = currentUser
+    ? notifications.filter(
+        (n) =>
+          n.userId === currentUser.id ||
+          n.userId === 'all' ||
+          (currentUser.role === 'ADMIN' && n.userId === 'admin')
+      )
+    : [];
+  const unreadNotifs = userNotifications.filter((n) => !n.read);
+
+  const formatNotifTime = (val: string) => {
+    if (!val || val === 'Just now') return language === 'bg' ? 'Току-що' : 'Just now';
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return val;
+    return d.toLocaleString(language === 'bg' ? 'bg-BG' : 'en-GB', {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
 
   const handleLogout = () => {
     storage.logout();
@@ -464,18 +484,30 @@ export const Navbar: React.FC = () => {
                         </span>
                       )}
                     </div>
-                    <span className="text-slate-400 text-[11px]">
-                      {language === 'bg' ? 'В реално време' : 'Real-time'}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      {unreadNotifs.length > 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => storage.markAllNotificationsAsRead(currentUser?.id)}
+                          className="text-cyan-600 hover:text-cyan-700 text-[11px] font-bold cursor-pointer"
+                        >
+                          {language === 'bg' ? 'Маркирай всички' : 'Mark all read'}
+                        </button>
+                      ) : (
+                        <span className="text-slate-400 text-[11px]">
+                          {language === 'bg' ? 'В реално време' : 'Real-time'}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="max-h-72 overflow-y-auto">
-                    {notifications.length === 0 ? (
+                    {userNotifications.length === 0 ? (
                       <div className="p-6 text-center text-slate-400 text-xs">
                         {language === 'bg' ? 'Няма нови известия' : 'No notifications yet'}
                       </div>
                     ) : (
-                      notifications.slice(0, 5).map((n) => (
+                      userNotifications.slice(0, 8).map((n) => (
                         <div
                           key={n.id}
                           className={`p-3 border-b border-slate-100 transition-colors cursor-pointer ${
@@ -490,7 +522,7 @@ export const Navbar: React.FC = () => {
                             <div className="flex-1 overflow-hidden">
                               <div className="font-semibold text-slate-800 text-xs">{n.title}</div>
                               <div className="text-slate-500 text-[11px] truncate">{n.message}</div>
-                              <div className="text-slate-400 text-[10px] mt-0.5">{n.createdAt}</div>
+                              <div className="text-slate-400 text-[10px] mt-0.5">{formatNotifTime(n.createdAt)}</div>
                             </div>
                           </div>
                         </div>
