@@ -1,4 +1,4 @@
-﻿import {
+import {
   Business,
   CustomerEvent,
   CustomerRequest,
@@ -1160,17 +1160,24 @@ class StorageService {
     return events.find((e) => e.id === id || e.id.toLowerCase() === id.toLowerCase());
   }
 
-  public saveEvent(event: CustomerEvent) {
+  public saveEvent(event: CustomerEvent): boolean {
+    const currentUser = this.getCurrentUser();
+    if (!currentUser) {
+      console.warn('Guests cannot create or save events. Please sign in or register.');
+      return false;
+    }
+
     const list = this.getEvents();
     const index = list.findIndex((e) => e.id === event.id);
     if (index >= 0) {
       list[index] = event;
     } else {
-      list.unshift(event);
+      list.unshift({ ...event, customerId: currentUser.id });
     }
     localStorage.setItem('ep_events', JSON.stringify(list));
-    syncDocToFirestore('events', event.id, event);
+    syncDocToFirestore('events', event.id, index >= 0 ? event : { ...event, customerId: currentUser.id });
     this.notify();
+    return true;
   }
 
   public deleteEvent(eventId: string): void {

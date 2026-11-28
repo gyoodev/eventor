@@ -103,6 +103,51 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
 
   if (!isOpen) return null;
 
+  if (!currentUser) {
+    return (
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm" onClick={onClose}>
+        <div
+          className="max-w-md w-full bg-white rounded-3xl p-6 sm:p-8 text-center shadow-2xl border border-slate-100"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="w-14 h-14 rounded-2xl bg-cyan-50 text-cyan-600 flex items-center justify-center mx-auto mb-4 border border-cyan-100">
+            <Sparkles className="w-7 h-7" />
+          </div>
+          <h3 className="text-xl font-black text-slate-900 mb-2">
+            {isBg ? 'Необходима е регистрация' : 'Account Required'}
+          </h3>
+          <p className="text-slate-500 text-sm mb-6 leading-relaxed">
+            {isBg
+              ? 'Само регистрирани потребители могат да създават и управляват събития. Влезте в профила си или се регистрирайте безплатно.'
+              : 'Only registered users can create and manage events. Sign in to your account or register for free to start planning.'}
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center">
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                navigate('/register');
+              }}
+              className="btn-primary-modern text-sm py-2.5 px-5 shadow-sm cursor-pointer"
+            >
+              {isBg ? 'Регистрация' : 'Create Account'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                navigate('/login');
+              }}
+              className="px-5 py-2.5 rounded-2xl text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer"
+            >
+              {isBg ? 'Вход' : 'Sign In'}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const totalSteps = 7;
   const progressPercent = Math.round((step / totalSteps) * 100);
   const eventTypes = EVENT_TYPES(isBg);
@@ -113,9 +158,19 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
   };
 
   const handleFinish = () => {
+    if (!currentUser) {
+      showToast(
+        isBg ? 'Само регистрирани потребители могат да създават събития.' : 'Only registered users can create events.',
+        'warning'
+      );
+      onClose();
+      navigate('/login');
+      return;
+    }
+
     const newEvent: CustomerEvent = {
       id: `event-${Date.now()}`,
-      customerId: currentUser ? currentUser.id : 'user-guest',
+      customerId: currentUser.id,
       title: title || (isBg ? `${eventType} в ${city}` : `${eventType} in ${city}`),
       eventType,
       date,
@@ -128,47 +183,47 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
       progressPercent: 25,
       tasks: isBg
         ? [
-            { id: `t1-${Date.now()}`, title: 'Потвърждаване на договор за локация', category: 'Локация', completed: false },
-            { id: `t2-${Date.now()}`, title: 'Ангажиране на главен фотограф', category: 'Фото/Видео', completed: false },
-            { id: `t3-${Date.now()}`, title: 'Избор на кетъринг меню и дегустация', category: 'Кетъринг', completed: false },
-            { id: `t4-${Date.now()}`, title: 'Резервиране на DJ или бенд на живо', category: 'Музика/DJ', completed: false },
-            { id: `t5-${Date.now()}`, title: 'Изпращане на покани до гостите', category: 'Гости', completed: false },
-          ]
+          { id: `t1-${Date.now()}`, title: 'Потвърждаване на договор за локация', category: 'Локация', completed: false },
+          { id: `t2-${Date.now()}`, title: 'Ангажиране на главен фотограф', category: 'Фото/Видео', completed: false },
+          { id: `t3-${Date.now()}`, title: 'Избор на кетъринг меню и дегустация', category: 'Кетъринг', completed: false },
+          { id: `t4-${Date.now()}`, title: 'Резервиране на DJ или бенд на живо', category: 'Музика/DJ', completed: false },
+          { id: `t5-${Date.now()}`, title: 'Изпращане на покани до гостите', category: 'Гости', completed: false },
+        ]
         : [
-            { id: `t1-${Date.now()}`, title: 'Confirm event venue contract', category: 'Venue', completed: false },
-            { id: `t2-${Date.now()}`, title: 'Hire lead photographer', category: 'Photography', completed: false },
-            { id: `t3-${Date.now()}`, title: 'Choose catering menu & tastings', category: 'Catering', completed: false },
-            { id: `t4-${Date.now()}`, title: 'Book DJ or live band', category: 'Music', completed: false },
-            { id: `t5-${Date.now()}`, title: 'Send invitations to guests', category: 'Invitations', completed: false },
-          ],
+          { id: `t1-${Date.now()}`, title: 'Confirm event venue contract', category: 'Venue', completed: false },
+          { id: `t2-${Date.now()}`, title: 'Hire lead photographer', category: 'Photography', completed: false },
+          { id: `t3-${Date.now()}`, title: 'Choose catering menu & tastings', category: 'Catering', completed: false },
+          { id: `t4-${Date.now()}`, title: 'Book DJ or live band', category: 'Music', completed: false },
+          { id: `t5-${Date.now()}`, title: 'Send invitations to guests', category: 'Invitations', completed: false },
+        ],
       budgets: isBg
         ? [
-            { id: `b1-${Date.now()}`, category: 'Локация', allocated: Math.round(budget * 0.35), spent: 0 },
-            { id: `b2-${Date.now()}`, category: 'Кетъринг', allocated: Math.round(budget * 0.25), spent: 0 },
-            { id: `b3-${Date.now()}`, category: 'Фотография', allocated: Math.round(budget * 0.15), spent: 0 },
-            { id: `b4-${Date.now()}`, category: 'DJ и Музика', allocated: Math.round(budget * 0.1), spent: 0 },
-            { id: `b5-${Date.now()}`, category: 'Декорация и Торта', allocated: Math.round(budget * 0.15), spent: 0 },
-          ]
+          { id: `b1-${Date.now()}`, category: 'Локация', allocated: Math.round(budget * 0.35), spent: 0 },
+          { id: `b2-${Date.now()}`, category: 'Кетъринг', allocated: Math.round(budget * 0.25), spent: 0 },
+          { id: `b3-${Date.now()}`, category: 'Фотография', allocated: Math.round(budget * 0.15), spent: 0 },
+          { id: `b4-${Date.now()}`, category: 'DJ и Музика', allocated: Math.round(budget * 0.1), spent: 0 },
+          { id: `b5-${Date.now()}`, category: 'Декорация и Торта', allocated: Math.round(budget * 0.15), spent: 0 },
+        ]
         : [
-            { id: `b1-${Date.now()}`, category: 'Venue', allocated: Math.round(budget * 0.35), spent: 0 },
-            { id: `b2-${Date.now()}`, category: 'Catering', allocated: Math.round(budget * 0.25), spent: 0 },
-            { id: `b3-${Date.now()}`, category: 'Photography', allocated: Math.round(budget * 0.15), spent: 0 },
-            { id: `b4-${Date.now()}`, category: 'Music & DJ', allocated: Math.round(budget * 0.1), spent: 0 },
-            { id: `b5-${Date.now()}`, category: 'Decoration & Cake', allocated: Math.round(budget * 0.15), spent: 0 },
-          ],
+          { id: `b1-${Date.now()}`, category: 'Venue', allocated: Math.round(budget * 0.35), spent: 0 },
+          { id: `b2-${Date.now()}`, category: 'Catering', allocated: Math.round(budget * 0.25), spent: 0 },
+          { id: `b3-${Date.now()}`, category: 'Photography', allocated: Math.round(budget * 0.15), spent: 0 },
+          { id: `b4-${Date.now()}`, category: 'Music & DJ', allocated: Math.round(budget * 0.1), spent: 0 },
+          { id: `b5-${Date.now()}`, category: 'Decoration & Cake', allocated: Math.round(budget * 0.15), spent: 0 },
+        ],
       timeline: isBg
         ? [
-            { id: `tl1-${Date.now()}`, time: '15:00', title: 'Посрещане на гостите', description: 'Коктейл за добре дошли и музика' },
-            { id: `tl2-${Date.now()}`, time: '16:00', title: 'Официален старт на събитието', description: 'Тържествена част и церемония' },
-            { id: `tl3-${Date.now()}`, time: '18:30', title: 'Вечеря и наздравици', description: 'Сервиране на празничното меню' },
-            { id: `tl4-${Date.now()}`, time: '21:00', title: 'Парти и танци', description: 'Откриване на дансинга' },
-          ]
+          { id: `tl1-${Date.now()}`, time: '15:00', title: 'Посрещане на гостите', description: 'Коктейл за добре дошли и музика' },
+          { id: `tl2-${Date.now()}`, time: '16:00', title: 'Официален старт на събитието', description: 'Тържествена част и церемония' },
+          { id: `tl3-${Date.now()}`, time: '18:30', title: 'Вечеря и наздравици', description: 'Сервиране на празничното меню' },
+          { id: `tl4-${Date.now()}`, time: '21:00', title: 'Парти и танци', description: 'Откриване на дансинга' },
+        ]
         : [
-            { id: `tl1-${Date.now()}`, time: '15:00', title: 'Guest Arrival', description: 'Welcome drinks & music' },
-            { id: `tl2-${Date.now()}`, time: '16:00', title: 'Main Ceremony / Event Start', description: 'Official rituals' },
-            { id: `tl3-${Date.now()}`, time: '18:30', title: 'Dinner & Toasts', description: 'Gourmet banquet served' },
-            { id: `tl4-${Date.now()}`, time: '21:00', title: 'Party & Celebration', description: 'Dance floor open' },
-          ],
+          { id: `tl1-${Date.now()}`, time: '15:00', title: 'Guest Arrival', description: 'Welcome drinks & music' },
+          { id: `tl2-${Date.now()}`, time: '16:00', title: 'Main Ceremony / Event Start', description: 'Official rituals' },
+          { id: `tl3-${Date.now()}`, time: '18:30', title: 'Dinner & Toasts', description: 'Gourmet banquet served' },
+          { id: `tl4-${Date.now()}`, time: '21:00', title: 'Party & Celebration', description: 'Dance floor open' },
+        ],
     };
 
     storage.saveEvent(newEvent);
@@ -258,11 +313,10 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
                     return (
                       <div
                         key={item.type}
-                        className={`p-3.5 rounded-2xl border-2 text-left cursor-pointer transition-all ${
-                          selected
-                            ? `${item.border} ${item.bg} shadow-sm`
-                            : 'border-slate-200/80 bg-slate-50/50 hover:border-slate-300 hover:bg-white'
-                        }`}
+                        className={`p-3.5 rounded-2xl border-2 text-left cursor-pointer transition-all ${selected
+                          ? `${item.border} ${item.bg} shadow-sm`
+                          : 'border-slate-200/80 bg-slate-50/50 hover:border-slate-300 hover:bg-white'
+                          }`}
                         onClick={() => {
                           setEventType(item.type as EventType);
                           setTitle(isBg ? `${item.label} тържество` : `${item.type} Celebration`);
@@ -468,9 +522,8 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
                     return (
                       <div
                         key={c.id}
-                        className={`p-2.5 rounded-xl border-2 flex items-center gap-2 cursor-pointer transition-all ${
-                          selected ? 'border-cyan-500 bg-cyan-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white'
-                        }`}
+                        className={`p-2.5 rounded-xl border-2 flex items-center gap-2 cursor-pointer transition-all ${selected ? 'border-cyan-500 bg-cyan-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white'
+                          }`}
                         onClick={() => toggleService(c.name)}
                       >
                         <i className={`bi ${c.icon} text-sm`} />

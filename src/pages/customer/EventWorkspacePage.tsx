@@ -193,6 +193,7 @@ export const EventWorkspacePage: React.FC = () => {
   const bookings = event ? storage.getBookings().filter((b) => b.eventId === event.id || b.eventTitle === event.title) : [];
 
   if (!event) {
+    const activeUser = storage.getCurrentUser();
     return (
       <div className="min-h-[80vh] flex items-center justify-center py-16 px-4 bg-slate-50">
         <EventWizardModal
@@ -205,28 +206,53 @@ export const EventWorkspacePage: React.FC = () => {
             <CalendarPlus className="w-8 h-8" />
           </div>
           <h3 className="text-xl font-black text-slate-900 mb-2">
-            {isBg ? 'Няма намерено събитие' : 'No Event Selected'}
+            {!activeUser
+              ? isBg ? 'Влезте за да създадете събитие' : 'Sign In to Create an Event'
+              : isBg ? 'Няма намерено събитие' : 'No Event Selected'}
           </h3>
           <p className="text-slate-500 text-sm mb-6 leading-relaxed">
-            {isBg
+            {!activeUser
+              ? isBg
+                ? 'Само регистрирани потребители могат да създават и управляват събития в Eventor. Регистрирайте се безплатно или влезте в профила си.'
+                : 'Only registered users can create and manage events on Eventor. Create a free account or sign in to get started.'
+              : isBg
               ? 'Все още нямате създадено събитие или избраното ID не съществува. Създайте вашето събитие сега, за да управлявате бюджета, графика и запитванията си.'
               : 'You do not have an event created yet. Start planning your special day with our automated task tracker, budget allocations, and quotes.'}
           </p>
           <div className="flex flex-col sm:flex-row justify-center gap-3">
-            <button
-              type="button"
-              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-95 transition shadow-sm cursor-pointer"
-              onClick={() => setIsWizardOpen(true)}
-            >
-              <Plus className="w-4 h-4" />
-              <span>{isBg ? 'Създай ново събитие' : 'Create New Event'}</span>
-            </button>
-            <Link
-              to="/events"
-              className="inline-flex items-center justify-center px-5 py-3 rounded-2xl font-bold text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 transition cursor-pointer"
-            >
-              {isBg ? 'Към списъка със събития' : 'View All Events'}
-            </Link>
+            {!activeUser ? (
+              <>
+                <Link
+                  to="/register"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-95 transition shadow-sm cursor-pointer"
+                >
+                  <span>{isBg ? 'Регистрация' : 'Create Account'}</span>
+                </Link>
+                <Link
+                  to="/login"
+                  className="inline-flex items-center justify-center px-5 py-3 rounded-2xl font-bold text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 transition cursor-pointer"
+                >
+                  {isBg ? 'Вход' : 'Sign In'}
+                </Link>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl font-bold text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-95 transition shadow-sm cursor-pointer"
+                  onClick={() => setIsWizardOpen(true)}
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>{isBg ? 'Създай ново събитие' : 'Create New Event'}</span>
+                </button>
+                <Link
+                  to="/events"
+                  className="inline-flex items-center justify-center px-5 py-3 rounded-2xl font-bold text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 transition cursor-pointer"
+                >
+                  {isBg ? 'Към списъка със събития' : 'View All Events'}
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </div>
