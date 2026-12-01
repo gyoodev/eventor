@@ -9,6 +9,7 @@ interface LanguageContextType {
   toggleLanguage: () => void;
   t: (path: string, params?: Record<string, string | number>) => string;
   dictionary: TranslationDictionary;
+  isBg: boolean;
 }
 
 const STORAGE_KEY = 'eventor_language';
@@ -88,7 +89,7 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t, dictionary }}>
+    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t, dictionary, isBg }}>
       {children}
     </LanguageContext.Provider>
   );
@@ -102,7 +103,7 @@ export const useLanguage = (): LanguageContextType => {
   return context;
 };
 
-export const useTranslation = () => {
-  const { t, language, setLanguage, toggleLanguage } = useLanguage();
-  return { t, language, setLanguage, toggleLanguage };
+export const useTranslation = (): TranslationContextType => {
+  const { t, language, isBg, setLanguage, toggleLanguage } = useLanguage();
+  return { t, language, isBg, setLanguage, toggleLanguage };
 };

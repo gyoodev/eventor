@@ -29,7 +29,7 @@ export const BusinessLayout: React.FC<BusinessLayoutProps> = ({
   activeSubtitle,
   actions,
 }) => {
-  const { language } = useTranslation();
+  const { isBg } = useTranslation();
   const isBg = language === 'bg';
   const location = useLocation();
 

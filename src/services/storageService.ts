@@ -77,11 +77,18 @@ function removeSessionCookie(name: string) {
 
 type Listener = () => void;
 
+interface DebounceOptions {
+  leading?: boolean;
+  trailing?: boolean;
+  maxWait?: number;
+}
+
 class StorageService {
   private listeners: Set<Listener> = new Set();
   private firestoreSyncStatus: 'idle' | 'syncing' | 'synced' | 'fallback' = 'idle';
   private realtimeListenersAttached = false;
   private userListenersUnsubscribe: Unsubscribe[] = [];
+  private notifyTimeout: NodeJS.Timeout | null = null;
 
   constructor() {
     this.checkAndPurgeDemoData();
@@ -182,7 +189,17 @@ class StorageService {
   }
 
   private notify() {
-    this.listeners.forEach((fn) => fn());
+    // Clear any existing timeout
+    if (this.notifyTimeout) {
+      clearTimeout(this.notifyTimeout);
+      this.notifyTimeout = null;
+    }
+    
+    // Debounce notifications - wait a small amount to batch multiple updates
+    this.notifyTimeout = setTimeout(() => {
+      this.listeners.forEach((fn) => fn());
+      this.notifyTimeout = null;
+    }, 50); // 50ms debounce window
   }
 
   /**
@@ -263,6 +280,8 @@ class StorageService {
   /**
    * Setup user-scoped listeners once a user is authenticated
    */
+  private prevStorageData: Map<string, string> = new Map();
+
   public setupUserRealtimeListeners(user: User) {
     this.clearUserRealtimeListeners();
     if (typeof window === 'undefined') return;
@@ -275,8 +294,12 @@ class StorageService {
         eventsQuery,
         (snapshot) => {
           const items = snapshot.docs.map((d) => d.data() as CustomerEvent);
-          localStorage.setItem('ep_events', JSON.stringify(items));
-          this.notify();
+          const newData = JSON.stringify(items);
+          if (this.prevStorageData.get('ep_events') !== newData) {
+            localStorage.setItem('ep_events', newData);
+            this.prevStorageData.set('ep_events', newData);
+            this.notify();
+          }
         },
         (err) => console.warn('User events listener:', err.message)
       );
@@ -289,8 +312,12 @@ class StorageService {
         requestsQuery,
         (snapshot) => {
           const items = snapshot.docs.map((d) => d.data() as CustomerRequest);
-          localStorage.setItem('ep_requests', JSON.stringify(items));
-          this.notify();
+          const newData = JSON.stringify(items);
+          if (this.prevStorageData.get('ep_requests') !== newData) {
+            localStorage.setItem('ep_requests', newData);
+            this.prevStorageData.set('ep_requests', newData);
+            this.notify();
+          }
         },
         (err) => console.warn('User requests listener:', err.message)
       );
@@ -311,8 +338,12 @@ class StorageService {
         bookingsQuery,
         (snapshot) => {
           const items = snapshot.docs.map((d) => d.data() as Booking);
-          localStorage.setItem('ep_bookings', JSON.stringify(items));
-          this.notify();
+          const newData = JSON.stringify(items);
+          if (this.prevStorageData.get('ep_bookings') !== newData) {
+            localStorage.setItem('ep_bookings', newData);
+            this.prevStorageData.set('ep_bookings', newData);
+            this.notify();
+          }
         },
         (err) => console.warn('User bookings listener:', err.message)
       );
@@ -324,8 +355,12 @@ class StorageService {
           collection(db, 'users'),
           (snapshot) => {
             const items = snapshot.docs.map((d) => d.data() as User);
-            localStorage.setItem('ep_users', JSON.stringify(items));
-            this.notify();
+            const newData = JSON.stringify(items);
+            if (this.prevStorageData.get('ep_users') !== newData) {
+              localStorage.setItem('ep_users', newData);
+              this.prevStorageData.set('ep_users', newData);
+              this.notify();
+            }
           },
           (err) => console.warn('Admin users listener:', err.message)
         );
@@ -344,8 +379,10 @@ class StorageService {
         txQuery,
         (snapshot) => {
           const items = snapshot.docs.map((d) => d.data() as Transaction);
-          if (items.length > 0) {
-            localStorage.setItem('ep_transactions', JSON.stringify(items));
+          const newData = items.length > 0 ? JSON.stringify(items) : '';
+          if (this.prevStorageData.get('ep_transactions') !== newData) {
+            localStorage.setItem('ep_transactions', newData);
+            this.prevStorageData.set('ep_transactions', newData);
             this.notify();
           }
         },
@@ -367,8 +404,12 @@ class StorageService {
           const sorted = Array.from(mergedMap.values()).sort((a, b) =>
             (b.createdAt || '').localeCompare(a.createdAt || '')
           );
-          localStorage.setItem('ep_notifications', JSON.stringify(sorted));
-          this.notify();
+          const newData = JSON.stringify(sorted);
+          if (this.prevStorageData.get('ep_notifications') !== newData) {
+            localStorage.setItem('ep_notifications', newData);
+            this.prevStorageData.set('ep_notifications', newData);
+            this.notify();
+          }
         },
         (err) => console.warn('Real-time notifications listener:', err.message)
       );
@@ -390,54 +431,65 @@ class StorageService {
   public async syncWithFirestore() {
     if (this.firestoreSyncStatus === 'syncing') return;
     this.firestoreSyncStatus = 'syncing';
-    this.notify();
 
     try {
       const data = await ensureInitialDeploymentSeededAndFetch();
+
+      // Batch all localStorage updates in a single operation
+      const updates: [string, string][] = [];
+
       if (data.categories && data.categories.length > 0) {
-        localStorage.setItem('ep_categories', JSON.stringify(data.categories));
+        updates.push(['ep_categories', JSON.stringify(data.categories)]);
       }
       if (data.businesses) {
-        localStorage.setItem('ep_businesses', JSON.stringify(data.businesses));
+        updates.push(['ep_businesses', JSON.stringify(data.businesses)]);
       }
       if (data.events) {
-        localStorage.setItem('ep_events', JSON.stringify(data.events));
+        updates.push(['ep_events', JSON.stringify(data.events)]);
       }
       if (data.requests) {
-        localStorage.setItem('ep_requests', JSON.stringify(data.requests));
+        updates.push(['ep_requests', JSON.stringify(data.requests)]);
       }
       if (data.offers) {
-        localStorage.setItem('ep_offers', JSON.stringify(data.offers));
+        updates.push(['ep_offers', JSON.stringify(data.offers)]);
       }
       if (data.bookings) {
-        localStorage.setItem('ep_bookings', JSON.stringify(data.bookings));
+        updates.push(['ep_bookings', JSON.stringify(data.bookings)]);
       }
       if (data.reviews) {
-        localStorage.setItem('ep_reviews', JSON.stringify(data.reviews));
+        updates.push(['ep_reviews', JSON.stringify(data.reviews)]);
       }
       if (data.conversations) {
-        localStorage.setItem('ep_conversations', JSON.stringify(data.conversations));
+        updates.push(['ep_conversations', JSON.stringify(data.conversations)]);
       }
       if (data.verificationApplications) {
-        localStorage.setItem('ep_verifications', JSON.stringify(data.verificationApplications));
+        updates.push(['ep_verifications', JSON.stringify(data.verificationApplications)]);
       }
       if (data.promotions) {
-        localStorage.setItem('ep_promotions', JSON.stringify(data.promotions));
+        updates.push(['ep_promotions', JSON.stringify(data.promotions)]);
       }
       if (data.users) {
-        localStorage.setItem('ep_users', JSON.stringify(data.users));
+        updates.push(['ep_users', JSON.stringify(data.users)]);
       }
       if (data.subscriptionPlans && data.subscriptionPlans.length > 0) {
-        localStorage.setItem('ep_subscription_plans', JSON.stringify(data.subscriptionPlans));
+        updates.push(['ep_subscription_plans', JSON.stringify(data.subscriptionPlans)]);
       }
       if (data.auditLogs) {
-        localStorage.setItem('ep_audit_logs', JSON.stringify(data.auditLogs));
+        updates.push(['ep_audit_logs', JSON.stringify(data.auditLogs)]);
       }
       if ((data as any).transactions) {
-        localStorage.setItem('ep_transactions', JSON.stringify((data as any).transactions));
+        updates.push(['ep_transactions', JSON.stringify((data as any).transactions)]);
       }
 
+      // Apply all updates at once
+      updates.forEach(([key, value]) => {
+        try {
+          localStorage.setItem(key, value);
+        } catch { }
+      });
+
       this.firestoreSyncStatus = 'synced';
+      // Notify after all updates are applied
       this.notify();
       console.log('✅ Real data sync complete from Cloud Firestore collections!');
     } catch (err) {
@@ -512,7 +564,10 @@ class StorageService {
     const rawLocal = localStorage.getItem('ep_current_user');
     if (rawLocal && rawLocal !== 'null') {
       try {
-        user = JSON.parse(rawLocal);
+        const parsed = JSON.parse(rawLocal);
+        if (isValidUser(parsed)) {
+          user = parsed as User;
+        }
       } catch { }
     }
 
@@ -521,7 +576,10 @@ class StorageService {
       try {
         const rawSession = sessionStorage.getItem('ep_session_user');
         if (rawSession && rawSession !== 'null') {
-          user = JSON.parse(rawSession);
+          const parsed = JSON.parse(rawSession);
+          if (isValidUser(parsed)) {
+            user = parsed as User;
+          }
         }
       } catch { }
     }
@@ -531,7 +589,10 @@ class StorageService {
       try {
         const rawCookie = getSessionCookie('eventor_session_user');
         if (rawCookie && rawCookie !== 'null') {
-          user = JSON.parse(rawCookie);
+          const parsed = JSON.parse(rawCookie);
+          if (isValidUser(parsed)) {
+            user = parsed as User;
+          }
         }
       } catch { }
     }
@@ -557,12 +618,14 @@ class StorageService {
     if (typeof window === 'undefined') return;
 
     if (user) {
-      const serialized = JSON.stringify(user);
-      try {
-        localStorage.setItem('ep_current_user', serialized);
-        sessionStorage.setItem('ep_session_user', serialized);
-        setSessionCookie('eventor_session_user', serialized, 30);
-      } catch { }
+      if (isValidUser(user)) {
+        const serialized = JSON.stringify(user);
+        try {
+          localStorage.setItem('ep_current_user', serialized);
+          sessionStorage.setItem('ep_session_user', serialized);
+          setSessionCookie('eventor_session_user', serialized, 30);
+        } catch { }
+      }
     } else {
       try {
         localStorage.removeItem('ep_current_user');

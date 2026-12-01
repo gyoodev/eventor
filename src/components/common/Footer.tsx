@@ -23,8 +23,7 @@ import {
 } from 'lucide-react';
 
 export const Footer: React.FC = () => {
-  const { t, language } = useTranslation();
-  const isBg = language === 'bg';
+  const { t, isBg } = useTranslation();
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [isSubscribed, setIsSubscribed] = useState(false);

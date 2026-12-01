@@ -10,8 +10,7 @@ interface CalendarViewProps {
 }
 
 export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings }) => {
-  const { language } = useTranslation();
-  const isBg = language === 'bg';
+  const { isBg } = useTranslation();
   const { showToast } = useToast();
   const [currentYear, setCurrentYear] = useState(2027);
   const [currentMonth, setCurrentMonth] = useState(5); // June (0-indexed)

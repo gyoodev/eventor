@@ -11,8 +11,7 @@ interface BusinessProtectedRouteProps {
 }
 
 export const BusinessProtectedRoute: React.FC<BusinessProtectedRouteProps> = ({ children }) => {
-  const { language } = useTranslation();
-  const isBg = language === 'bg';
+  const { isBg } = useTranslation();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();

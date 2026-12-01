@@ -20,8 +20,7 @@ import {
 import { useTranslation } from '../../i18n/LanguageContext';
 
 export const AdminSidebar: React.FC = () => {
-  const { language } = useTranslation();
-  const isBg = language === 'bg';
+  const { isBg } = useTranslation();
 
   const navItems = [
     { label: isBg ? 'Общ преглед' : 'Overview', icon: LayoutDashboard, path: '/admin' },

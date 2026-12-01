@@ -13,8 +13,7 @@ interface InvoiceModalProps {
 }
 
 export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, booking }) => {
-  const { language } = useTranslation();
-  const isBg = language === 'bg';
+  const { isBg } = useTranslation();
   const printRef = useRef<HTMLDivElement>(null);
 
   if (!isOpen || !booking) return null;

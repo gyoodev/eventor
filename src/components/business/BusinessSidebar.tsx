@@ -41,8 +41,7 @@ interface SidebarNavGroup {
 }
 
 export const BusinessSidebar: React.FC<BusinessSidebarProps> = ({ onNavClick }) => {
-  const { language } = useTranslation();
-  const isBg = language === 'bg';
+  const { isBg } = useTranslation();
 
   const requests = storage.getRequests();
   const offers = storage.getOffers();

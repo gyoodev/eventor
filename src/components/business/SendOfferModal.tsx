@@ -13,8 +13,7 @@ interface SendOfferModalProps {
 }
 
 export const SendOfferModal: React.FC<SendOfferModalProps> = ({ isOpen, onClose, request }) => {
-  const { language } = useTranslation();
-  const isBg = language === 'bg';
+  const { isBg } = useTranslation();
   const currentUser = storage.getCurrentUser();
   const businesses = storage.getBusinesses();
   const currentBiz = businesses.find((b) => b.id === 'biz-1') || businesses[0];

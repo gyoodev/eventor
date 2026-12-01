@@ -228,7 +228,7 @@ export const Navbar: React.FC = () => {
                             className="text-xs text-cyan-600 hover:text-cyan-700 hover:underline font-bold transition-colors cursor-pointer"
                             onClick={() => setOpenGroup(null)}
                           >
-                            {language === 'bg' ? `Всички (${categories.length})` : `View All (${categories.length})`} →
+                            {isBg ? `Всички (${categories.length})` : `View All (${categories.length})`} →
                           </Link>
                         </div>
                         <div className="flex flex-col gap-1.5">
