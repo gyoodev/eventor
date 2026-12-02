@@ -30,7 +30,6 @@ export const BusinessLayout: React.FC<BusinessLayoutProps> = ({
   actions,
 }) => {
   const { isBg } = useTranslation();
-  const isBg = language === 'bg';
   const location = useLocation();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

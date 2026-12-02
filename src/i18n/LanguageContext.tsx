@@ -89,11 +89,13 @@ export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t, dictionary, isBg }}>
+    <LanguageContext.Provider value={{ language, setLanguage, toggleLanguage, t, dictionary, isBg: language === 'bg' }}>
       {children}
     </LanguageContext.Provider>
   );
 };
+
+export type TranslationContextType = Omit<LanguageContextType, 'dictionary'>;
 
 export const useLanguage = (): LanguageContextType => {
   const context = useContext(LanguageContext);

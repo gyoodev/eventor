@@ -555,6 +555,15 @@ class StorageService {
   }
 
   // --- Current User & Authentication (Multi-Tier Session Resilience) ---
+  private isValidUser(u: unknown): u is User {
+    return Boolean(
+      u &&
+        typeof u === 'object' &&
+        typeof (u as User).id === 'string' &&
+        typeof (u as User).email === 'string'
+    );
+  }
+
   public getCurrentUser(): User | null {
     if (typeof window === 'undefined') return null;
 
@@ -565,7 +574,7 @@ class StorageService {
     if (rawLocal && rawLocal !== 'null') {
       try {
         const parsed = JSON.parse(rawLocal);
-        if (isValidUser(parsed)) {
+        if (this.isValidUser(parsed)) {
           user = parsed as User;
         }
       } catch { }
@@ -577,7 +586,7 @@ class StorageService {
         const rawSession = sessionStorage.getItem('ep_session_user');
         if (rawSession && rawSession !== 'null') {
           const parsed = JSON.parse(rawSession);
-          if (isValidUser(parsed)) {
+          if (this.isValidUser(parsed)) {
             user = parsed as User;
           }
         }
@@ -590,7 +599,7 @@ class StorageService {
         const rawCookie = getSessionCookie('eventor_session_user');
         if (rawCookie && rawCookie !== 'null') {
           const parsed = JSON.parse(rawCookie);
-          if (isValidUser(parsed)) {
+          if (this.isValidUser(parsed)) {
             user = parsed as User;
           }
         }
@@ -618,7 +627,7 @@ class StorageService {
     if (typeof window === 'undefined') return;
 
     if (user) {
-      if (isValidUser(user)) {
+      if (this.isValidUser(user)) {
         const serialized = JSON.stringify(user);
         try {
           localStorage.setItem('ep_current_user', serialized);

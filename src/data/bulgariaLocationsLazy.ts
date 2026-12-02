@@ -64,7 +64,7 @@ export async function searchBulgarianCities(
 export async function getCityDisplayName(
   cityIdOrName: string | undefined,
   lang: string = 'bg'
-): string {
+): Promise<string> {
   if (!cityIdOrName) return '';
 
   const trimmed = cityIdOrName.trim();
@@ -84,7 +84,7 @@ export async function getCityDisplayName(
 export async function getProvinceDisplayName(
   provinceId: string | undefined,
   lang: string = 'bg'
-): string {
+): Promise<string> {
   if (!provinceId) return '';
 
   const provinces = await getBulgarianProvinces();
