@@ -143,7 +143,11 @@ export async function fetchCollectionWithCountFromFirestore<T = any>(colName: st
  */
 export async function syncDocToFirestore(colName: string, id: string, data: any): Promise<void> {
   try {
-    await setDoc(doc(db, colName, id), data, { merge: true });
+    // Firestore rejects documents that contain `undefined` values. Optional CMS
+    // fields (icons, badges, hints) are often left empty, so normalise through
+    // JSON to drop them before writing. Data here is always plain JSON.
+    const clean = JSON.parse(JSON.stringify(data));
+    await setDoc(doc(db, colName, id), clean, { merge: true });
   } catch (err) {
     console.warn(`Error syncing doc ${id} to ${colName} in Firestore:`, err);
   }
