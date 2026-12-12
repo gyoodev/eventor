@@ -21,8 +21,10 @@ import {
   Globe, 
   Link as LinkIcon, 
   Hash, 
-  Eye, 
+  Eye,
   EyeOff,
+  ArrowUp,
+  ArrowDown,
   Image as ImageIcon
 } from 'lucide-react';
 
@@ -936,6 +938,27 @@ export const AdminCategoriesPage: React.FC = () => {
                                 </td>
                                 <td className="py-3 px-3 text-right">
                                   <div className="flex items-center justify-end gap-1.5">
+                                    <div className="inline-flex items-center rounded-lg border border-slate-200 overflow-hidden">
+                                      <button
+                                        type="button"
+                                        className="p-1 text-slate-500 hover:text-cyan-600 hover:bg-cyan-50/50 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                                        onClick={() => storage.moveNavMenuItem(item.id, 'up')}
+                                        disabled={item.order <= 1}
+                                        title={isBg ? 'Премести нагоре' : 'Move up'}
+                                      >
+                                        <ArrowUp className="w-3.5 h-3.5" />
+                                      </button>
+                                      <span className="w-px h-4 bg-slate-200" />
+                                      <button
+                                        type="button"
+                                        className="p-1 text-slate-500 hover:text-cyan-600 hover:bg-cyan-50/50 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
+                                        onClick={() => storage.moveNavMenuItem(item.id, 'down')}
+                                        disabled={item.order >= groupItems.length}
+                                        title={isBg ? 'Премести надолу' : 'Move down'}
+                                      >
+                                        <ArrowDown className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
                                     <button
                                       type="button"
                                       className="p-1 rounded-lg border border-slate-200 hover:border-cyan-500 text-slate-500 hover:text-cyan-600 hover:bg-cyan-50/50 transition-all"

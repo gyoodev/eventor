@@ -245,12 +245,13 @@ export const BusinessOnboardingPage: React.FC = () => {
       serviceRadiusKm,
       coverImage,
       logoImage,
-      rating: 5.0,
-      reviewCount: 1,
+      rating: 0,
+      reviewCount: 0,
       startingPrice: packagePrice,
       yearsExperience,
-      verified: true,
-      subscriptionTier: 'Pro',
+      // New vendors must earn trust: no self-verification and no self-rating.
+      verified: false,
+      subscriptionTier: 'Free',
       responseTimeMin: 15,
       languages: ['Български', 'English'],
       packages: [initialPackage],
@@ -283,11 +284,12 @@ export const BusinessOnboardingPage: React.FC = () => {
     // Save business profile
     storage.createBusiness(newBusiness);
 
-    // Update user role if needed
-    if (currentUser && currentUser.role !== 'BUSINESS' && currentUser.role !== 'BUSINESS_OWNER' && currentUser.role !== 'ADMIN') {
+    // Update user role if needed. Only the CUSTOMER -> BUSINESS_OWNER
+    // transition is permitted by Firestore rules.
+    if (currentUser && currentUser.role === 'CUSTOMER') {
       storage.updateUser({
         ...currentUser,
-        role: 'BUSINESS',
+        role: 'BUSINESS_OWNER',
       });
     }
 

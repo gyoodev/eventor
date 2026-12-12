@@ -1,15 +1,60 @@
 <!doctype html>
-<html lang="en">
+<html lang="bg">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/logo.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Eventor — Event Services Marketplace</title>
-    <meta name="description" content="Plan your perfect event. Connect with top verified photographers, DJs, venues, caterers, and decorators for weddings, birthdays, corporate and private events." />
-    <!-- Modern Google Fonts: Plus Jakarta Sans and Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <title>Eventor — Маркетплейс за събития и професионални услуги</title>
+    <meta
+      name="description"
+      content="Планирайте перфектното събитие. Свържете се с проверени фотографи, DJ-и, локации, кетъринг и декоратори за сватби, рождени дни, корпоративни и частни събития."
+    />
+    <meta name="theme-color" content="#0D8DB8" />
+    <meta name="color-scheme" content="light" />
+    <meta name="robots" content="index, follow" />
+
+    <!-- Open Graph -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Eventor" />
+    <meta property="og:title" content="Eventor — Маркетплейс за събития" />
+    <meta
+      property="og:description"
+      content="Намерете проверени професионалисти за вашето събитие — фотография, музика, локации, кетъринг и декорация на едно място."
+    />
+    <meta property="og:locale" content="bg_BG" />
+
+    <!-- Twitter -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Eventor — Маркетплейс за събития" />
+    <meta
+      name="twitter:description"
+      content="Проверени професионалисти за всяко събитие. Планирайте бързо и сигурно с Eventor."
+    />
+
+    <!-- Fonts: preconnect once, then a single stylesheet request -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    />
+
+    <!-- Prevents a white flash before the app stylesheet is applied -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: #fffffd;
+        color: #134576;
+      }
+      #root:empty::after {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background: #fffffd;
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>

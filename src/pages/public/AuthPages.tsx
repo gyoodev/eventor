@@ -204,6 +204,9 @@ export const LoginPage: React.FC = () => {
               <input
                 type="email"
                 required
+                autoComplete="email"
+                autoCapitalize="none"
+                spellCheck={false}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
@@ -229,6 +232,7 @@ export const LoginPage: React.FC = () => {
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
@@ -307,8 +311,8 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    if (password.length < 6) {
-      const msg = language === 'bg' ? 'Паролата трябва да съдържа поне 6 символа.' : 'Password must be at least 6 characters.';
+    if (password.length < 8) {
+      const msg = language === 'bg' ? 'Паролата трябва да съдържа поне 8 символа.' : 'Password must be at least 8 characters.';
       setErrorMessage(msg);
       showToast(msg, 'warning');
       return;
@@ -414,6 +418,7 @@ export const RegisterPage: React.FC = () => {
             <input
               type="text"
               required
+              autoComplete="name"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Иван Иванов"
@@ -428,6 +433,9 @@ export const RegisterPage: React.FC = () => {
             <input
               type="email"
               required
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
@@ -437,11 +445,13 @@ export const RegisterPage: React.FC = () => {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-              {language === 'bg' ? 'Парола (минимум 6 символа)' : 'Password (min. 6 characters)'}
+              {language === 'bg' ? 'Парола (минимум 8 символа)' : 'Password (min. 8 characters)'}
             </label>
             <input
               type="password"
               required
+              minLength={8}
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
@@ -574,15 +584,35 @@ export const ForgotPasswordPage: React.FC = () => {
   const { showToast } = useToast();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
+  const [resetLoading, setResetLoading] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
 
-  const handleReset = (e: React.FormEvent) => {
+  const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !email.includes('@')) return;
+    setResetError(null);
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      const msg = language === 'bg' ? 'Моля въведете валиден имейл адрес.' : 'Please enter a valid email address.';
+      setResetError(msg);
+      showToast(msg, 'warning');
+      return;
+    }
+
+    setResetLoading(true);
+    const result = await storage.requestPasswordReset(email);
+    setResetLoading(false);
+
+    if (!result.success) {
+      setResetError(result.error || null);
+      showToast(result.error || 'Error', 'danger');
+      return;
+    }
+
     setSent(true);
     showToast(
       language === 'bg'
-        ? 'Изпратени са инструкции за възстановяване на паролата!'
-        : 'Password reset instructions have been sent!',
+        ? 'Ако имате профил, изпратихме инструкции за възстановяване на паролата!'
+        : 'If an account exists, we sent password reset instructions!',
       'success'
     );
   };
@@ -608,12 +638,17 @@ export const ForgotPasswordPage: React.FC = () => {
             <CheckCircle2 className="w-6 h-6 text-emerald-600 mx-auto mb-2" />
             <span>
               {language === 'bg'
-                ? `Изпратихме имейл на ${email}. Моля проверете входящата си поща.`
-                : `We sent a link to ${email}. Please check your inbox.`}
+                ? `Ако ${email} има регистриран профил, ще получите имейл с инструкции.`
+                : `If ${email} has an account, you will receive an email with instructions.`}
             </span>
           </div>
         ) : (
           <form onSubmit={handleReset} className="space-y-4">
+            {resetError && (
+              <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold text-left">
+                {resetError}
+              </div>
+            )}
             <div className="text-left">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                 {language === 'bg' ? 'Имейл адрес' : 'Email Address'}
@@ -621,6 +656,7 @@ export const ForgotPasswordPage: React.FC = () => {
               <input
                 type="email"
                 required
+                autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
@@ -630,9 +666,14 @@ export const ForgotPasswordPage: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 cursor-pointer"
+              disabled={resetLoading}
+              className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl font-bold text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 cursor-pointer disabled:opacity-60"
             >
-              <span>{language === 'bg' ? 'Изпрати инструкции' : 'Send Instructions'}</span>
+              <span>
+                {resetLoading
+                  ? language === 'bg' ? 'Изпращане...' : 'Sending...'
+                  : language === 'bg' ? 'Изпрати инструкции' : 'Send Instructions'}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>

@@ -25,9 +25,13 @@ import { storage } from '../../services/storageService';
 import { BusinessCard } from '../../components/marketplace/BusinessCard';
 import { CategoryCard } from '../../components/marketplace/CategoryCard';
 import { SearchBar } from '../../components/marketplace/SearchBar';
-import { EventWizardModal } from '../../components/events/EventWizardModal';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { Business, Category } from '../../types';
+
+// Heavy wizard is only needed after the user asks for it.
+const EventWizardModal = React.lazy(() =>
+  import('../../components/events/EventWizardModal').then((m) => ({ default: m.EventWizardModal }))
+);
 
 export const HomePage: React.FC = () => {
   const { t, language } = useTranslation();
@@ -79,8 +83,12 @@ export const HomePage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-slate-50 overflow-hidden">
-      {/* Event Wizard Modal */}
-      <EventWizardModal isOpen={isWizardOpen} onClose={() => setIsWizardOpen(false)} />
+      {/* Event Wizard Modal (lazy: loaded on first open) */}
+      {isWizardOpen && (
+        <React.Suspense fallback={null}>
+          <EventWizardModal isOpen={isWizardOpen} onClose={() => setIsWizardOpen(false)} />
+        </React.Suspense>
+      )}
 
       {/* ========================================================================= */}
       {/* 1. HERO SECTION WITH AMBIENT GLOW & COMMAND SEARCH                        */}
@@ -187,6 +195,10 @@ export const HomePage: React.FC = () => {
                   <img
                     src="https://images.unsplash.com/photo-1519741497674-611481863552?w=800&auto=format&fit=crop&q=80"
                     alt="Wedding sunset photoshoot"
+                    width={800}
+                    height={400}
+                    decoding="async"
+                    fetchPriority="high"
                     className="w-full h-[400px] object-cover group-hover:scale-105 transition-transform duration-700"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent" />
@@ -693,7 +705,7 @@ export const HomePage: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-3 pt-4 border-t border-slate-200/60">
-                  <img src={t.avatar} alt="" className="w-11 h-11 rounded-full object-cover ring-2 ring-white shadow-sm" />
+                  <img src={t.avatar} alt="" width={44} height={44} loading="lazy" decoding="async" className="w-11 h-11 rounded-full object-cover ring-2 ring-white shadow-sm" />
                   <div>
                     <div className="text-sm font-bold text-slate-900">{t.name}</div>
                     <div className="text-xs text-slate-500">{t.event}</div>

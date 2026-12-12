@@ -22,12 +22,14 @@ import {
   BankDetails,
   ProposalTemplate,
   Transaction,
+  SiteContent,
 } from '../types';
 import {
   CATEGORIES,
   SUBSCRIPTION_PLANS,
   DEFAULT_NAV_MENU,
 } from './mockData';
+import { DEFAULT_SITE_CONTENT, mergeSiteContent } from './siteContentDefaults';
 import {
   ensureInitialDeploymentSeededAndFetch,
   syncDocToFirestore,
@@ -41,6 +43,7 @@ import {
   signOut,
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
+  sendPasswordResetEmail,
   onAuthStateChanged,
   User as FirebaseUser,
 } from 'firebase/auth';
@@ -58,21 +61,14 @@ import {
   Unsubscribe,
 } from 'firebase/firestore';
 
-function getSessionCookie(name: string): string | null {
-  if (typeof document === 'undefined') return null;
-  const match = document.cookie.match(new RegExp('(^|;\\s*)' + name + '=([^;]*)'));
-  return match ? decodeURIComponent(match[2]) : null;
-}
-
-function setSessionCookie(name: string, value: string, days = 30) {
+/**
+ * Removes the legacy plaintext session cookie used by older builds.
+ * Session state now lives in Firebase Auth (IndexedDB) + cached profile only,
+ * so no auth data is exposed to non-HttpOnly cookie readers.
+ */
+function removeLegacySessionCookie() {
   if (typeof document === 'undefined') return;
-  const expires = new Date(Date.now() + days * 864e5).toUTCString();
-  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
-}
-
-function removeSessionCookie(name: string) {
-  if (typeof document === 'undefined') return;
-  document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax`;
+  document.cookie = 'eventor_session_user=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax';
 }
 
 type Listener = () => void;
@@ -91,6 +87,7 @@ class StorageService {
   private notifyTimeout: NodeJS.Timeout | null = null;
 
   constructor() {
+    removeLegacySessionCookie();
     this.checkAndPurgeDemoData();
     this.initAuthObserver();
     this.setupRealtimeFirestoreListeners();
@@ -135,29 +132,34 @@ class StorageService {
     onAuthStateChanged(auth, async (fbUser: FirebaseUser | null) => {
       if (fbUser) {
         try {
+          const currentLocal = this.getCurrentUser();
           const uDoc = await getDoc(doc(db, 'users', fbUser.uid));
           let user: User;
           if (uDoc.exists()) {
             user = uDoc.data() as User;
           } else {
-            const currentLocal = this.getCurrentUser();
-            const preservedRole = (currentLocal && (currentLocal.id === fbUser.uid || currentLocal.email === fbUser.email) && currentLocal.role)
-              ? currentLocal.role
-              : ((fbUser.email && fbUser.email.toLowerCase().includes('admin')) ? 'ADMIN' : 'CUSTOMER');
-
+            // Never derive privileged roles from an email string or local cache.
+            // Admin access must be granted in the users/{uid} document or via a
+            // custom claim set by a trusted backend.
+            //
+            // Local data is only reused when it belongs to the same email, so a
+            // previous account's profile cannot leak into the new session.
+            const sameAccount = !!currentLocal && currentLocal.email === fbUser.email;
+            const displayName =
+              fbUser.displayName || fbUser.email?.split('@')[0] || 'User';
             user = {
               id: fbUser.uid,
-              name: fbUser.displayName || currentLocal?.name || fbUser.email?.split('@')[0] || 'User',
-              email: fbUser.email || currentLocal?.email || '',
-              role: preservedRole,
+              name: displayName,
+              email: fbUser.email || '',
+              role: 'CUSTOMER',
               avatar:
                 fbUser.photoURL ||
-                currentLocal?.avatar ||
+                (sameAccount ? currentLocal?.avatar : undefined) ||
                 `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                  fbUser.displayName || fbUser.email?.split('@')[0] || 'User'
+                  displayName
                 )}&background=0D8DB8&color=fff&bold=true`,
-              city: currentLocal?.city || 'Sofia',
-              phone: fbUser.phoneNumber || currentLocal?.phone || '',
+              city: (sameAccount ? currentLocal?.city : undefined) || 'Sofia',
+              phone: fbUser.phoneNumber || (sameAccount ? currentLocal?.phone : undefined) || '',
             };
             await setDoc(doc(db, 'users', fbUser.uid), user, { merge: true });
           }
@@ -271,6 +273,33 @@ class StorageService {
           this.notify();
         },
         (err) => console.warn('Real-time promotions listener:', err.message)
+      );
+
+      // 6. Navigation menu (admin editable, public read)
+      onSnapshot(
+        collection(db, 'navMenu'),
+        (snapshot) => {
+          if (!snapshot.empty) {
+            const items = snapshot.docs.map((d) => d.data() as NavMenuItem);
+            items.sort((a, b) => a.order - b.order);
+            localStorage.setItem('ep_nav_menu', JSON.stringify(items));
+            this.notify();
+          }
+        },
+        (err) => console.warn('Real-time navMenu listener:', err.message)
+      );
+
+      // 7. Site content: global blocks, footer and brand copy
+      onSnapshot(
+        doc(db, 'settings', 'siteContent'),
+        (snapshot) => {
+          if (snapshot.exists()) {
+            const content = mergeSiteContent(snapshot.data() as Partial<SiteContent>);
+            localStorage.setItem('ep_site_content', JSON.stringify(content));
+            this.notify();
+          }
+        },
+        (err) => console.warn('Real-time siteContent listener:', err.message)
       );
     } catch (err) {
       console.warn('Realtime listeners initialization:', err);
@@ -593,30 +622,16 @@ class StorageService {
       } catch { }
     }
 
-    // Tier 3: Cookie (Survives browser close/reopen and storage sandbox isolation)
-    if (!user) {
-      try {
-        const rawCookie = getSessionCookie('eventor_session_user');
-        if (rawCookie && rawCookie !== 'null') {
-          const parsed = JSON.parse(rawCookie);
-          if (this.isValidUser(parsed)) {
-            user = parsed as User;
-          }
-        }
-      } catch { }
-    }
+    // Tier 3 intentionally removed: the legacy plaintext session cookie was
+    // readable by any script and offered no real security benefit.
 
-    // If user was restored from a fallback tier, immediately rehydrate all tiers
+    // If user was restored from sessionStorage, rehydrate the cache tier.
     if (user) {
       try {
         const serialized = JSON.stringify(user);
         if (localStorage.getItem('ep_current_user') !== serialized) {
           localStorage.setItem('ep_current_user', serialized);
         }
-        if (sessionStorage.getItem('ep_session_user') !== serialized) {
-          sessionStorage.setItem('ep_session_user', serialized);
-        }
-        setSessionCookie('eventor_session_user', serialized, 30);
       } catch { }
     }
 
@@ -632,14 +647,13 @@ class StorageService {
         try {
           localStorage.setItem('ep_current_user', serialized);
           sessionStorage.setItem('ep_session_user', serialized);
-          setSessionCookie('eventor_session_user', serialized, 30);
         } catch { }
       }
     } else {
       try {
         localStorage.removeItem('ep_current_user');
         sessionStorage.removeItem('ep_session_user');
-        removeSessionCookie('eventor_session_user');
+        removeLegacySessionCookie();
       } catch { }
     }
     this.notify();
@@ -665,7 +679,7 @@ class StorageService {
             id: uid,
             email: normalizedEmail,
             name: cred.user.displayName || normalizedEmail.split('@')[0],
-            role: normalizedEmail.includes('admin') ? 'ADMIN' : 'CUSTOMER',
+            role: 'CUSTOMER',
             city: 'Sofia',
             avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(
               normalizedEmail.split('@')[0]
@@ -687,31 +701,61 @@ class StorageService {
         error: 'Моля въведете парола.',
       };
     } catch (err: any) {
-      console.warn('Login error:', err);
-      // Local fallback for pre-seeded or admin users
-      const localUsers = this.getUsers();
-      const matched = localUsers.find(
-        (u) => u.email.toLowerCase() === normalizedEmail
-      );
-      if (matched) {
-        this.setCurrentUser(matched);
-        this.setupUserRealtimeListeners(matched);
-        if (matched.role === 'ADMIN') {
-          this.logAdminAction('ADMIN_LOGIN', `Security Portal (${matched.email})`, 'SUCCESS', 'Admin authenticated via credentials');
-        }
-        this.notify();
-        return { success: true, user: matched };
-      }
-
+      // SECURITY: never fall back to matching a local user by email alone.
+      // Doing so bypassed the password entirely and allowed account takeover.
       let errorMsg = 'Невалиден имейл или парола. Моля проверете данните си.';
       if (err.code === 'auth/user-not-found') {
-        errorMsg = 'Потребител с този имейл не е намерен. Моля регистрирайте се.';
+        errorMsg = 'Невалиден имейл или парола.';
       } else if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
         errorMsg = 'Невалидна парола или данни за вход.';
-      } else if (err.message) {
-        errorMsg = err.message;
+      } else if (err.code === 'auth/too-many-requests') {
+        errorMsg = 'Твърде много опити. Опитайте отново след няколко минути.';
+      } else if (err.code === 'auth/network-request-failed') {
+        errorMsg = 'Проблем с мрежата. Проверете връзката си.';
       }
       return { success: false, error: errorMsg };
+    }
+  }
+
+  /**
+   * Sends a Firebase password reset email. The response is intentionally
+   * generic so the UI cannot be used to enumerate registered accounts.
+   */
+  public async requestPasswordReset(email: string): Promise<{ success: boolean; error?: string }> {
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return { success: false, error: 'Моля въведете валиден имейл адрес.' };
+    }
+    try {
+      await sendPasswordResetEmail(auth, normalizedEmail);
+      return { success: true };
+    } catch (err: any) {
+      if (err?.code === 'auth/too-many-requests') {
+        return { success: false, error: 'Твърде много опити. Опитайте отново по-късно.' };
+      }
+      // Do not reveal whether the account exists.
+      return { success: true };
+    }
+  }
+
+  /**
+   * Server-verified admin check used by the admin route guard.
+   * Local storage can be edited by the user, so the role is re-read from
+   * Firestore before any admin surface is rendered.
+   */
+  public async verifyAdminRole(): Promise<boolean> {
+    const current = this.getCurrentUser();
+    if (!current) return false;
+    try {
+      // Custom claims are set by a trusted backend and are the strongest signal.
+      const token = await auth.currentUser?.getIdTokenResult();
+      if (token?.claims?.admin === true || token?.claims?.role === 'ADMIN') {
+        return true;
+      }
+      const snap = await getDoc(doc(db, 'users', current.id));
+      return snap.exists() && (snap.data() as User).role === 'ADMIN';
+    } catch {
+      return false;
     }
   }
 
@@ -725,18 +769,31 @@ class StorageService {
   }): Promise<{ success: boolean; user?: User; error?: string }> {
     const normalizedEmail = userData.email.trim().toLowerCase();
 
+    if (!userData.password || userData.password.length < 8) {
+      return {
+        success: false,
+        error: 'Паролата трябва да съдържа поне 8 символа.',
+      };
+    }
+
+    // Public sign-up can only create customer or business-owner accounts.
+    const safeRole: Role =
+      userData.role === 'BUSINESS_OWNER' || userData.role === 'BUSINESS'
+        ? 'BUSINESS_OWNER'
+        : 'CUSTOMER';
+
     try {
       const cred = await createUserWithEmailAndPassword(
         auth,
         normalizedEmail,
-        userData.password || 'Eventor2026!'
+        userData.password
       );
       const uid = cred.user.uid;
       const newUser: User = {
         id: uid,
         name: userData.name.trim(),
         email: normalizedEmail,
-        role: userData.role || 'CUSTOMER',
+        role: safeRole,
         avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(
           userData.name
         )}&background=0D8DB8&color=fff&bold=true`,
@@ -755,7 +812,11 @@ class StorageService {
       if (err.code === 'auth/email-already-in-use') {
         errorMsg = 'Вече съществува регистриран профил с този имейл адрес. Моля, влезте в профила си.';
       } else if (err.code === 'auth/weak-password') {
-        errorMsg = 'Паролата трябва да бъде поне 6 символа.';
+        errorMsg = 'Паролата трябва да бъде поне 8 символа.';
+      } else if (err.code === 'auth/email-already-in-use') {
+        errorMsg = 'Вече съществува регистриран профил с този имейл адрес. Моля, влезте в профила си.';
+      } else if (err.code === 'auth/too-many-requests') {
+        errorMsg = 'Твърде много опити. Опитайте отново по-късно.';
       } else if (err.message) {
         errorMsg = err.message;
       }
@@ -766,6 +827,10 @@ class StorageService {
   public async authenticateWithGoogle(
     preferredRole: Role = 'CUSTOMER'
   ): Promise<{ success: boolean; user?: User; error?: string; isNewUser?: boolean }> {
+    const safeRole: Role =
+      preferredRole === 'BUSINESS_OWNER' || preferredRole === 'BUSINESS'
+        ? 'BUSINESS_OWNER'
+        : 'CUSTOMER';
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const googleUser = result.user;
@@ -792,7 +857,7 @@ class StorageService {
           id: uid,
           name,
           email,
-          role: preferredRole,
+          role: safeRole,
           avatar,
           city: 'Sofia',
           phone: googleUser.phoneNumber || '',
@@ -824,7 +889,7 @@ class StorageService {
     this.setCurrentUser(null);
     localStorage.removeItem('ep_current_user');
     sessionStorage.removeItem('ep_session_user');
-    removeSessionCookie('eventor_session_user');
+    removeLegacySessionCookie();
     localStorage.removeItem('ep_events');
     localStorage.removeItem('ep_requests');
     localStorage.removeItem('ep_bookings');
@@ -983,6 +1048,71 @@ class StorageService {
       syncDocToFirestore('navMenu', item.id, item);
     });
     this.logAdminAction('NAV_MENU_RESET', 'Default Menu', 'SUCCESS', 'Reset navigation menu items to defaults');
+    this.notify();
+  }
+
+  /**
+   * Move a navigation item inside its own group and persist the new order.
+   * Used by the admin CMS for drag-free reordering (up/down controls).
+   */
+  public moveNavMenuItem(itemId: string, direction: 'up' | 'down'): void {
+    const items = this.getNavigationMenu();
+    const current = items.find((i) => i.id === itemId);
+    if (!current) return;
+    const groupItems = items
+      .filter((i) => i.group === current.group)
+      .sort((a, b) => a.order - b.order || a.labelBg.localeCompare(b.labelBg));
+    const index = groupItems.findIndex((i) => i.id === itemId);
+    const target = direction === 'up' ? index - 1 : index + 1;
+    if (target < 0 || target >= groupItems.length) return;
+
+    const reordered = [...groupItems];
+    [reordered[index], reordered[target]] = [reordered[target], reordered[index]];
+    reordered.forEach((item, idx) => {
+      const updated = { ...item, order: idx + 1 };
+      const globalIndex = items.findIndex((i) => i.id === item.id);
+      if (globalIndex >= 0) items[globalIndex] = updated;
+      syncDocToFirestore('navMenu', updated.id, updated);
+    });
+    localStorage.setItem('ep_nav_menu', JSON.stringify(items));
+    this.logAdminAction('NAV_MENU_REORDER', `Menu Group: ${current.group}`, 'SUCCESS', `Moved "${current.labelBg}" ${direction}`);
+    this.notify();
+  }
+
+  // --- Site Content (global blocks, navigation labels, footer CMS) ---
+  public getSiteContent(): SiteContent {
+    const raw = localStorage.getItem('ep_site_content');
+    if (raw) {
+      try {
+        return mergeSiteContent(JSON.parse(raw) as Partial<SiteContent>);
+      } catch {
+        // fall through to defaults
+      }
+    }
+    return DEFAULT_SITE_CONTENT;
+  }
+
+  public saveSiteContent(content: SiteContent): void {
+    const updated: SiteContent = {
+      ...content,
+      version: content.version || 1,
+      updatedAt: new Date().toISOString().replace('T', ' ').substring(0, 19),
+    };
+    localStorage.setItem('ep_site_content', JSON.stringify(updated));
+    syncDocToFirestore('settings', 'siteContent', updated);
+    this.logAdminAction(
+      'SITE_CONTENT_UPDATE',
+      'Global blocks & footer',
+      'SUCCESS',
+      'Updated editable site content from the admin CMS'
+    );
+    this.notify();
+  }
+
+  public resetSiteContent(): void {
+    localStorage.setItem('ep_site_content', JSON.stringify(DEFAULT_SITE_CONTENT));
+    syncDocToFirestore('settings', 'siteContent', DEFAULT_SITE_CONTENT);
+    this.logAdminAction('SITE_CONTENT_RESET', 'Global blocks & footer', 'SUCCESS', 'Restored default site content');
     this.notify();
   }
 
@@ -1898,6 +2028,7 @@ class StorageService {
     const today = new Date().toISOString().split('T')[0];
     const newApp: VerificationApplication = {
       ...app,
+      userId: app.userId || this.getCurrentUser()?.id,
       id: `verif-${Date.now()}`,
       status: 'PENDING',
       createdAt: today,
@@ -1962,8 +2093,10 @@ class StorageService {
   }
 
   public addReview(review: Omit<Review, 'id' | 'date' | 'verified'>) {
+    const currentUser = this.getCurrentUser();
     const newRev: Review = {
       ...review,
+      customerId: review.customerId || currentUser?.id,
       id: `rev-${Date.now()}`,
       date: new Date().toISOString().split('T')[0],
       verified: true,
@@ -2387,8 +2520,8 @@ class StorageService {
     const log: AuditLogItem = {
       id: `log-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
-      actor: current?.email || 'admin@eventor.bg',
-      role: current?.role || 'ADMIN',
+      actor: current?.email || 'anonymous',
+      role: current?.role || 'CUSTOMER',
       action,
       target,
       status,
@@ -2416,8 +2549,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   supportPhone: '+359 2 800 1234',
   commercialRegistrySync: true,
   paypalMode: 'sandbox',
-  paypalClientId: 'sb-client-id-eventor-sandbox-2026',
-  paypalSecret: 'sb-secret-key-eventor-live-secure',
+  paypalClientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || '',
   paypalCurrency: 'EUR',
   paypalAutoCapture: true,
   paypalWebhookUrl: getDefaultWebhookUrl(),

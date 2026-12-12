@@ -8,15 +8,22 @@ interface EventorLogoProps {
   showTagline?: boolean;
   clickable?: boolean;
   className?: string;
+  /** Editable brand parts (admin → Site content). */
+  brandPrimary?: string;
+  brandAccent?: string;
+  tagline?: string;
 }
 
 export const EventorLogo: React.FC<EventorLogoProps> = ({
   variant = 'full',
   size = 'md',
-  theme = 'auto',
+  theme = 'light',
   showTagline = false,
   clickable = false,
   className = '',
+  brandPrimary = 'Event',
+  brandAccent = 'or',
+  tagline = 'Next-Gen Event Ecosystem',
 }) => {
   // Dimension scale
   const sizeMap = {
@@ -28,20 +35,12 @@ export const EventorLogo: React.FC<EventorLogoProps> = ({
 
   const currentSize = sizeMap[size];
 
-  // Colors based on theme
-  const textColor =
-    theme === 'dark'
-      ? 'text-white'
-      : theme === 'light'
-      ? 'text-slate-900'
-      : 'text-slate-900 dark:text-white';
-
-  const subtextColor =
-    theme === 'dark'
-      ? 'text-cyan-200/70'
-      : theme === 'light'
-      ? 'text-slate-500'
-      : 'text-slate-500 dark:text-cyan-200/70';
+  // Colors based on theme. This app is intentionally light-only, so we never
+  // rely on Tailwind's `dark:` media variant here: on a device set to dark mode
+  // it turned the wordmark white on the white navbar (invisible logo text).
+  const isDarkTheme = theme === 'dark';
+  const textColor = isDarkTheme ? 'text-white' : 'text-slate-900';
+  const subtextColor = isDarkTheme ? 'text-cyan-200/75' : 'text-slate-500';
 
   // Vector Icon Component: Futuristic Origami Faceted 'E' with Quantum Celebration Star
   const LogoIcon = (
@@ -167,13 +166,21 @@ export const EventorLogo: React.FC<EventorLogoProps> = ({
     </div>
   );
 
-  // Wordmark Component: Futuristic typography with gradient and luminous cyber pulse
+  // Wordmark Component: Futuristic typography with gradient and luminous cyber pulse.
+  // The accent keeps a solid cyan fallback and only becomes transparent when
+  // background-clip:text is actually supported, so it can never disappear.
   const Wordmark = (
     <div className="flex flex-col leading-none">
-      <span className={`font-black ${currentSize.text} tracking-tight ${textColor} font-sans flex items-center`}>
-        Event
-        <span className="bg-gradient-to-r from-cyan-400 via-teal-300 to-indigo-400 bg-clip-text text-transparent">
-          or
+      <span
+        className={`font-black ${currentSize.text} tracking-tight ${textColor} font-sans flex items-center`}
+        aria-label={`${brandPrimary}${brandAccent}`}
+      >
+        <span>{brandPrimary}</span>
+        <span
+          className="bg-gradient-to-r from-cyan-500 via-teal-400 to-indigo-500 bg-clip-text text-cyan-600 supports-[background-clip:text]:text-transparent"
+          style={{ WebkitBackgroundClip: 'text', backgroundClip: 'text' }}
+        >
+          {brandAccent}
         </span>
         <span className="inline-block w-1.5 h-1.5 rounded-full bg-cyan-400 ml-1 shadow-[0_0_8px_#00F0FF] animate-pulse"></span>
       </span>
@@ -181,7 +188,7 @@ export const EventorLogo: React.FC<EventorLogoProps> = ({
         <span
           className={`font-black tracking-[0.2em] uppercase ${currentSize.subtext} ${subtextColor} mt-1`}
         >
-          Next-Gen Event Ecosystem
+          {tagline}
         </span>
       )}
     </div>

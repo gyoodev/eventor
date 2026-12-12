@@ -1,5 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,200..800;1,200..800&family=Inter:wght@300;400;500;600;700&display=swap');
-@import url('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css');
+/* Fonts are loaded with preconnect + a single <link> in index.html.
+   Bootstrap Icons are bundled locally from node_modules in main.tsx. */
 
 @import "tailwindcss";
 
@@ -833,3 +833,204 @@ body {
   background: linear-gradient(135deg, #0D8DB8 0%, #5CEADB 100%);
   transition: width 0.4s ease;
 }
+
+/* ==========================================================================
+   MODERN LAYER — tokens, surfaces, motion & accessibility
+   ========================================================================== */
+
+:root {
+  /* Elevation */
+  --ep-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --ep-shadow-sm: 0 2px 8px -2px rgba(19, 69, 118, 0.10);
+  --ep-shadow-md: 0 10px 30px -10px rgba(19, 69, 118, 0.18);
+  --ep-shadow-lg: 0 24px 60px -20px rgba(19, 69, 118, 0.28);
+  --ep-shadow-glow: 0 8px 30px -6px rgba(13, 141, 184, 0.45);
+
+  /* Radii */
+  --ep-radius-sm: 0.75rem;
+  --ep-radius-md: 1rem;
+  --ep-radius-lg: 1.5rem;
+  --ep-radius-xl: 2rem;
+
+  /* Motion */
+  --ep-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ep-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Focus */
+  --ep-ring: 0 0 0 3px rgba(13, 141, 184, 0.35);
+}
+
+/* Selection & focus ------------------------------------------------------- */
+::selection {
+  background: rgba(13, 141, 184, 0.22);
+  color: #0A192F;
+}
+
+:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--ep-ring);
+  border-radius: 0.5rem;
+}
+
+/* Do not double-ring elements that already show their own focus treatment. */
+.btn-primary-modern:focus-visible,
+.btn-secondary-modern:focus-visible,
+.btn-ghost-modern:focus-visible,
+.input-modern:focus-visible,
+a:focus-visible,
+button:focus-visible {
+  outline: none;
+  box-shadow: var(--ep-ring);
+}
+
+/* Typography -------------------------------------------------------------- */
+.text-balance { text-wrap: balance; }
+.text-pretty { text-wrap: pretty; }
+
+/* Scrollbars -------------------------------------------------------------- */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+/* Surfaces ---------------------------------------------------------------- */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: var(--ep-shadow-md);
+}
+
+.glass-panel-dark {
+  background: rgba(9, 34, 59, 0.55);
+  backdrop-filter: blur(18px) saturate(150%);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: var(--ep-shadow-lg);
+}
+
+/* Soft ambient aurora used behind hero / empty states. */
+.aurora-bg {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.aurora-bg::before,
+.aurora-bg::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 34rem;
+  height: 34rem;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.aurora-bg::before {
+  top: -12rem;
+  left: -8rem;
+  background: radial-gradient(circle, rgba(92, 234, 219, 0.8), transparent 70%);
+}
+.aurora-bg::after {
+  bottom: -16rem;
+  right: -10rem;
+  background: radial-gradient(circle, rgba(13, 141, 184, 0.65), transparent 70%);
+}
+
+/* Subtle grain overlay, opt-in via .noise-overlay. */
+.noise-overlay::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Interaction ------------------------------------------------------------- */
+.hover-lift {
+  transition: transform 0.28s var(--ep-ease-out), box-shadow 0.28s var(--ep-ease-out);
+  will-change: transform;
+}
+.hover-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--ep-shadow-md);
+}
+
+.pressable {
+  transition: transform 0.12s var(--ep-ease-out);
+}
+.pressable:active {
+  transform: scale(0.975);
+}
+
+/* Performance: skip rendering work for long off-screen sections. */
+.content-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: 1px 720px;
+}
+
+/* Skeleton shimmer used by loading placeholders. */
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: #EEF2F7;
+  border-radius: 0.75rem;
+}
+.skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: shimmer 1.6s infinite;
+}
+
+/* Images: prevent layout shift and avoid oversized decode. */
+.img-cover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Placeholder + disabled polish for native controls. */
+input::placeholder,
+textarea::placeholder {
+  color: #94A3B8;
+  opacity: 1;
+}
+button:disabled,
+input:disabled,
+select:disabled,
+textarea:disabled {
+  cursor: not-allowed;
+}
+
+/* Respect users who prefer less motion. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .hover-lift:hover {
+    transform: none;
+  }
+}
+

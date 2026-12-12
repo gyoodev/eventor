@@ -16,6 +16,7 @@ import {
   ShieldAlert,
   ArrowUpRight,
   Receipt,
+  LayoutTemplate,
 } from 'lucide-react';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -30,6 +31,7 @@ export const AdminSidebar: React.FC = () => {
     { label: isBg ? 'Верификации' : 'Verifications', icon: ShieldCheck, path: '/admin/verifications' },
     { label: isBg ? 'Активни събития' : 'Active Events', icon: Calendar, path: '/admin/events' },
     { label: isBg ? 'Категории & Меню CMS' : 'Categories & Menu CMS', icon: Tags, path: '/admin/categories' },
+    { label: isBg ? 'Глобални блокове' : 'Site Content CMS', icon: LayoutTemplate, path: '/admin/content' },
     { label: isBg ? 'Промоции & Реклами' : 'Promotions', icon: Megaphone, path: '/admin/promotions' },
     { label: isBg ? 'Абонаментни планове' : 'Subscriptions', icon: CreditCard, path: '/admin/subscriptions' },
     { label: isBg ? 'Имейл шаблони' : 'Email Templates', icon: Mail, path: '/admin/emails' },

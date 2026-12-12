@@ -1,6 +1,14 @@
 /**
  * Eventor PayPal Checkout & Capture Payment Service
- * Fully integrated with environment variables and official PayPal v2 Orders & Capture API schema.
+ *
+ * ⚠️ SIMULATION ONLY: createOrder() and captureOrder() generate synthetic IDs
+ * and always return COMPLETED without contacting PayPal. This is suitable for
+ * UI demos, never for real money or for marking a booking as paid.
+ *
+ * Production requirements:
+ *  - create/capture orders on a trusted server using PAYPAL_CLIENT_SECRET
+ *  - verify the capture response and webhook signature server-side
+ *  - only then mark the booking/transaction as paid
  */
 
 export interface PayPalConfig {
@@ -77,26 +85,18 @@ class PayPalService {
 
   constructor() {
     this.config = {
-      clientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || 'sb-client-id-eventor-sandbox-2026',
+      // No hardcoded fallback: a public sandbox client id in source looks like
+      // a real credential and hides misconfiguration. Set VITE_PAYPAL_CLIENT_ID.
+      clientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || '',
       currency: import.meta.env.VITE_PAYPAL_CURRENCY || 'EUR',
       environment: (import.meta.env.VITE_PAYPAL_ENVIRONMENT as 'sandbox' | 'production') || 'sandbox',
     };
   }
 
   public getConfig(): PayPalConfig {
-    if (typeof window !== 'undefined') {
-      try {
-        const raw = localStorage.getItem('ep_platform_settings');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          return {
-            clientId: parsed.paypalClientId || this.config.clientId,
-            currency: parsed.paypalCurrency || parsed.currency || this.config.currency,
-            environment: parsed.paypalMode === 'live' ? 'production' : 'sandbox',
-          };
-        }
-      } catch {}
-    }
+    // SECURITY: never read payment credentials or mode from localStorage.
+    // Both are client-controlled, so trusting them allows payment redirection
+    // and mode downgrade. Server-side capture verifies the real credentials.
     return { ...this.config };
   }
 
@@ -111,6 +111,12 @@ class PayPalService {
     }
 
     const currentConfig = this.getConfig();
+
+    if (!currentConfig.clientId) {
+      // Without a configured client id the SDK cannot be loaded. The checkout
+      // UI can still run its local simulation, but no real payment is possible.
+      return Promise.resolve(false);
+    }
 
     return new Promise((resolve) => {
       const script = document.createElement('script');

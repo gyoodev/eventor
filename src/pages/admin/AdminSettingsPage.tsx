@@ -17,8 +17,6 @@ import {
   Activity,
   Coins,
   CreditCard,
-  Eye,
-  EyeOff,
   ShieldCheck,
   Banknote,
   Link as LinkIcon,
@@ -38,7 +36,6 @@ export const AdminSettingsPage: React.FC = () => {
 
   const [settings, setSettings] = useState<PlatformSettings>(() => storage.getSettings());
   const [isSaving, setIsSaving] = useState(false);
-  const [showSecret, setShowSecret] = useState(false);
   const [isTestingPayPal, setIsTestingPayPal] = useState(false);
 
   useEffect(() => {
@@ -349,32 +346,23 @@ export const AdminSettingsPage: React.FC = () => {
                   </p>
                 </div>
 
-                {/* Secret Key */}
-                <div className="md:col-span-2">
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    PayPal Secret Key
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showSecret ? 'text' : 'password'}
-                      value={settings.paypalSecret || ''}
-                      onChange={(e) => handleChange('paypalSecret', e.target.value)}
-                      placeholder="E..."
-                      className="w-full pl-3.5 pr-10 py-2.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowSecret(!showSecret)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition cursor-pointer"
-                    >
-                      {showSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
+                {/* Secret Key: never handled by the browser */}
+                <div className="md:col-span-2 p-4 rounded-2xl bg-amber-50/80 border border-amber-200/80">
+                  <div className="flex items-start gap-3">
+                    <ShieldCheck className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="text-xs font-bold text-amber-900">
+                        {isBg
+                          ? 'PayPal Secret Key се съхранява само на сървъра'
+                          : 'PayPal Secret Key is server-side only'}
+                      </p>
+                      <p className="mt-1 text-2xs text-amber-800/90 leading-relaxed">
+                        {isBg
+                          ? 'За сигурност тайният ключ никога не се въвежда или съхранява в браузъра. Задайте го като PAYPAL_CLIENT_SECRET в сървърната среда (Vercel/Firebase Functions) и използвайте webhook за server-to-server capture и верификация.'
+                          : 'For security the secret is never entered or stored in the browser. Set PAYPAL_CLIENT_SECRET in the server environment (Vercel/Firebase Functions) and verify captures/webhooks server-to-server.'}
+                      </p>
+                    </div>
                   </div>
-                  <p className="mt-1 text-2xs text-slate-400">
-                    {isBg
-                      ? 'Таен ключ за бекенд авторизация на capture събития (съхранява се криптиран в Firestore).'
-                      : 'Secret key for server-to-server token exchange and webhook verification.'}
-                  </p>
                 </div>
 
                 {/* Auto capture and Cash deposits toggle */}

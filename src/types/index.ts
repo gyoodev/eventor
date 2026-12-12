@@ -93,6 +93,7 @@ export interface Review {
   id: string;
   bookingId: string;
   businessId: string;
+  customerId?: string;
   customerName: string;
   customerAvatar: string;
   rating: ReviewCriteria;
@@ -351,6 +352,7 @@ export interface NotificationItem {
 
 export interface VerificationApplication {
   id: string;
+  userId?: string;
   businessId?: string;
   businessName: string;
   companyName?: string;
@@ -422,7 +424,6 @@ export interface PlatformSettings {
   seoTitle?: string;
   seoDescription?: string;
   paypalClientId?: string;
-  paypalSecret?: string;
   paypalCurrency?: string;
   paypalAutoCapture?: boolean;
   paypalWebhookUrl?: string;
@@ -436,6 +437,191 @@ export interface PlatformSettings {
   boostDiscountEnabled?: boolean;
   boostDiscountPercentage?: number;
   boostDiscountBadgeText?: string;
+}
+
+/* ──────────────────────────────────────────────────────────────────────────
+ * Site content (editable global blocks, navigation and footer)
+ * ────────────────────────────────────────────────────────────────────────── */
+
+export type SiteIconName =
+  | 'mail'
+  | 'phone'
+  | 'map-pin'
+  | 'globe'
+  | 'shield-check'
+  | 'lock'
+  | 'badge-check'
+  | 'sparkles'
+  | 'zap'
+  | 'arrow-right'
+  | 'calendar'
+  | 'calculator'
+  | 'building'
+  | 'camera'
+  | 'music'
+  | 'utensils'
+  | 'flower'
+  | 'users'
+  | 'heart'
+  | 'star'
+  | 'link'
+  | 'credit-card'
+  | 'instagram'
+  | 'facebook'
+  | 'linkedin'
+  | 'youtube'
+  | 'twitter'
+  | 'tiktok';
+
+export type SocialPlatform =
+  | 'instagram'
+  | 'facebook'
+  | 'linkedin'
+  | 'youtube'
+  | 'twitter'
+  | 'tiktok';
+
+export interface SiteLink {
+  id: string;
+  labelBg: string;
+  labelEn: string;
+  url: string;
+  icon?: SiteIconName;
+  isActive: boolean;
+}
+
+export interface FooterColumn {
+  id: string;
+  kind: 'links' | 'categories';
+  titleBg: string;
+  titleEn: string;
+  order: number;
+  links: SiteLink[];
+}
+
+export interface SocialLink {
+  id: string;
+  platform: SocialPlatform;
+  url: string;
+  isActive: boolean;
+}
+
+export interface TrustPillar {
+  id: string;
+  icon: SiteIconName;
+  titleBg: string;
+  titleEn: string;
+  subtitleBg: string;
+  subtitleEn: string;
+  isActive: boolean;
+}
+
+export interface NavigationGroupConfig {
+  id: 'explore' | 'planning' | 'business';
+  labelBg: string;
+  labelEn: string;
+  isActive: boolean;
+}
+
+export interface PopularCity {
+  id: string;
+  nameBg: string;
+  nameEn: string;
+  param: string;
+  isActive: boolean;
+}
+
+export interface NavigationContent {
+  groups: NavigationGroupConfig[];
+  popularCities: PopularCity[];
+  exploreCta: {
+    badgeBg: string;
+    badgeEn: string;
+    titleBg: string;
+    titleEn: string;
+    textBg: string;
+    textEn: string;
+    buttonBg: string;
+    buttonEn: string;
+    buttonUrl: string;
+    isActive: boolean;
+  };
+}
+
+export interface BrandContent {
+  primary: string;
+  accent: string;
+  taglineBg: string;
+  taglineEn: string;
+}
+
+export interface AnnouncementContent {
+  enabled: boolean;
+  textBg: string;
+  textEn: string;
+  linkLabelBg: string;
+  linkLabelEn: string;
+  linkUrl: string;
+  variant: 'gradient' | 'dark' | 'light';
+  dismissible: boolean;
+}
+
+export interface NewsletterContent {
+  enabled: boolean;
+  badgeBg: string;
+  badgeEn: string;
+  titleBg: string;
+  titleEn: string;
+  descriptionBg: string;
+  descriptionEn: string;
+  placeholderBg: string;
+  placeholderEn: string;
+  buttonBg: string;
+  buttonEn: string;
+  successBg: string;
+  successEn: string;
+  legalBg: string;
+  legalEn: string;
+  trustLine1Bg: string;
+  trustLine1En: string;
+  trustLine2Bg: string;
+  trustLine2En: string;
+  trustLine3Bg: string;
+  trustLine3En: string;
+}
+
+export interface FooterContent {
+  enabled: boolean;
+  brandDescriptionBg: string;
+  brandDescriptionEn: string;
+  statusBg: string;
+  statusEn: string;
+  contactEmail: string;
+  contactPhone: string;
+  contactHoursBg: string;
+  contactHoursEn: string;
+  columns: FooterColumn[];
+  socialLinks: SocialLink[];
+  trustPillarsEnabled: boolean;
+  trustPillars: TrustPillar[];
+  languageSwitcherEnabled: boolean;
+  developerLabelBg: string;
+  developerLabelEn: string;
+  developerName: string;
+  developerUrl: string;
+  copyrightBg: string;
+  copyrightEn: string;
+  legalLinks: SiteLink[];
+}
+
+export interface SiteContent {
+  version: number;
+  brand: BrandContent;
+  announcement: AnnouncementContent;
+  navigation: NavigationContent;
+  newsletter: NewsletterContent;
+  footer: FooterContent;
+  updatedAt?: string;
 }
 
 export interface EmailTemplate {
