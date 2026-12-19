@@ -129,7 +129,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, boo
               <div className="sm:text-right">
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>{isBg ? 'Ескроу Гарантирано' : 'Escrow Secured'}</span>
+                  <span>{isBg ? 'PayPal' : 'PayPal'}</span>
                 </span>
                 <div className="text-lg font-black text-slate-900">{invoiceNumber}</div>
                 <div className="text-xs text-slate-500 mt-0.5">
@@ -195,7 +195,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, boo
               </table>
             </div>
 
-            {/* Totals & Escrow Breakdown */}
+            {/* Totals & Breakdown */}
             <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pt-2">
               <div className="text-xs text-slate-500 max-w-xs space-y-1">
                 <div className="flex items-center gap-1.5 font-bold text-emerald-700">
@@ -207,7 +207,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, boo
                   ) : (
                     <>
                       <ShieldCheck className="w-4 h-4 text-emerald-600" />
-                      <span>{isBg ? 'Защитено през Eventor Escrow' : 'Protected by Eventor Escrow'}</span>
+                      <span>{isBg ? 'Плащане през PayPal' : 'PayPal payment'}</span>
                     </>
                   )}
                 </div>
@@ -217,8 +217,8 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({ isOpen, onClose, boo
                         ? 'Капарото и остатъкът се заплащат директно на изпълнителя срещу разписка/договор.'
                         : 'Deposit and balance are settled in person directly with the vendor.')
                     : (isBg
-                        ? 'Капарото се съхранява в ескроу до успешното изпълнение на събитието.'
-                        : 'The deposit is held safely in escrow until the event date.')}
+                        ? 'При онлайн резервация плащате веднага през PayPal 20% капаро и 2% такса върху общата цена. Останалите 80% се плащат директно на изпълнителя.'
+                        : 'Online checkout charges a 20% deposit plus a 2% fee on the total price via PayPal immediately. Pay the remaining 80% directly to the vendor.')}
                 </p>
               </div>
 

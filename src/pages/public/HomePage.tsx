@@ -94,7 +94,7 @@ export const HomePage: React.FC = () => {
     { icon: Music, tone: 'violet' as OrbTone, label: language === 'bg' ? 'DJ & Музика' : 'DJs & Music' },
     { icon: Utensils, tone: 'amber' as OrbTone, label: language === 'bg' ? 'Кетъринг' : 'Catering' },
     { icon: Sparkles, tone: 'rose' as OrbTone, label: language === 'bg' ? 'Декорация' : 'Decor & Flowers' },
-    { icon: ShieldCheck, tone: 'emerald' as OrbTone, label: language === 'bg' ? 'Ескроу защита' : 'Escrow Protection' },
+    { icon: ShieldCheck, tone: 'emerald' as OrbTone, label: language === 'bg' ? 'PayPal' : 'PayPal' },
     { icon: BadgeCheck, tone: 'indigo' as OrbTone, label: language === 'bg' ? 'Проверени партньори' : 'Verified Partners' },
     { icon: Calculator, tone: 'cyan' as OrbTone, label: language === 'bg' ? 'Бюджетен калкулатор' : 'Budget Estimator' },
   ];
@@ -124,11 +124,11 @@ export const HomePage: React.FC = () => {
     },
     {
       step: '03',
-      title: language === 'bg' ? 'Резервирайте с Ескроу защита' : 'Book with Escrow Protection',
+      title: language === 'bg' ? 'Резервирайте с PayPal' : 'Book with PayPal',
       desc:
         language === 'bg'
-          ? 'Плащате гарантирано капаро онлайн. Парите ви са сигурни до успешното провеждане на събитието.'
-          : 'Confirm your date with safe online escrow deposit. Your funds are secured until the event is fulfilled.',
+          ? 'При онлайн резервация плащате веднага през PayPal 20% капаро и 2% такса върху общата цена. Останалите 80% се плащат директно на изпълнителя.'
+          : 'Online checkout charges a 20% deposit plus a 2% fee on the total price via PayPal immediately. Pay the remaining 80% directly to the vendor.',
       icon: ShieldCheck,
       tone: 'emerald' as OrbTone,
       color: '#10B981',
@@ -160,7 +160,7 @@ export const HomePage: React.FC = () => {
     },
     {
       step: '03',
-      title: language === 'bg' ? 'Гарантирани плащания' : 'Guaranteed Payouts',
+      title: language === 'bg' ? 'Онлайн плащания' : 'Online payments',
       desc:
         language === 'bg'
           ? 'Резервациите са подкрепени с капаро. Без неплатени дати и без загубено време.'
@@ -180,7 +180,7 @@ export const HomePage: React.FC = () => {
       comment:
         language === 'bg'
           ? 'Намерихме фотографа и DJ-я си през Eventor само за 2 дни! Защитеното капаро ни даде невероятно спокойствие. Препоръчваме с две ръце!'
-          : 'We found our wedding photographer and DJ in just 2 days! The escrow deposit gave us complete peace of mind.',
+          : 'We found our wedding photographer and DJ in just 2 days! The deposit gave us complete peace of mind.',
       avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80',
       highlight: false,
     },
@@ -295,7 +295,7 @@ export const HomePage: React.FC = () => {
               <div className="flex items-center justify-center lg:justify-start gap-x-6 gap-y-3 text-xs font-semibold text-slate-600 flex-wrap">
                 <div className="flex items-center gap-1.5">
                   <IconOrb icon={ShieldCheck} tone="emerald" size="xs" animation="none" />
-                  <span>{language === 'bg' ? '100% Ескроу защита' : '100% Escrow Protection'}</span>
+                  <span>{language === 'bg' ? 'Плащане с PayPal' : 'PayPal checkout'}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <IconOrb icon={Star} tone="amber" size="xs" animation="none" />
@@ -305,7 +305,7 @@ export const HomePage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <IconOrb icon={CheckCircle2} tone="cyan" size="xs" animation="none" />
-                  <span>{language === 'bg' ? 'Без такса за клиенти' : 'Free for event planners'}</span>
+                  <span>{language === 'bg' ? 'Безплатни запитвания' : 'Free quote requests'}</span>
                 </div>
               </div>
             </motion.div>
@@ -360,15 +360,15 @@ export const HomePage: React.FC = () => {
                   </div>
                 </a>
 
-                {/* Floating Glass Card: Escrow (Bottom Left) */}
+                {/* Floating Glass Card: (Bottom Left) */}
                 <div className="ep-glass ep-float-reverse absolute -bottom-7 -left-3 sm:-left-8 hidden sm:flex items-center gap-3 p-3.5 pr-5 rounded-2xl z-20">
                   <IconOrb icon={ShieldCheck} tone="emerald" size="md" animation="glow" pulse />
                   <div>
                     <div className="text-sm font-black text-slate-900 leading-none">
-                      {language === 'bg' ? 'Защитено Капаро' : 'Escrow Protected'}
+                      {language === 'bg' ? 'Капаро с PayPal' : 'PayPal'}
                     </div>
                     <div className="text-[11px] text-slate-500 mt-1">
-                      {language === 'bg' ? '100% сигурност до събитието' : 'Protected until event delivery'}
+                      {language === 'bg' ? '20% капаро + 2% такса' : '20% deposit + 2% fee'}
                     </div>
                   </div>
                 </div>
@@ -857,7 +857,7 @@ export const HomePage: React.FC = () => {
                   <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-2xl mb-6">
                     {language === 'bg'
                       ? 'Присъединете се към водещите фотографи, DJ, локации и кетъринг компании в България. 0% комисионна за първите 30 дни, директни запитвания и сигурни плащания.'
-                      : 'Join Bulgaria’s top event vendors. Enjoy 0% platform fees for your first 30 days, verified leads, and guaranteed escrow deposit payouts.'}
+                      : 'Join Bulgaria’s top event vendors. Enjoy 0% platform fees for your first 30 days, verified leads, and online deposits.'}
                   </p>
 
                   <div className="flex flex-wrap gap-x-5 gap-y-2.5 text-xs font-bold text-slate-300">
@@ -871,7 +871,7 @@ export const HomePage: React.FC = () => {
                     </div>
                     <div className="flex items-center gap-2">
                       <IconOrb icon={ShieldCheck} tone="cyan" size="xs" animation="none" />
-                      <span>{language === 'bg' ? 'Гарантирано капаро' : 'Guaranteed escrow deposits'}</span>
+                      <span>{language === 'bg' ? 'Капаро при резервация' : 'Booking deposits'}</span>
                     </div>
                   </div>
                 </div>

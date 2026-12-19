@@ -86,11 +86,11 @@ export interface PayPalCapture {
   };
   fundingSource: 'PAYPAL_BALANCE' | 'PAY_LATER' | 'CARD';
   purchaseDescription: string;
-  escrowStatus: 'HELD_IN_ESCROW' | 'RELEASED' | 'SIMULATED';
+  escrowStatus: 'NOT_APPLICABLE' | 'SIMULATED';
 }
 
 /** Input accepted by `createOrder` (derived from a trusted quote). */
-export interface CreateOrderInput {
+export interface CreateOrderInput extends Pick<CreateOrderRequest, 'businessId' | 'eventId' | 'billingCycle'> {
   itemType: CreateOrderRequest['itemType'];
   referenceId: string;
   description: string;
@@ -98,7 +98,7 @@ export interface CreateOrderInput {
   customer?: CreateOrderRequest['customer'];
 }
 
-export interface CaptureOrderInput {
+export interface CaptureOrderInput extends Partial<Pick<CreateOrderInput, 'itemType' | 'referenceId' | 'businessId' | 'eventId' | 'billingCycle'>> {
   expectedAmount: number;
   currency: CurrencyCode;
   fundingSource?: CaptureOrderRequest['fundingSource'];
@@ -236,6 +236,9 @@ export class PayPalService {
       createOrderRequestSchema,
       {
         itemType: input.itemType,
+        businessId: input.businessId,
+        eventId: input.eventId,
+        billingCycle: input.billingCycle,
         referenceId: input.referenceId,
         description: input.description,
         currency: input.quote.currency,
@@ -273,7 +276,7 @@ export class PayPalService {
 
     const payload = await this.requestJson('/payments/paypal/orders', {
       method: 'POST',
-      body: validated,
+      body: { ...validated, environment: this.config.environment },
       idempotencyKey: idempotencyKey('order'),
     });
 
@@ -347,6 +350,12 @@ export class PayPalService {
         method: 'POST',
         body: {
           expectedAmount: expected.expectedAmount,
+          environment: this.config.environment,
+          referenceId: input.referenceId,
+          itemType: input.itemType,
+          businessId: input.businessId,
+          eventId: input.eventId,
+          billingCycle: input.billingCycle,
           currency: expected.currency,
           fundingSource: expected.fundingSource,
           payer: expected.payer,
@@ -366,13 +375,15 @@ export class PayPalService {
     }
     const capture = parsed.data;
 
-    if (capture.mode !== 'live') {
+    const sandbox = this.config.environment === 'sandbox';
+    if (capture.mode !== (sandbox ? 'demo' : 'live') || capture.finalCapture !== true ||
+        capture.escrowStatus !== (sandbox ? 'SIMULATED' : 'NOT_APPLICABLE')) {
       throw new PaymentError('SERVER', 'Capture response was not from the live payments service.');
     }
     if (capture.orderId !== orderId) {
       throw new PaymentError('VALIDATION', 'Capture response does not match the requested order.');
     }
-    if (capture.status !== 'COMPLETED') {
+    if (capture.status !== (sandbox ? 'DEMO' : 'COMPLETED')) {
       const message =
         capture.status === 'PENDING'
           ? 'Your payment is pending review. You will be notified once it completes.'
@@ -393,7 +404,7 @@ export class PayPalService {
       id: capture.id,
       orderId: capture.orderId,
       status: capture.status,
-      mode: 'live',
+      mode: capture.mode,
       amount: { currencyCode: capture.amount.currencyCode, value: capture.amount.value },
       finalCapture: capture.finalCapture,
       sellerProtection: capture.sellerProtection,

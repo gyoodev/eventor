@@ -274,8 +274,8 @@ export const BusinessOnboardingPage: React.FC = () => {
         {
           question: isBg ? 'Как се заплаща капарото?' : 'How is deposit paid?',
           answer: isBg
-            ? 'Капарото може да бъде платено сигурно през PayPal/карта с ескроу гаранция или в брой при лична среща.'
-            : 'Deposit can be settled via secure PayPal escrow or in cash during consultation.',
+            ? 'Капарото може да бъде платено сигурно през PayPal/карта или в брой при лична среща.'
+            : 'Deposit can be settled via secure PayPal or in cash during consultation.',
         },
       ],
       blockedDates: [],
@@ -900,7 +900,7 @@ export const BusinessOnboardingPage: React.FC = () => {
                   className="w-4 h-4 rounded border-slate-300 text-cyan-600 focus:ring-cyan-500 mt-0.5"
                 />
                 <span className="text-xs text-slate-600 leading-relaxed">
-                  Потвърждавам, че данните за моя бизнес са точни и се съгласявам с правилата за верифицирани партньори и политиките за ескроу сигурност на Eventor.
+                  Потвърждавам, че данните за моя бизнес са точни и се съгласявам с правилата за верифицирани партньори и политиките за сигурност на Eventor.
                 </span>
               </label>
             </div>

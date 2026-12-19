@@ -73,6 +73,10 @@ export const BusinessFinancesPage: React.FC = () => {
   }, [currentBiz.id]);
 
   const handleDownloadTransactionReceipt = (t: Transaction) => {
+    if (t.status !== 'COMPLETED') {
+      showToast(isBg ? 'Разписката е налична само за завършено плащане.' : 'Only completed payments have receipts.', 'info');
+      return;
+    }
     downloadReceiptPdf({
       receiptId: t.id,
       transactionRef: t.transactionRef || t.id,
@@ -114,21 +118,20 @@ export const BusinessFinancesPage: React.FC = () => {
 
   // Financial calculations
   const totalGrossRevenue = bookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
-  const totalPlatformFees = Math.round(totalGrossRevenue * 0.05);
+  const totalPlatformFees = bookings.reduce((sum, b) => sum + (b.depositStatus === 'PAID' ? b.platformFee : 0), 0);
 
-  const completedBookings = bookings.filter((b) => b.status === 'COMPLETED');
-  const completedRevenue = completedBookings.reduce((sum, b) => sum + (b.totalAmount || 0), 0);
+  const completedBookings = bookings.filter((b) => b.status === 'COMPLETED' && b.depositStatus === 'PAID' && b.paymentMethod !== 'CASH');
+  const completedRevenue = completedBookings.reduce((sum, b) => sum + b.depositAmount, 0);
   const totalProcessedPayouts = payouts
     .filter((p) => p.status === 'PROCESSED')
     .reduce((sum, p) => sum + p.amount, 0);
 
   // Available to withdraw: completed bookings net earnings minus already withdrawn
-  const netCompleted = Math.max(0, Math.round(completedRevenue * 0.95));
+  const netCompleted = Math.max(0, completedRevenue);
   const availableBalance = Math.max(0, netCompleted - totalProcessedPayouts);
 
-  // Escrow held (confirmed or in progress bookings)
-  const escrowHeld = bookings
-    .filter((b) => b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS')
+  const activeDeposits = bookings
+    .filter((b) => b.depositStatus === 'PAID' && (b.status === 'CONFIRMED' || b.status === 'IN_PROGRESS'))
     .reduce((sum, b) => sum + (b.depositAmount || Math.round((b.totalAmount || 0) * 0.2)), 0);
 
   const handleRequestPayout = (e: React.FormEvent) => {
@@ -270,21 +273,21 @@ export const BusinessFinancesPage: React.FC = () => {
             </span>
           </div>
 
-          {/* Card 3: Escrow In-Holding */}
+          {/* Card 3: Booking deposits */}
           <div className="bg-white p-5 sm:p-6 rounded-3xl border border-cyan-200 bg-cyan-50/20 shadow-xs">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-700">
-                {isBg ? 'Ескроу депозити' : 'Escrow In-Holding'}
+                {isBg ? 'Капаро' : 'Booking deposits'}
               </span>
               <div className="w-8 h-8 rounded-xl bg-cyan-100 text-cyan-700 flex items-center justify-center">
                 <ShieldCheck className="w-4 h-4" />
               </div>
             </div>
             <div className="text-2xl sm:text-3xl font-black text-cyan-800 mb-1">
-              €{escrowHeld.toLocaleString()}
+              €{activeDeposits.toLocaleString()}
             </div>
             <span className="text-xs font-bold text-cyan-600">
-              {isBg ? 'Гарантирано до събитието' : 'Protected until event date'}
+              {isBg ? 'Активни резервации' : 'Active bookings'}
             </span>
           </div>
 
@@ -292,7 +295,7 @@ export const BusinessFinancesPage: React.FC = () => {
           <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                {isBg ? 'Такса платформа (5%)' : 'Platform Commission'}
+                {isBg ? 'Такса платформа (2%)' : 'Platform fee (2%)'}
               </span>
               <div className="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center">
                 <CreditCard className="w-4 h-4" />
@@ -302,7 +305,7 @@ export const BusinessFinancesPage: React.FC = () => {
               €{totalPlatformFees.toLocaleString()}
             </div>
             <span className="text-xs font-bold text-slate-400">
-              {isBg ? 'Включва ескроу гаранция' : 'Includes escrow insurance'}
+              {isBg ? 'Капаро по резервации' : 'Booking deposits'}
             </span>
           </div>
         </div>
@@ -319,11 +322,11 @@ export const BusinessFinancesPage: React.FC = () => {
               <p className="text-xs text-slate-500">
                 {activeFinTab === 'transactions'
                   ? (isBg
-                      ? 'Всички получени суми от капаро (през PayPal ескроу или предадени в брой с приложена бележка).'
-                      : 'All deposit receipts recorded via PayPal escrow or client-confirmed cash handovers.')
+                      ? 'Всички получени суми от капаро (през PayPal или предадени в брой с приложена бележка).'
+                      : 'All deposit receipts recorded via PayPal or client-confirmed cash handovers.')
                   : (isBg
-                      ? 'Генерирайте и разпечатвайте официални PDF фактури с подробна ескроу разбивка.'
-                      : 'Generate, download, and print official statements with escrow breakdowns.')}
+                      ? 'Генерирайте и разпечатвайте официални PDF фактури с подробна разбивка.'
+                      : 'Generate, download, and print official statements with breakdowns.')}
               </p>
             </div>
 
@@ -374,7 +377,7 @@ export const BusinessFinancesPage: React.FC = () => {
                       <th className="py-3 px-4">{isBg ? 'Услуга / Описание' : 'Description'}</th>
                       <th className="py-3 px-4">{isBg ? 'Метод' : 'Method'}</th>
                       <th className="py-3 px-4">{isBg ? 'Бруто' : 'Gross'}</th>
-                      <th className="py-3 px-4">{isBg ? 'Такса (5%)' : 'Fee (5%)'}</th>
+                      <th className="py-3 px-4">{isBg ? 'Такса (2%)' : 'Fee (2%)'}</th>
                       <th className="py-3 px-4">{isBg ? 'Нето за вас' : 'Net'}</th>
                       <th className="py-3 px-4">{isBg ? 'Статус' : 'Status'}</th>
                       <th className="py-3 px-4 text-right">{isBg ? 'Действие' : 'Action'}</th>
@@ -411,9 +414,9 @@ export const BusinessFinancesPage: React.FC = () => {
                             </span>
                           )}
                         </td>
-                        <td className="py-3.5 px-4 font-black text-slate-900">€{t.grossAmount || t.amount}.00</td>
-                        <td className="py-3.5 px-4 text-slate-400 font-mono text-[11px]">-€{t.platformFee || 0}.00</td>
-                        <td className="py-3.5 px-4 font-black text-emerald-600">€{t.netAmount || t.amount}.00</td>
+                        <td className="py-3.5 px-4 font-black text-slate-900">€{(t.grossAmount ?? t.amount).toFixed(2)}</td>
+                        <td className="py-3.5 px-4 text-slate-400 font-mono text-[11px]">-€{(t.platformFee ?? 0).toFixed(2)}</td>
+                        <td className="py-3.5 px-4 font-black text-emerald-600">€{(t.netAmount ?? t.amount).toFixed(2)}</td>
                         <td className="py-3.5 px-4">
                           <span
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold ${
@@ -424,7 +427,7 @@ export const BusinessFinancesPage: React.FC = () => {
                                 : 'bg-slate-100 text-slate-700 border border-slate-200'
                             }`}
                           >
-                            {t.status === 'COMPLETED' ? (isBg ? 'Платено' : 'Completed') : (isBg ? 'Очаква' : 'Pending')}
+                            {t.status === 'COMPLETED' ? (isBg ? 'Платено' : 'Completed') : t.status}
                           </span>
                         </td>
                         <td className="py-3.5 px-4 text-right">

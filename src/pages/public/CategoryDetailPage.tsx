@@ -146,7 +146,7 @@ export const CategoryDetailPage: React.FC = () => {
     },
     {
       q: `Как се извършват плащанията?`,
-      a: 'При приемане на оферта заплащате 20% капаро през PayPal, защитено в платформата до окончателно потвърждение на условията.',
+      a: 'При онлайн резервация заплащате 20% капаро и 2% такса през PayPal.',
     },
   ] : [
     {
@@ -159,7 +159,7 @@ export const CategoryDetailPage: React.FC = () => {
     },
     {
       q: `How do payments work?`,
-      a: 'You pay a secure 20% deposit via PayPal when accepting an offer. The deposit is held securely until the booking terms are finalized.',
+      a: 'You pay a 20% deposit and a 2% fee via PayPal at checkout.',
     },
   ];
 
@@ -241,7 +241,7 @@ export const CategoryDetailPage: React.FC = () => {
             <div className="flex items-center justify-between text-xs font-bold text-slate-300">
               <span className="flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-                {isBg ? 'Ескроу защита' : 'Escrow protection'}
+                {isBg ? 'PayPal' : 'PayPal'}
               </span>
               <span className="text-emerald-300">100%</span>
             </div>

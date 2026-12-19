@@ -52,7 +52,7 @@ export const downloadVoucherPdf = (data: VoucherPdfData) => {
 
   doc.setFontSize(10);
   doc.setFont('helvetica', 'normal');
-  doc.text('Official Event Services Marketplace · Escrow Protected', 15, 27);
+  doc.text('Official Event Services Marketplace · PayPal', 15, 27);
 
   doc.setFontSize(12);
   doc.setFont('helvetica', 'bold');
@@ -138,7 +138,7 @@ export const downloadVoucherPdf = (data: VoucherPdfData) => {
   doc.text(`€${data.totalAmount.toFixed(2)}`, 190, y, { align: 'right' });
 
   y += 8;
-  doc.text(isCash ? 'Deposit Payable in Cash' : 'Escrow Deposit Paid via PayPal', 20, y);
+  doc.text(isCash ? 'Deposit Payable in Cash' : 'Deposit Paid via PayPal', 20, y);
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(isCash ? 5 : 2, isCash ? 150 : 132, isCash ? 105 : 199);
   doc.text(`€${data.depositAmount.toFixed(2)}`, 190, y, { align: 'right' });
@@ -146,7 +146,7 @@ export const downloadVoucherPdf = (data: VoucherPdfData) => {
   y += 8;
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(51, 65, 85);
-  doc.text('Processing / Escrow Fee', 20, y);
+  doc.text('Processing Fee', 20, y);
   doc.text(isCash ? '€0.00 (0%)' : `€${Math.round(data.totalAmount * 0.02).toFixed(2)}`, 190, y, { align: 'right' });
 
   y += 8;
@@ -180,7 +180,7 @@ export const downloadVoucherPdf = (data: VoucherPdfData) => {
     doc.text(`2. Hand over the agreed €${data.depositAmount.toFixed(2)} deposit against a signed receipt/contract.`, 20, y + 21);
     doc.text(`3. Settle remaining €${data.remainingBalance.toFixed(2)} on the event date. Upload receipt to your panel.`, 20, y + 28);
   } else {
-    doc.text('1. Funds are protected in PayPal Escrow until vendor confirms service execution.', 20, y + 14);
+    doc.text('1. PayPal collects payment at checkout. Refunds depend on applicable terms.', 20, y + 14);
     doc.text('2. You are protected by Eventor Buyer Protection against cancellations.', 20, y + 21);
     doc.text(`3. Settle remaining €${data.remainingBalance.toFixed(2)} on the event date directly with the vendor.`, 20, y + 28);
   }
@@ -213,7 +213,7 @@ export const downloadReceiptPdf = (data: ReceiptPdfData) => {
 
   doc.setFontSize(9);
   doc.setFont('helvetica', 'normal');
-  doc.text('Escrow Payment Confirmation & Tax Summary', 15, 25);
+  doc.text('Payment Confirmation & Tax Summary', 15, 25);
 
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
@@ -242,7 +242,7 @@ export const downloadReceiptPdf = (data: ReceiptPdfData) => {
     y += 9;
   };
 
-  addRow('Payment Status:', 'COMPLETED (HELD IN ESCROW)', true);
+  addRow('Payment Status:', 'COMPLETED (CONFIRMED)', true);
   addRow('Payment Method:', data.paymentMethod === 'CASH' ? 'Cash in Person' : 'PayPal / Card', false);
   addRow('Transaction / Capture ID:', data.transactionRef, true);
   addRow('Payer Name:', data.payerName);
@@ -256,7 +256,7 @@ export const downloadReceiptPdf = (data: ReceiptPdfData) => {
   y += 10;
 
   addRow('Deposit Amount:', `€${data.depositAmount.toFixed(2)}`);
-  addRow('Platform & Escrow Fee:', `€${data.platformFee.toFixed(2)}`);
+  addRow('Platform Fee:', `€${data.platformFee.toFixed(2)}`);
 
   y += 3;
   doc.setFillColor(241, 245, 249);
@@ -271,7 +271,7 @@ export const downloadReceiptPdf = (data: ReceiptPdfData) => {
   // Footer
   doc.setFontSize(8);
   doc.setTextColor(148, 163, 184);
-  doc.text('This receipt serves as proof of escrow deposit via Eventor Platform.', 105, 275, { align: 'center' });
+  doc.text('This receipt serves as proof of deposit via Eventor Platform.', 105, 275, { align: 'center' });
 
   doc.save(`Eventor-Receipt-${data.transactionRef}.pdf`);
 };
@@ -295,7 +295,7 @@ export interface InvoicePdfData {
   platformFee: number;
   remainingDue: number;
   paymentMethod: 'CASH' | 'PAYPAL' | 'CARD';
-  depositStatus?: 'PAID' | 'PENDING';
+  depositStatus?: 'PAID' | 'PENDING' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
   transactionRef?: string;
 }
 
@@ -320,7 +320,7 @@ export const downloadInvoicePdf = (data: InvoicePdfData) => {
 
   doc.setFontSize(9.5);
   doc.setFont('helvetica', 'normal');
-  doc.text('Official Event Services Marketplace · Invoicing & Escrow System', 15, 27);
+  doc.text('Official Event Services Marketplace · Invoicing & System', 15, 27);
 
   // Document Title on Right
   doc.setFontSize(13);
@@ -420,12 +420,12 @@ export const downloadInvoicePdf = (data: InvoicePdfData) => {
 
   addBreakdownRow('Total Contract Value:', `€${data.totalAmount.toFixed(2)}`, false);
   addBreakdownRow(
-    isCash ? 'Deposit Deducted (Cash on Handover):' : 'Deposit Deducted (PayPal Escrow Paid):',
-    `-€${data.depositAmount.toFixed(2)}`,
+    isCash ? 'Deposit (Cash):' : 'Deposit (PayPal):',
+    `€${data.depositAmount.toFixed(2)}`,
     true,
     [5, 150, 105] // Emerald
   );
-  addBreakdownRow('Platform Escrow Fee (5%):', `€${data.platformFee.toFixed(2)}`, false);
+  addBreakdownRow('Platform Fee (2%):', `€${data.platformFee.toFixed(2)}`, false);
 
   doc.line(95, y, 195, y);
   y += 6;
@@ -438,7 +438,7 @@ export const downloadInvoicePdf = (data: InvoicePdfData) => {
   doc.setTextColor(15, 23, 42);
   doc.text('Remaining Balance Due:', 100, y + 5.5);
   doc.setTextColor(2, 132, 199); // Sky
-  doc.text(`€${data.remainingDue.toFixed(2)}`, 190, y + 5.5, { align: 'right' });
+  doc.text(data.depositStatus === 'PAID' ? `€${data.remainingDue.toFixed(2)}` : 'Check payment status', 190, y + 5.5, { align: 'right' });
 
   // Settlement & Notes Notice Box
   y += 24;
@@ -455,7 +455,7 @@ export const downloadInvoicePdf = (data: InvoicePdfData) => {
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(51, 65, 85);
   doc.text(`Payment Method: ${isCash ? 'Cash Settlement (In Person)' : 'PayPal / Credit Card'}`, 20, y + 14);
-  doc.text(`Deposit Status: ${data.depositStatus === 'PAID' || !isCash ? 'PAID & DEDUCTED' : 'PENDING HANDOVER'}`, 20, y + 20);
+  doc.text(`Deposit Status: ${data.depositStatus ?? 'PENDING'}`, 20, y + 20);
   doc.text(`Remaining balance of €${data.remainingDue.toFixed(2)} is due on the event date (${data.eventDate}).`, 20, y + 26);
 
   // Footer

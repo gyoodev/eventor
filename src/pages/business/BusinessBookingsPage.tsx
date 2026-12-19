@@ -129,7 +129,7 @@ export const BusinessBookingsPage: React.FC = () => {
       activeTitle={isBg ? 'Потвърдени резервации' : 'Confirmed Bookings'}
       activeSubtitle={
         isBg
-          ? 'Резервации от клиенти, капаро в ескроу/в брой и статуси на изпълнение.'
+          ? 'Резервации от клиенти, капаро/в брой и статуси на изпълнение.'
           : 'Client event bookings, deposit settlements, and service statuses.'
       }
       actions={
@@ -188,7 +188,7 @@ export const BusinessBookingsPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-5">
             {bookings.map((b) => {
               const isCash = b.paymentMethod === 'CASH';
-              const isDepositPaid = b.depositStatus === 'PAID' || !isCash;
+              const isDepositPaid = b.depositStatus === 'PAID';
               const remainingAmount = Math.max(0, b.totalAmount - b.depositAmount);
 
               return (
@@ -221,7 +221,7 @@ export const BusinessBookingsPage: React.FC = () => {
                           ) : (
                             <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200">
                               <CreditCard className="w-3 h-3 text-blue-600" />
-                              <span>{isBg ? 'PayPal / Карта' : 'PayPal'}</span>
+                              <span>PayPal · {b.depositStatus ?? 'PENDING'}</span>
                             </span>
                           )}
                         </div>

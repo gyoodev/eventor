@@ -265,7 +265,7 @@ export const EventWorkspacePage: React.FC = () => {
 
   const handlePaymentSuccess = (result?: PayPalSuccessResult) => {
     if (checkoutOffer) {
-      storage.acceptOffer(
+      if (result && result.status !== 'COMPLETED') storage.acceptOffer(
         checkoutOffer.id,
         result
           ? {
@@ -909,7 +909,7 @@ export const EventWorkspacePage: React.FC = () => {
                         <span className="font-black text-slate-900 font-mono">€{bk.totalAmount}</span>
                       </div>
                       <div className="flex justify-between text-slate-500">
-                        <span>{isBg ? 'Платено PayPal капаро (Ескроу)' : 'PayPal Escrow Deposit Paid'}</span>
+                        <span>{isBg ? 'Капаро' : 'Deposit'} · {bk.depositStatus ?? 'PENDING'}</span>
                         <span className="font-black text-emerald-600 font-mono">€{bk.depositAmount}</span>
                       </div>
                       <div className="flex justify-between items-center text-slate-500 pt-1 border-t border-slate-100">

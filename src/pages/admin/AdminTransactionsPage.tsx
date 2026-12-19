@@ -328,7 +328,7 @@ export const AdminTransactionsPage: React.FC = () => {
                   <p className="text-xs sm:text-sm text-slate-500">
                     {isBg
                       ? 'Централизиран мониторинг на всички постъпили плащания през PayPal, карти и в брой (капаро).'
-                      : 'Global oversight of all platform transactions, PayPal escrow deposits, and cash vouchers.'}
+                      : 'Global oversight of all platform transactions, PayPal deposits, and cash vouchers.'}
                   </p>
                 </div>
               </div>
@@ -382,7 +382,7 @@ export const AdminTransactionsPage: React.FC = () => {
               </div>
               <div className="text-2xl font-black text-blue-700 font-mono">€{paypalVolume.toFixed(2)}</div>
               <span className="text-2xs text-emerald-600 font-bold mt-1 block">
-                {isBg ? 'Ескроу гарантирани' : 'Escrow Secured'}
+                {isBg ? 'PayPal' : 'PayPal'}
               </span>
             </div>
 
@@ -412,7 +412,7 @@ export const AdminTransactionsPage: React.FC = () => {
               </div>
               <div className="text-2xl font-black text-amber-700 font-mono">€{platformFees.toFixed(2)}</div>
               <span className="text-2xs text-slate-400 mt-1 block">
-                {isBg ? '2% ескроу комисионна' : '2% escrow fee cut'}
+                {isBg ? '2% комисионна' : '2% fee cut'}
               </span>
             </div>
           </div>

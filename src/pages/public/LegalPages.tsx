@@ -116,10 +116,10 @@ export const TermsPage: React.FC = () => {
                 <ShieldCheck className="w-5 h-5 text-cyan-600 shrink-0 mt-0.5" />
                 <div className="text-xs">
                   <strong className="block text-slate-900 font-bold mb-0.5">
-                    {isBg ? '20% Ескроу Защита' : '20% Escrow Protection'}
+                    {isBg ? '20% PayPal' : '20% PayPal'}
                   </strong>
                   <span className="text-slate-600">
-                    {isBg ? 'Капарото се задържа сигурно през PayPal до потвърждение.' : 'Deposits are held safely via PayPal until confirmation.'}
+                    {isBg ? 'При резервация PayPal събира капарото и 2% такса.' : 'PayPal collects the deposit and a 2% fee at checkout.'}
                   </span>
                 </div>
               </div>
@@ -286,18 +286,18 @@ export const TermsPage: React.FC = () => {
             {/* Section 4 */}
             <article id="escrow" className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm scroll-mt-24">
               <h2 className="text-xl sm:text-2xl font-black text-slate-900 mb-4 pb-2 border-b border-slate-100">
-                {isBg ? '4. Финансов модел, 20% капаро и ескроу защита' : '4. Financial Architecture & 20% Deposit Escrow'}
+                {isBg ? '4. Финансов модел, 20% капаро' : '4. Financial Architecture & 20% Deposit'}
               </h2>
               <div className="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
                 <div className="p-4 rounded-2xl bg-cyan-50/70 border border-cyan-200 text-cyan-950 font-medium">
                   {isBg
-                    ? 'Важно: Всички плащания на капаро в Eventor се осъществяват през сертифицирани шлюзове на PayPal с 256-битово криптиране и защита на купувача.'
-                    : 'Notice: All deposit transactions within Eventor are channeled exclusively through PCI-DSS certified PayPal gateways featuring 256-bit encryption and Buyer Protection.'}
+                    ? 'PayPal обработва онлайн плащанията веднага. Защитата на купувача важи само за допустими плащания според условията на PayPal.'
+                    : 'PayPal processes online payments immediately. Buyer Protection applies only to eligible transactions under PayPal’s terms.'}
                 </div>
                 <p>
                   {isBg
-                    ? '4.1. За да гарантира сигурността на двете страни, Eventor прилага модел на задържано капаро (Escrow). Клиентът заплаща 20% от общата стойност на потвърдената оферта в момента на резервацията.'
-                    : '4.1. To safeguard both parties against no-shows and unauthorized cancellations, a 20% escrow deposit is collected at the moment of reservation.'}
+                    ? '4.1. При онлайн резервация плащате веднага през PayPal 20% капаро и 2% такса върху общата цена. Останалите 80% се плащат директно на изпълнителя.'
+                    : '4.1. Online checkout charges a 20% deposit plus a 2% fee on the total price via PayPal immediately. Pay the remaining 80% directly to the vendor.'}
                 </p>
                 <p>
                   {isBg
@@ -747,7 +747,7 @@ export const PrivacyPage: React.FC = () => {
                     <span className="text-slate-500 text-xs">
                       {isBg
                         ? 'За предоставяне на услугите, свързване на клиент с изпълнител и обработка на резервации.'
-                        : 'To coordinate event offers, facilitate vendor discovery, and manage escrow deposit reservations.'}
+                        : 'To coordinate event offers, facilitate vendor discovery, and manage deposit reservations.'}
                     </span>
                   </div>
 
@@ -802,7 +802,7 @@ export const PrivacyPage: React.FC = () => {
                   <li>{isBg ? 'Създаване, поддържане и сигурност на потребителския акаунт.' : 'Creating, maintaining, and authenticating your user credentials.'}</li>
                   <li>{isBg ? 'Изпращане на запитвания от организатори до съответните локални изпълнители.' : 'Transmitting tailored RFQ parameters from planners to matching vendors in the region.'}</li>
                   <li>{isBg ? 'Осигуряване на сигурни съобщения в реално време между клиент и доставчик.' : 'Facilitating secure, real-time end-to-end inquiries and negotiation chat.'}</li>
-                  <li>{isBg ? 'Обработване на 20% капаро и абонаментни планове чрез PayPal.' : 'Processing escrow deposits and SaaS provider subscription memberships via PayPal.'}</li>
+                  <li>{isBg ? 'Обработване на 20% капаро и абонаментни планове чрез PayPal.' : 'Processing deposits and SaaS provider subscription memberships via PayPal.'}</li>
                   <li>{isBg ? 'Техническа поддръжка, разрешаване на спорове и клиентско обслужване.' : 'Concierge dispute mediation, ticketing support, and customer assistance.'}</li>
                 </ul>
               </div>
@@ -830,7 +830,7 @@ export const PrivacyPage: React.FC = () => {
                     <strong>{isBg ? 'Платежни оператори:' : 'Payment Gateways:'}</strong>{' '}
                     {isBg
                       ? 'PayPal (Europe) S.à r.l. et Cie, S.C.A. за безопасно плащане и защита на купувача.'
-                      : 'PayPal (Europe) S.à r.l. et Cie for PCI-compliant escrow transactions.'}
+                      : 'PayPal (Europe) S.à r.l. et Cie for PCI-compliant transactions.'}
                   </li>
                   <li>
                     <strong>{isBg ? 'Облачна инфраструктура и хостинг:' : 'Cloud & Hosting Infrastructure:'}</strong>{' '}
@@ -1343,7 +1343,7 @@ export const CookiesPage: React.FC = () => {
                     </span>
                   </td>
                   <td className="p-3.5">
-                    {isBg ? 'Сигурна обработка на плащания и капаро в ескроу през PayPal.' : 'Secure PayPal checkout session integrity.'}
+                    {isBg ? 'Сигурна обработка на плащания и капаро през PayPal.' : 'Secure PayPal checkout session integrity.'}
                   </td>
                   <td className="p-3.5 text-slate-500">{isBg ? 'Сесия' : 'Session'}</td>
                 </tr>

@@ -1580,6 +1580,7 @@ class StorageService {
       isDemo?: boolean;
     }
   ) {
+    if (!paymentDetails?.isDemo && paymentDetails?.paymentMethod !== 'CASH') return null;
     const offers = this.getOffers();
     const target = offers.find((o) => o.id === offerId);
     if (!target) return null;
@@ -1617,7 +1618,7 @@ class StorageService {
       paymentDetails?.purchaseDescription ||
       (isCash
         ? `В брой / На място: Резервация за "${target.requestEventTitle}" на ${target.requestDate}. Изпълнител: ${target.businessName}`
-        : `20% Escrow Reservation Deposit: ${target.businessName} for "${target.requestEventTitle}" on ${target.requestDate}`);
+        : `20% Reservation Deposit: ${target.businessName} for "${target.requestEventTitle}" on ${target.requestDate}`);
     const description = isDemo && !defaultDescription.startsWith('[DEMO]') ? `[DEMO] ${defaultDescription}` : defaultDescription;
 
     const currentUser = this.getCurrentUser();
@@ -1711,6 +1712,7 @@ class StorageService {
     // Idempotency: repeated callbacks for the same capture/order must not
     // create duplicate bookings or transactions.
     const existingBookings = this.getBookings();
+    if (!bookingData.isDemo && bookingData.paymentMethod !== 'CASH') throw new Error('Online bookings require server verification.');
     const referenceId = bookingData.paypalCaptureId || bookingData.paypalTransactionId;
     if (referenceId || bookingData.paypalOrderId) {
       const duplicate = existingBookings.find(
@@ -1830,7 +1832,7 @@ class StorageService {
   ): Booking | null {
     const bookings = this.getBookings();
     const target = bookings.find((b) => b.id === bookingId);
-    if (!target) return null;
+    if (!target || target.paymentMethod !== 'CASH' || target.depositStatus !== 'PENDING') return null;
 
     target.depositStatus = 'PAID';
     target.depositPaidAt = proof.paidAt || new Date().toISOString();
@@ -1908,7 +1910,7 @@ class StorageService {
         paymentMethod: 'PAYPAL',
         status: 'COMPLETED',
         transactionRef: 'PAYID-CAP-892401',
-        description: '20% Escrow капаро за сватбено фотозаснемане',
+        description: '20% капаро за сватбено фотозаснемане',
         createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
         completedAt: new Date(Date.now() - 86400000 * 2).toISOString(),
       },
@@ -2446,7 +2448,7 @@ class StorageService {
     };
     localStorage.setItem('ep_platform_settings', JSON.stringify(updated));
     syncDocToFirestore('settings', 'platform', updated);
-    this.logAdminAction('SETTINGS_UPDATE', 'Platform Operational Parameters', 'SUCCESS', 'Updated commission & escrow settings');
+    this.logAdminAction('SETTINGS_UPDATE', 'Platform Operational Parameters', 'SUCCESS', 'Updated commission & settings');
     this.notify();
   }
 
@@ -2500,9 +2502,9 @@ class StorageService {
         actor: 'admin@eventor.bg',
         role: 'ADMIN',
         action: 'SETTINGS_UPDATE',
-        target: 'Platform Fee & Escrow Terms',
+        target: 'Platform Fee & Terms',
         status: 'SUCCESS',
-        details: 'Updated platform fee to 5% and escrow deposit to 20%',
+        details: 'Updated platform fee to 5% and deposit to 20%',
       },
       {
         id: 'log-seed-3',
@@ -2664,13 +2666,13 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplate[] = [
   {
     id: 'tmpl-booking',
     key: 'BOOKING_CONFIRMED',
-    name: 'Booking Confirmed & Escrow Secured',
-    nameBg: 'Потвърдена резервация и PayPal ескроу',
+    name: 'Booking Confirmed & PayPal',
+    nameBg: 'Потвърдена резервация и PayPal',
     category: 'BOOKING',
     subject: 'Booking Confirmed: {{businessName}} for {{eventTitle}}',
     subjectBg: 'Потвърдена резервация: {{businessName}} за {{eventTitle}}',
-    body: 'Hi {{customerName}},\n\nYour 20% escrow deposit of €{{depositAmount}} with {{businessName}} is secured via PayPal. Ref: {{transactionId}}.',
-    bodyBg: 'Здравейте {{customerName}},\n\nВашето ескроу капаро от €{{depositAmount}} към {{businessName}} е успешно защитено през PayPal. Реф. номер: {{transactionId}}.',
+    body: 'Hi {{customerName}},\n\nYour 20% deposit of €{{depositAmount}} with {{businessName}} is secured via PayPal. Ref: {{transactionId}}.',
+    bodyBg: 'Здравейте {{customerName}},\n\nВашето капаро от €{{depositAmount}} към {{businessName}} е успешно защитено през PayPal. Реф. номер: {{transactionId}}.',
     variables: ['{{customerName}}', '{{businessName}}', '{{depositAmount}}', '{{eventTitle}}', '{{transactionId}}'],
     updatedAt: '2026-09-01 12:00',
   },
@@ -2690,13 +2692,13 @@ export const DEFAULT_EMAIL_TEMPLATES: EmailTemplate[] = [
   {
     id: 'tmpl-payout',
     key: 'ESCROW_PAYOUT_RELEASED',
-    name: 'Escrow Payout Released to Vendor',
-    nameBg: 'Освободено плащане от ескроу към изпълнител',
+    name: 'Payout Released to Vendor',
+    nameBg: 'Освободено плащане към изпълнител',
     category: 'ESCROW',
     subject: 'Payment Released for {{eventTitle}}',
     subjectBg: 'Освободено плащане за {{eventTitle}}',
-    body: 'Hello {{businessName}},\n\nThe escrow funds of €{{payoutAmount}} for {{eventTitle}} have been released to your registered PayPal account.',
-    bodyBg: 'Здравейте {{businessName}},\n\nЕскроу сумата от €{{payoutAmount}} за събитието {{eventTitle}} беше успешно преведена към вашия регистриран PayPal акаунт.',
+    body: 'Hello {{businessName}},\n\nThe funds of €{{payoutAmount}} for {{eventTitle}} have been released to your registered PayPal account.',
+    bodyBg: 'Здравейте {{businessName}},\n\nсумата от €{{payoutAmount}} за събитието {{eventTitle}} беше успешно преведена към вашия регистриран PayPal акаунт.',
     variables: ['{{businessName}}', '{{payoutAmount}}', '{{eventTitle}}', '{{date}}'],
     updatedAt: '2026-09-01 12:00',
   },
@@ -2874,7 +2876,7 @@ export const DEFAULT_INITIAL_OFFERS: BusinessOffer[] = [
     description: 'Пълен сватбен пакет с 2 професионални фотографа, дрон видео и фото сесия по време на ритуала, луксозна фотокнига 30x30 см и онлайн галерия за гостите в рамките на 14 дни.',
     includedServices: ['2 фотографа', 'Дрон кадри', 'Фотокнига 30x30', 'Обработка на 600+ кадъра'],
     validUntil: '2026-09-25',
-    paymentTerms: '20% ескроу капаро при резервация, 80% след предаване на готовите материали',
+    paymentTerms: '20% капаро при резервация, 80% след предаване на готовите материали',
     status: 'Pending',
     createdAt: '2026-09-02',
   },
@@ -2898,7 +2900,7 @@ export const DEFAULT_INITIAL_OFFERS: BusinessOffer[] = [
     description: 'Премиум авторска фотография от подготвянето до последния танц. Включва 600+ обработени кадъра, кратка фотосесия в планината или парк, дрон кадри и подарък 2 мини книги за родителите.',
     includedServices: ['12 часа присъствие', '2 мини фотокниги', 'Дрон сесия', 'Сватбен тийзър до 48 часа'],
     validUntil: '2026-09-30',
-    paymentTerms: '15% ескроу капаро, 85% при финално одобрение',
+    paymentTerms: '15% капаро, 85% при финално одобрение',
     status: 'Pending',
     createdAt: '2026-09-02',
   },
@@ -2922,7 +2924,7 @@ export const DEFAULT_INITIAL_OFFERS: BusinessOffer[] = [
     description: 'Озвучаване с висок клас RCF колони, 2 безжични микрофона Shure, интелигентни LED прожектори и предварително съгласуван плейлист за незабравим юбилеен купон.',
     includedServices: ['RCF озвучаване', '2 микрофона Shure', 'LED диско светлини', 'Предварителен музикален списък'],
     validUntil: '2026-10-01',
-    paymentTerms: '20% ескроу капаро, остатъкът в деня на събитието',
+    paymentTerms: '20% капаро, остатъкът в деня на събитието',
     status: 'Pending',
     createdAt: '2026-09-04',
   },
@@ -2946,7 +2948,7 @@ export const DEFAULT_INITIAL_OFFERS: BusinessOffer[] = [
     description: 'DJ и водещ на вечерта с богат репертоар от златни хитове, пушек машина и амбиентно осветление за залата. Без оскъпяване при удължаване с 1 час.',
     includedServices: ['DJ + Водещ', 'Пушек машина', 'Амбиентно осветление', '9 часа музикален сет'],
     validUntil: '2026-10-05',
-    paymentTerms: '25% ескроу капаро, остатъкът след събитието',
+    paymentTerms: '25% капаро, остатъкът след събитието',
     status: 'Pending',
     createdAt: '2026-09-04',
   },
@@ -2994,7 +2996,7 @@ export const DEFAULT_INITIAL_OFFERS: BusinessOffer[] = [
     description: 'Естествени пампаски треви и свежи евкалиптови клонки, шестоъгълна дървена арка на плажа, украса на 10 маси със стъклени свещници и луксозни текстилни салфетки.',
     includedServices: ['Шестоъгълна арка', 'Декорация на 10 маси', 'Текстилни салфетки', 'Монтаж и демонтаж'],
     validUntil: '2026-09-20',
-    paymentTerms: '20% ескроу капаро, остатъкът в деня на събитието',
+    paymentTerms: '20% капаро, остатъкът в деня на събитието',
     status: 'Pending',
     createdAt: '2026-09-06',
   },

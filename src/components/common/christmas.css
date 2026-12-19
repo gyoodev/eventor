@@ -1,0 +1,34 @@
+.ep-christmas {
+  position: fixed;
+  inset: 0;
+  z-index: 51;
+  pointer-events: none;
+  overflow: hidden;
+}
+.ep-christmas > svg:first-child {
+  mask-image: linear-gradient(to right, black, black max(0px, 50% - 340px), transparent max(8%, 50% - 290px), transparent min(92%, 50% + 290px), black min(100%, 50% + 340px));
+}
+.ep-christmas i {
+  position: absolute;
+  top: -24px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  color: #b4e1f3;
+  box-shadow: 0 0 4px #75b8d688;
+  opacity: .75;
+  animation: ep-snow linear infinite;
+}
+.ep-presents { position: absolute; bottom: 4px; left: 4px; width: min(7vw, 94px); }
+@keyframes ep-snow {
+  45% { transform: translate(26px, 48vh); }
+  to { transform: translate(-15px, calc(100vh + 36px)); }
+}
+body:has([role="dialog"], [aria-modal="true"]) .ep-christmas { display: none; }
+@media (max-width: 760px) {
+  .ep-christmas i:nth-child(even) { display:none; }
+  .ep-christmas > svg:first-child { mask-image:none; transform:scaleY(.32); transform-origin:top; }
+  .ep-presents { width: 40px; bottom: 76px; }
+}
+@media (prefers-reduced-motion: reduce) { .ep-christmas i { display:none; } }
+@media print { .ep-christmas { display:none; } }

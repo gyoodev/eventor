@@ -7,6 +7,7 @@ import { Navbar } from './components/common/Navbar';
 import { Footer } from './components/common/Footer';
 import { AnnouncementBar } from './components/common/AnnouncementBar';
 import { BusinessProtectedRoute } from './components/business/BusinessProtectedRoute';
+import { Christmas } from './components/common/Christmas';
 import { AdminProtectedRoute } from './components/admin/AdminProtectedRoute';
 import { IconOrb } from './components/ui/AnimatedIcon';
 import { CustomerNav } from './components/ui/CustomerNav';
@@ -121,6 +122,7 @@ const RouteTransition: React.FC<{ children: React.ReactNode }> = ({ children }) 
   if (pathname.startsWith('/admin')) return <div key={pathname} className="page-enter">{children}</div>;
   return (
     <MotionConfig reducedMotion="user">
+      <Christmas />
       <div key={pathname} className="page-enter ep-site">
         <CustomerNav pathname={pathname} />
         {children}

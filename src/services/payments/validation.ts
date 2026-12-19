@@ -28,6 +28,9 @@ export const paymentAmountSchema = z
   });
 
 export const createOrderRequestSchema = z.object({
+  businessId: z.string().max(128).optional(),
+  eventId: z.string().max(128).optional(),
+  billingCycle: z.enum(['monthly','yearly']).optional(),
   itemType: paymentItemTypeSchema,
   referenceId: z.string().trim().min(1).max(128),
   description: z.string().trim().min(1).max(1000),
@@ -83,7 +86,7 @@ export const paypalCaptureResponseSchema = z.object({
   }),
   fundingSource: z.enum(['PAYPAL_BALANCE', 'PAY_LATER', 'CARD']),
   purchaseDescription: z.string(),
-  escrowStatus: z.enum(['HELD_IN_ESCROW', 'RELEASED', 'SIMULATED']),
+  escrowStatus: z.enum(['NOT_APPLICABLE', 'SIMULATED']),
 });
 
 export function parseOrThrow<T>(schema: z.ZodType<T>, input: unknown, label: string): T {

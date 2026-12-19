@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
 import { storage } from '../../services/storageService';
+import { ChristmasSwitch } from '../../components/common/Christmas';
 import { PlatformSettings } from '../../types';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -36,7 +37,6 @@ export const AdminSettingsPage: React.FC = () => {
 
   const [settings, setSettings] = useState<PlatformSettings>(() => storage.getSettings());
   const [isSaving, setIsSaving] = useState(false);
-  const [isTestingPayPal, setIsTestingPayPal] = useState(false);
 
   useEffect(() => {
     const unsub = storage.subscribe(() => {
@@ -83,19 +83,6 @@ export const AdminSettingsPage: React.FC = () => {
     }
   };
 
-  const handleTestPayPalConnection = () => {
-    setIsTestingPayPal(true);
-    setTimeout(() => {
-      setIsTestingPayPal(false);
-      showToast(
-        isBg
-          ? `Успешна връзка с PayPal API (${settings.paypalMode === 'live' ? 'Production' : 'Sandbox'})! Client ID е валидиран.`
-          : `Successfully connected to PayPal API (${settings.paypalMode === 'live' ? 'Production' : 'Sandbox'})! Client ID validated.`,
-        'success'
-      );
-    }, 700);
-  };
-
   return (
     <div className="min-h-[85vh] bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-8">
@@ -119,8 +106,8 @@ export const AdminSettingsPage: React.FC = () => {
                   </h1>
                   <p className="text-sm text-slate-500">
                     {isBg
-                      ? 'Глобални финансови параметри, ескроу защита, системна валута и интеграции.'
-                      : 'Configure marketplace commissions, escrow policies, currency, and system health.'}
+                      ? 'Глобални финансови параметри, защита, системна валута и интеграции.'
+                      : 'Configure marketplace commissions, policies, currency, and system health.'}
                   </p>
                 </div>
               </div>
@@ -138,7 +125,8 @@ export const AdminSettingsPage: React.FC = () => {
           </div>
 
           <form id="settings-form" onSubmit={handleSave} className="space-y-6">
-            {/* 1. Financial & Escrow Settings */}
+            <ChristmasSwitch bg={isBg} />
+            {/* 1. Financial & Settings */}
             <div className="bg-white rounded-3xl p-6 shadow-xs border border-slate-200/80">
               <div className="flex items-center gap-3 pb-4 mb-5 border-b border-slate-100">
                 <div className="w-9 h-9 rounded-xl bg-cyan-50 text-cyan-600 flex items-center justify-center">
@@ -146,10 +134,10 @@ export const AdminSettingsPage: React.FC = () => {
                 </div>
                 <div>
                   <h3 className="font-bold text-slate-900 text-base">
-                    {isBg ? 'Финансови параметри и Ескроу защита' : 'Commission & Escrow Settings'}
+                    {isBg ? 'Финансови параметри и PayPal' : 'Commission & Settings'}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    {isBg ? 'Комисионни на платформата и автоматично освобождаване на плащания.' : 'Marketplace commission cuts and automated escrow payouts.'}
+                    {isBg ? 'Комисионни на платформата и автоматично обработване на плащания.' : 'Marketplace commission cuts and automated payouts.'}
                   </p>
                 </div>
               </div>
@@ -179,7 +167,7 @@ export const AdminSettingsPage: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1">
-                    {isBg ? 'Срок за ескроу изплащане (дни)' : 'Escrow Hold Duration (Days)'}
+                    {isBg ? 'Архивен срок (неактивен)' : 'Legacy hold (inactive)'}
                   </label>
                   <div className="relative">
                     <input
@@ -188,6 +176,7 @@ export const AdminSettingsPage: React.FC = () => {
                       max="30"
                       className="w-full pl-3 pr-12 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500/20 focus:border-cyan-500 transition-all"
                       value={settings.escrowReleaseDays}
+                      disabled
                       onChange={(e) => handleChange('escrowReleaseDays', parseInt(e.target.value, 10) || 1)}
                       required
                     />
@@ -196,7 +185,7 @@ export const AdminSettingsPage: React.FC = () => {
                     </span>
                   </div>
                   <p className="mt-1 text-2xs text-slate-400">
-                    {isBg ? 'Дни след събитието преди превеждане към изпълнителя.' : 'Days after event conclusion before releasing funds.'}
+                    {isBg ? 'PayPal събира сумата веднага.' : 'PayPal captures payment immediately.'}
                   </p>
                 </div>
 
@@ -244,29 +233,14 @@ export const AdminSettingsPage: React.FC = () => {
                     <p className="text-xs text-slate-500">
                       {isBg
                         ? 'Управление на PayPal v2 Orders API интеграция, клиентски ключове, валута и автоматичен capture.'
-                        : 'Manage PayPal v2 Orders API credentials, escrow capture behavior, and currency.'}
+                        : 'Manage PayPal v2 Orders API credentials, capture behavior, and currency.'}
                     </p>
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleTestPayPalConnection}
-                  disabled={isTestingPayPal}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 border border-blue-200 transition cursor-pointer self-start sm:self-auto disabled:opacity-50"
-                >
-                  {isTestingPayPal ? (
-                    <>
-                      <span className="w-3.5 h-3.5 border-2 border-blue-600 border-t-transparent rounded-full animate-spin" />
-                      <span>{isBg ? 'Тестване...' : 'Testing...'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <ShieldCheck className="w-4 h-4 text-blue-600" />
-                      <span>{isBg ? 'Тествай връзка с PayPal' : 'Test Connection'}</span>
-                    </>
-                  )}
-                </button>
+                <p className="max-w-xs text-xs text-blue-800">
+                  {isBg ? 'Реалната конфигурация се задава при публикуване. Тези полета не активират плащания.' : 'Deployment configuration controls checkout. These fields cannot enable payments.'}
+                </p>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -383,8 +357,8 @@ export const AdminSettingsPage: React.FC = () => {
                   </div>
                   <p className="text-2xs text-slate-500 leading-relaxed">
                     {isBg
-                      ? 'Директно изтегля капарото в ескроу при потвърждение от клиента, вместо да изисква ръчно одобрение.'
-                      : 'Instantly captures funds to escrow upon buyer authorization.'}
+                      ? 'Директно изтегля капарото при потвърждение от клиента, вместо да изисква ръчно одобрение.'
+                      : 'Instantly captures funds upon buyer authorization.'}
                   </p>
                 </div>
 

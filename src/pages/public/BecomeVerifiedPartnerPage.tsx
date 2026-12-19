@@ -171,10 +171,10 @@ export const BecomeVerifiedPartnerPage: React.FC = () => {
             {
               icon: Lock,
               color: 'from-indigo-500 to-violet-500',
-              title: isBg ? 'PayPal Ескроу защита' : 'Escrow Security',
+              title: isBg ? 'Плащане през PayPal' : 'PayPal',
               desc: isBg
-                ? 'Гарантирано получаване на капаро за всяка резервация без риск от фалшиви запитвания.'
-                : 'Guaranteed customer deposits held securely until successful event delivery.',
+                ? 'Следете статуса на плащанията за резервации.'
+                : 'Track payment status for your bookings.',
             },
           ].map((item, idx) => (
             <div

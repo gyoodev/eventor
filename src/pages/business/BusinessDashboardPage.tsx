@@ -285,7 +285,7 @@ export const BusinessDashboardPage: React.FC = () => {
               €{totalRevenue.toLocaleString()}
             </div>
             <span className="text-xs font-bold text-emerald-600">
-              {isBg ? 'Ескроу гарантирани' : 'Escrow secured'}
+              {isBg ? 'PayPal' : 'PayPal'}
             </span>
           </div>
         </div>

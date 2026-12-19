@@ -897,7 +897,7 @@ export const UserProfilePage: React.FC = () => {
             {/* TAB 3: ACTIVITY & QUOTES */}
             {activeTab === 'activity' && (
               <div className="space-y-6">
-                {/* Escrow Trust Guarantee Strip */}
+                {/* Trust Guarantee Strip */}
                 <div className="p-4 sm:p-5 rounded-3xl bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-cyan-500/10 border border-emerald-500/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
                     <div className="w-11 h-11 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/20">
@@ -905,18 +905,18 @@ export const UserProfilePage: React.FC = () => {
                     </div>
                     <div>
                       <div className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                        <span>{isBg ? '100% Защита на плащанията чрез Ескроу' : '100% Escrow Milestone Protection'}</span>
+                        <span>{isBg ? 'Плащания през PayPal' : 'PayPal payments'}</span>
                         <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                       </div>
                       <div className="text-xs text-slate-500 mt-0.5">
                         {isBg
-                          ? 'Капарото се освобождава към изпълнителя само след успешно завършване на вашето събитие.'
-                          : 'Deposits are safely locked in escrow and released only after service completion.'}
+                          ? 'При онлайн резервация плащате веднага през PayPal 20% капаро и 2% такса върху общата цена. Останалите 80% се плащат директно на изпълнителя.'
+                          : 'Online checkout charges a 20% deposit plus a 2% fee on the total price via PayPal immediately. Pay the remaining 80% directly to the vendor.'}
                       </div>
                     </div>
                   </div>
                   <div className="px-4 py-2 rounded-2xl bg-emerald-100 text-emerald-800 text-xs font-bold shrink-0 shadow-xs">
-                    {isBg ? `Общо капаро: €${totalSpend}` : `Total Escrow: €${totalSpend}`}
+                    {isBg ? `Общо капаро: €${totalSpend}` : `Total deposits: €${totalSpend}`}
                   </div>
                 </div>
 
@@ -1032,7 +1032,7 @@ export const UserProfilePage: React.FC = () => {
                                 {bk.serviceSummary} • {isBg ? `Дата: ${bk.eventDate}` : `Event Date: ${bk.eventDate}`}
                               </div>
                               <span className="inline-block mt-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                                {isBg ? `Платено капаро (€${bk.depositAmount})` : `Escrow Deposit Paid (€${bk.depositAmount})`}
+                                {isBg ? `Платено капаро (€${bk.depositAmount})` : `Deposit Paid (€${bk.depositAmount})`}
                               </span>
                             </div>
                           </div>
@@ -1256,7 +1256,7 @@ export const UserProfilePage: React.FC = () => {
                           id: 'notifyBookings',
                           checked: notifyBookings,
                           setter: setNotifyBookings,
-                          label: isBg ? 'Потвърждения за капаро и етапи по резервации' : 'Escrow deposit confirmation & booking milestone alerts',
+                          label: isBg ? 'Потвърждения за капаро и етапи по резервации' : 'deposit confirmation & booking milestone alerts',
                         },
                         {
                           id: 'notifyDigest',
@@ -1537,7 +1537,7 @@ export const UserProfilePage: React.FC = () => {
                 {[
                   { label: isBg ? 'Потвърден имейл' : 'Email Verified', status: true },
                   { label: isBg ? 'Потвърден телефон' : 'Phone Verified', status: true },
-                  { label: isBg ? 'Ескроу защита на плащания' : 'Escrow Payment Protection', status: true },
+                  { label: isBg ? 'Плащания през PayPal' : 'PayPal checkout', status: true },
                 ].map((item) => (
                   <div
                     key={item.label}

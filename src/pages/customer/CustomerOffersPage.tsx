@@ -40,7 +40,7 @@ export const CustomerOffersPage: React.FC = () => {
 
   const handlePaymentSuccess = (result: PayPalSuccessResult) => {
     if (selectedOfferForCheckout) {
-      storage.acceptOffer(selectedOfferForCheckout.id, {
+      if (result && result.status !== 'COMPLETED') storage.acceptOffer(selectedOfferForCheckout.id, {
         paypalTransactionId: result.captureId || result.transactionId,
         paypalOrderId: result.orderId,
         paypalCaptureId: result.captureId,
@@ -101,7 +101,7 @@ export const CustomerOffersPage: React.FC = () => {
             </h1>
             <p className="text-slate-500 text-xs sm:text-sm mt-1">
               {language === 'bg'
-                ? 'Прегледайте индивидуални предложения, сравнете услугите и резервирайте с ескроу капаро.'
+                ? 'Прегледайте индивидуални предложения, сравнете услугите и резервирайте с капаро.'
                 : 'Review custom proposals, compare inclusions side-by-side, and confirm bookings.'}
             </p>
           </div>

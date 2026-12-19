@@ -34,7 +34,7 @@ export const SendOfferModal: React.FC<SendOfferModalProps> = ({ isOpen, onClose,
   const [validUntil, setValidUntil] = useState('2027-05-20');
   const [paymentTerms, setPaymentTerms] = useState(
     isBg
-      ? '20% капаро през платформата (PayPal ескроу); останалите 80% през седмицата на събитието.'
+      ? '20% капаро през платформата (PayPal); останалите 80% през седмицата на събитието.'
       : '20% deposit via platform; remaining 80% on event week.'
   );
   const [submitting, setSubmitting] = useState(false);

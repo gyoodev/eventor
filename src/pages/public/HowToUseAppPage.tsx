@@ -63,10 +63,10 @@ const getClientTools = (isBg: boolean): ToolItem[] => [
       },
       {
         num: '04',
-        title: isBg ? 'Резервирайте със сигурност' : 'Book with Escrow Protection',
+        title: isBg ? 'Резервирайте със сигурност' : 'Book with PayPal',
         desc: isBg
-          ? 'Потвърдете резервацията с 20% капаро, защитено чрез PayPal ескроу до самото събитие. Останалите 80% се изплащат директно на изпълнителя.'
-          : 'Confirm booking with a 20% deposit held securely via PayPal escrow until the event. The remaining 80% is paid directly to the vendor.',
+          ? 'При онлайн резервация плащате веднага през PayPal 20% капаро и 2% такса върху общата цена. Останалите 80% се плащат директно на изпълнителя.'
+          : 'Online checkout charges a 20% deposit plus a 2% fee on the total price via PayPal immediately. Pay the remaining 80% directly to the vendor.',
         icon: ShieldCheck,
       },
     ],

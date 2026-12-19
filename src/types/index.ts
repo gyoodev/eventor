@@ -255,7 +255,7 @@ export interface Booking {
   paypalCaptureId?: string;
   purchaseDescription?: string;
   remainingBalance?: number;
-  depositStatus?: 'PENDING' | 'PAID';
+  depositStatus?: 'PENDING' | 'PAID' | 'PARTIALLY_REFUNDED' | 'REFUNDED';
   depositPaidAt?: string;
   depositReceiptUrl?: string;
   depositProofNote?: string;
@@ -264,7 +264,7 @@ export interface Booking {
 }
 
 export type TransactionType = 'DEPOSIT' | 'FINAL_PAYMENT' | 'SUBSCRIPTION' | 'PAYOUT' | 'REFUND';
-export type TransactionStatus = 'COMPLETED' | 'PENDING' | 'REFUNDED' | 'FAILED';
+export type TransactionStatus = 'COMPLETED' | 'PENDING' | 'REFUNDED' | 'PARTIALLY_REFUNDED' | 'FAILED';
 
 export interface Transaction {
   id: string;
@@ -295,6 +295,8 @@ export interface Transaction {
 }
 
 export interface PayPalCheckoutItem {
+  businessId?: string;
+  eventId?: string;
   id: string;
   type: 'OFFER_DEPOSIT' | 'PACKAGE_DEPOSIT' | 'SUBSCRIPTION';
   name: string;

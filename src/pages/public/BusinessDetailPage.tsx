@@ -114,13 +114,18 @@ export const BusinessDetailPage: React.FC = () => {
   }
 
   const handleBookPackageWithPayPal = (pkg: PackageItem) => {
+    const event = storage.getEvents().find(e => e.customerId === currentUser?.id && e.date >= new Date().toISOString().slice(0, 10));
     const calculatedDeposit = Math.round(pkg.price * 0.2);
     const calculatedFee = Math.round(pkg.price * 0.02);
     const item: PayPalCheckoutItem = {
       id: `pkg-${pkg.id}`,
+      businessId: business.id,
+      eventId: event?.id,
+      eventTitle: event?.title,
+      eventDate: event?.date,
       type: 'PACKAGE_DEPOSIT',
       name: `${pkg.name} — ${business.name}`,
-      purchaseDescription: `20% Escrow Reservation Deposit: ${business.name} — "${pkg.name}" (${pkg.durationHours}h coverage). Features: ${pkg.features.join(', ')}. Remaining balance settled during event week.`,
+      purchaseDescription: `20% Reservation Deposit: ${business.name} — "${pkg.name}" (${pkg.durationHours}h coverage). Features: ${pkg.features.join(', ')}. Remaining balance settled during event week.`,
       totalPrice: pkg.price,
       depositAmount: calculatedDeposit,
       platformFee: calculatedFee,
@@ -134,10 +139,10 @@ export const BusinessDetailPage: React.FC = () => {
   const handlePackagePaymentSuccess = (result: PayPalSuccessResult) => {
     const activeUser = storage.getCurrentUser();
     const userEvents = storage.getEvents();
-    const activeEvent = userEvents[0];
+    const activeEvent = userEvents.find(e => e.id === selectedPackageForPayPal?.eventId);
 
     if (selectedPackageForPayPal) {
-      storage.createDirectBooking({
+      if (result.status !== 'COMPLETED') storage.createDirectBooking({
         eventId: activeEvent?.id || `event-${Date.now()}`,
         eventTitle: activeEvent?.title || `${business.categoryName} Booking`,
         customerId: activeUser?.id || 'customer-anonymous',
@@ -173,8 +178,8 @@ export const BusinessDetailPage: React.FC = () => {
                 ? `Пакетът е резервиран с плащане в брой! Дължимо капаро на място: €${result.depositAmount}.`
                 : `Package booked with cash payment! Deposit due in person: €${result.depositAmount}.`)
             : (language === 'bg'
-                ? `Пакетът е резервиран с PayPal! Капаро от €${result.depositAmount} е защитено в ескроу.`
-                : `Package booked with PayPal! Deposit of €${result.depositAmount} secured in escrow.`),
+                ? `Пакетът е резервиран с PayPal! Капаро от €${result.depositAmount} е платено.`
+                : `Package booked with PayPal! Deposit of €${result.depositAmount} paid.`),
         result.isDemo ? 'info' : 'success'
       );
     }
@@ -491,7 +496,7 @@ export const BusinessDetailPage: React.FC = () => {
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 cursor-pointer"
                     >
                       <Zap className="w-4 h-4" />
-                      <span>{language === 'bg' ? 'Резервирай с Ескроу капаро' : 'Book Package with Deposit'}</span>
+                      <span>{language === 'bg' ? 'Резервирай с капаро' : 'Book Package with Deposit'}</span>
                     </button>
                   </div>
                 ))}
@@ -593,7 +598,7 @@ export const BusinessDetailPage: React.FC = () => {
                 {[
                   {
                     q: language === 'bg' ? 'Как се заплаща капарото?' : 'How is the deposit paid?',
-                    a: language === 'bg' ? 'Капарото се заплаща сигурно с PayPal/карта през платформата и се задържа в ескроу до деня на събитието.' : 'The deposit is paid securely online and held in escrow until event delivery.',
+                    a: language === 'bg' ? 'Капарото се заплаща сигурно с PayPal/карта през платформата при резервация.' : 'The deposit is paid securely online at checkout.',
                   },
                   {
                     q: language === 'bg' ? 'Пътувате ли извън вашия град?' : 'Do you travel outside your home city?',
@@ -639,7 +644,7 @@ export const BusinessDetailPage: React.FC = () => {
                   <span className="text-3xl font-black text-slate-900">€{business.startingPrice}</span>
                 </div>
                 <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                  {language === 'bg' ? 'Ескроу защита' : 'Escrow Protected'}
+                  {language === 'bg' ? 'PayPal' : 'PayPal'}
                 </span>
               </div>
 
@@ -665,7 +670,7 @@ export const BusinessDetailPage: React.FC = () => {
               <div className="space-y-2 pt-4 border-t border-slate-100 text-xs text-slate-600">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                  <span>{language === 'bg' ? '100% сигурност на капарото' : '100% secure escrow deposit'}</span>
+                  <span>{language === 'bg' ? 'Капаро чрез PayPal' : 'PayPal deposit'}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Clock className="w-4 h-4 text-cyan-600 shrink-0" />

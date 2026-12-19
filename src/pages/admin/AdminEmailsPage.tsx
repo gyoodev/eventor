@@ -123,7 +123,7 @@ export const AdminEmailsPage: React.FC = () => {
                   <p className="text-sm text-slate-500">
                     {isBg
                       ? 'Персонализирайте транзакционните съобщения за регистрация, резервации и плащания.'
-                      : 'Customize automated emails for user onboarding, quote updates, and escrow transactions.'}
+                      : 'Customize automated emails for user onboarding, quote updates, and transactions.'}
                   </p>
                 </div>
               </div>

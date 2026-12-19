@@ -134,6 +134,8 @@ service cloud.firestore {
 
       allow create: if isSignedIn()
         && request.resource.data.organizationId == request.auth.uid
+        && request.resource.data.get('subscriptionTier', 'Free') == 'Free'
+        && !request.resource.data.keys().hasAny(['subscriptionCaptureId', 'subscriptionPaidUntil'])
         && request.resource.data.verified == false
         && request.resource.data.get('featured', false) != true
         && request.resource.data.rating == 0;
@@ -143,6 +145,7 @@ service cloud.firestore {
         isSignedIn()
         && resource.data.organizationId == request.auth.uid
         && request.resource.data.organizationId == resource.data.organizationId
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['subscriptionTier', 'subscriptionCaptureId', 'subscriptionPaidUntil'])
         && request.resource.data.verified == resource.data.verified
         && request.resource.data.get('featured', false) == resource.data.get('featured', false)
         && request.resource.data.rating == resource.data.rating
@@ -252,6 +255,7 @@ service cloud.firestore {
       // (depositStatus -> PAID) is reserved for the trusted backend / admin.
       allow create: if isAdmin() || (
         isSignedIn()
+        && !bookingId.matches('pp-.*')
         && request.resource.data.customerId == request.auth.uid
         && request.resource.data.customerId is string
         && request.resource.data.businessId is string

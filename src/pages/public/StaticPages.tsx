@@ -73,10 +73,10 @@ export const HowItWorksPage: React.FC = () => {
     {
       num: '04',
       Icon: ShieldCheck,
-      title: isBg ? 'Резервирайте със сигурност' : 'Book with Escrow Protection',
+      title: isBg ? 'Резервирайте със сигурност' : 'Book with PayPal',
       desc: isBg
-        ? 'Потвърдете резервацията с 20% капаро, защитено чрез PayPal ескроу до самото събитие.'
-        : 'Lock in your booking with a 20% deposit held securely via PayPal until the event.',
+        ? 'При онлайн резервация плащате веднага през PayPal 20% капаро и 2% такса върху общата цена. Останалите 80% се плащат директно на изпълнителя.'
+        : 'Online checkout charges a 20% deposit plus a 2% fee on the total price via PayPal immediately. Pay the remaining 80% directly to the vendor.',
     },
   ];
 
@@ -353,6 +353,7 @@ export const PricingPage: React.FC = () => {
     const calculatedPrice = billingCycle === 'yearly' ? Math.round(plan.priceMonthly * 0.8 * 12) : plan.priceMonthly;
     const checkoutItem: PayPalCheckoutItem = {
       id: `sub-${plan.tier}`,
+      businessId: storage.getBusinessForUser(storage.getCurrentUser()?.id || '')?.id,
       type: 'SUBSCRIPTION',
       name: `Eventor ${plan.name} Membership`,
       purchaseDescription: isBg
@@ -399,34 +400,7 @@ export const PricingPage: React.FC = () => {
       return;
     }
 
-    storage.createTransaction({
-      customerId: user?.id || 'guest',
-      customerName: user?.name || 'Customer',
-      customerEmail: user?.email || 'customer@eventor.bg',
-      businessId: userBiz?.id,
-      businessName: userBiz?.name,
-      amount: result.depositAmount,
-      grossAmount: result.grossAmount ?? result.depositAmount,
-      platformFee: result.platformFee ?? 0,
-      netAmount: result.netAmount ?? result.depositAmount,
-      currency: 'EUR',
-      type: 'SUBSCRIPTION',
-      paymentMethod: result.paymentMethod === 'CARD' || result.fundingSource === 'CARD' ? 'CARD' : 'PAYPAL',
-      fundingSource: result.fundingSource,
-      status: 'COMPLETED',
-      transactionRef: result.captureId || result.transactionId || `SUB-${Date.now()}`,
-      description: result.purchaseDescription || 'Business Subscription Plan',
-      completedAt: new Date().toISOString(),
-    });
-
-    if (userBiz && selectedPlanItem) {
-      const matchedTier = selectedPlanItem.name.includes('Premium') || selectedPlanItem.name.includes('VIP')
-        ? 'Premium'
-        : selectedPlanItem.name.includes('Pro')
-        ? 'Pro'
-        : 'Free';
-      storage.updateBusiness({ ...userBiz, subscriptionTier: matchedTier });
-    }
+    if (result.status !== 'COMPLETED') return;
 
     showToast(
       isBg
@@ -655,7 +629,7 @@ export const FAQPage: React.FC = () => {
     { id: 'all', labelBg: 'Всички въпроси', labelEn: 'All Questions' },
     { id: 'hosts', labelBg: 'За Организатори', labelEn: 'For Hosts & Planners' },
     { id: 'vendors', labelBg: 'За Изпълнители', labelEn: 'For Vendors & Pros' },
-    { id: 'escrow', labelBg: 'Плащания & Капаро', labelEn: 'Payments & Escrow' },
+    { id: 'escrow', labelBg: 'Плащания & Капаро', labelEn: 'Payments & Deposits' },
     { id: 'verification', labelBg: 'Верификация & Сигурност', labelEn: 'Verification & Safety' },
     { id: 'cancellations', labelBg: 'Анулации & Връщане', labelEn: 'Cancellations & Refunds' },
   ];
@@ -664,11 +638,11 @@ export const FAQPage: React.FC = () => {
     {
       id: 1,
       category: 'escrow',
-      qBg: 'Как точно работи системата с 20% капаро и ескроу защита?',
-      qEn: 'How does the 20% deposit escrow model protect my booking?',
-      aBg: 'Когато приемете оферта на избран изпълнител, заплащате 20% капаро през сигурен PayPal шлюз с 256-битово криптиране. Тази сума се блокира в ескроу сметка на платформата и не се освобождава директно към доставчика до самото събитие. Останалите 80% от договорената сума се изплащат директно на изпълнителя в деня на събитието.',
-      aEn: 'When you accept an offer, you pay a 20% deposit via PayPal. This deposit is held securely in escrow by the platform until event milestones are confirmed. The remaining 80% balance is settled directly with the vendor on the day of the event.',
-      badge: 'Escrow',
+      qBg: 'Как точно работи системата с 20% капаро?',
+      qEn: 'How does the 20% deposit model protect my booking?',
+      aBg: 'При онлайн резервация плащате веднага през PayPal 20% капаро и 2% такса върху общата цена. Останалите 80% се плащат директно на изпълнителя.',
+      aEn: 'Online checkout charges a 20% deposit plus a 2% fee on the total price via PayPal immediately. Pay the remaining 80% directly to the vendor.',
+      badge: 'PayPal',
     },
     {
       id: 2,
@@ -711,8 +685,8 @@ export const FAQPage: React.FC = () => {
       category: 'hosts',
       qBg: 'Безплатно ли е за клиенти и домакини да пускат запитвания?',
       qEn: 'Is it completely free for clients to submit requests and compare quotes?',
-      aBg: 'Да, пускането на запитвания, сравняването на оферти в матрицата и директната комуникация с изпълнителите през защитения чат са 100% безплатни за клиентите. Eventor не начислява комисиони за организаторите на събития.',
-      aEn: 'Yes, creating event workspaces, broadcasting RFQs, comparing side-by-side matrices, and chatting with vendors is 100% free for clients. Eventor charges zero booking fees to customers.',
+      aBg: 'Запитванията, сравняването на оферти и чатът са безплатни. При онлайн резервация към капарото се добавя такса от 2% върху общата цена.',
+      aEn: 'Requests, quote comparisons and chat are free. Online bookings include a fee of 2% of the total price in addition to the deposit.',
       badge: 'Free',
     },
     {
@@ -766,7 +740,7 @@ export const FAQPage: React.FC = () => {
       qBg: 'Какво се случва при форсмажорни обстоятелства или лошо време?',
       qEn: 'What occurs in case of force majeure or inclement weather?',
       aBg: 'В случай на непреодолима сила (природни бедствия, извънредни забрани), резервацията може да бъде пренасрочена за нова взаимно удобна дата без финансови санкции. Капарото остава валидно и се прехвърля автоматично за новата дата.',
-      aEn: 'In certified force majeure circumstances, bookings can be rescheduled to an alternate agreeable date with zero penalty fees. The 20% escrow deposit remains securely assigned to the revised date.',
+      aEn: 'In certified force majeure circumstances, bookings can be rescheduled to an alternate agreeable date with zero penalty fees. The 20% deposit remains securely assigned to the revised date.',
       badge: 'Flexibility',
     },
     {
@@ -860,8 +834,8 @@ export const FAQPage: React.FC = () => {
         }
         description={
           isBg
-            ? 'Всичко, което трябва да знаете за резервирането, 20% капаро в ескроу, верификацията на изпълнители и сигурността в Eventor.'
-            : 'Everything you need to know about bookings, 20% escrow deposits, vendor verification, and peace of mind on Eventor.'
+            ? 'Всичко, което трябва да знаете за резервирането, 20% капаро, верификацията на изпълнители и сигурността в Eventor.'
+            : 'Everything you need to know about bookings, 20% deposits, vendor verification, and peace of mind on Eventor.'
         }
       >
         {/* Interactive Search Bar */}
@@ -1101,8 +1075,8 @@ export const FAQPage: React.FC = () => {
                   <Lock className="w-3.5 h-3.5 text-emerald-400" />
                   <span>
                     {isBg
-                      ? 'Плащанията са защитени с 256-битово криптиране и PayPal Buyer Protection.'
-                      : 'Payments secured with 256-bit encryption and PayPal Buyer Protection.'}
+                      ? 'Защитата на купувача важи само за допустими плащания според условията на PayPal.'
+                      : 'Buyer Protection applies only to eligible transactions under PayPal’s terms.'}
                   </span>
                 </div>
               </div>
@@ -1184,8 +1158,8 @@ export const AboutPage: React.FC = () => {
       tone: 'amber' as const,
       title: isBg ? 'Защитени плащания' : 'Protected Payments',
       desc: isBg
-        ? '20% капаро през PayPal ескроу пази двете страни до самото събитие, а останалата част се урежда директно с изпълнителя.'
-        : 'A 20% PayPal escrow deposit protects both sides until the event, while the balance is settled directly with the vendor.',
+        ? 'При онлайн резервация плащате веднага през PayPal 20% капаро и 2% такса върху общата цена. Останалите 80% се плащат директно на изпълнителя.'
+        : 'Online checkout charges a 20% deposit plus a 2% fee on the total price via PayPal immediately. Pay the remaining 80% directly to the vendor.',
     },
   ];
 

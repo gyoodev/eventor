@@ -68,7 +68,7 @@ export const CustomerDashboardPage: React.FC = () => {
     {
       label: language === 'bg' ? 'Потвърдени резервации' : 'Confirmed Bookings',
       value: bookings.length,
-      hint: language === 'bg' ? 'С ескроу защита' : 'Escrow protected',
+      hint: language === 'bg' ? 'С PayPal' : 'PayPal',
       icon: ShieldCheck,
       tone: 'emerald' as const,
       accent: 'text-emerald-700',
@@ -389,7 +389,7 @@ export const CustomerDashboardPage: React.FC = () => {
         <Reveal>
           <div className="ep-card p-6 sm:p-8 space-y-6">
             <SectionHeading
-              eyebrow={language === 'bg' ? 'Ескроу защита' : 'Escrow protected'}
+              eyebrow={language === 'bg' ? 'PayPal' : 'PayPal'}
               icon={ShieldCheck}
               tone="emerald"
               iconSize="md"
@@ -401,8 +401,8 @@ export const CustomerDashboardPage: React.FC = () => {
               }
               description={
                 language === 'bg'
-                  ? 'Всички потвърдени резервации са със защитено ескроу капаро.'
-                  : 'All confirmed vendors are backed by escrow deposit security.'
+                  ? 'Всички потвърдени резервации са с капаро.'
+                  : 'All confirmed vendors are listed with their deposit details.'
               }
               action={
                 <Link

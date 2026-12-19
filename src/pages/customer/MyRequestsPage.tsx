@@ -1,3 +1,4 @@
+import { PayPalCheckoutModal } from '../../components/common/PayPalCheckoutModal';
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -98,14 +99,9 @@ export const MyRequestsPage: React.FC = () => {
     showToast(isBg ? 'Запитването беше маркирано като отказано.' : 'Request marked as cancelled.', 'warning');
   };
 
+  const [checkout, setCheckout] = React.useState<BusinessOffer>();
   const handleAcceptOffer = (offer: BusinessOffer) => {
-    storage.acceptOffer(offer.id);
-    showToast(
-      isBg
-        ? `Поздравления! Приехте офертата от "${offer.businessName}". Резервацията е запазена.`
-        : `Congratulations! You accepted the offer from "${offer.businessName}".`,
-      'success'
-    );
+    setCheckout(offer);
     setComparingOffers(null);
   };
 
@@ -185,6 +181,10 @@ export const MyRequestsPage: React.FC = () => {
   return (
     <div className="py-10 bg-gradient-to-b from-slate-50 via-slate-50 to-white min-h-[90vh]">
       {/* Modals */}
+      <PayPalCheckoutModal isOpen={!!checkout} offer={checkout} onClose={() => setCheckout(undefined)}
+        onSuccess={result => {
+          if (checkout && result.status !== 'COMPLETED') storage.acceptOffer(checkout.id, result);
+        }} />
       <RequestQuoteModal
         isOpen={isNewRequestModalOpen}
         onClose={() => setIsNewRequestModalOpen(false)}

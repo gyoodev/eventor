@@ -149,7 +149,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
         providerLogo: offer.businessLogo,
         category: offer.requestCategory,
         context: `${offer.requestEventTitle} · ${offer.requestDate} (${offer.requestCity})`,
-        description: `Eventor 20% Escrow Deposit: "${offer.requestEventTitle}" on ${offer.requestDate}. Vendor: ${offer.businessName} (${offer.requestCategory}). Services: ${servicesList}. Ref #${offer.id}`,
+        description: `Eventor 20% Deposit: "${offer.requestEventTitle}" on ${offer.requestDate}. Vendor: ${offer.businessName} (${offer.requestCategory}). Services: ${servicesList}. Ref #${offer.id}`,
         itemType: 'OFFER_DEPOSIT' as const,
         referenceId: offer.id,
       };
@@ -244,6 +244,9 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
     return {
       itemType: item.itemType,
       referenceId: item.referenceId,
+      businessId: customItem?.businessId,
+      eventId: customItem?.eventId,
+      billingCycle: customItem?.billingCycle,
       description: item.description,
       quote,
       customer: {
@@ -252,7 +255,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
         ...(currentUser?.name ? { name: currentUser.name } : {}),
       },
     };
-  }, [quote, item, currentUser?.id, currentUser?.email, currentUser?.name]);
+  }, [quote, item, customItem, currentUser?.id, currentUser?.email, currentUser?.name]);
 
   // Latest values for async SDK callbacks (avoids re-creating PayPal buttons).
   const liveContextRef = useRef<{
@@ -293,6 +296,8 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
     async (paymentResult: PayPalSuccessResult) => {
       setResult(paymentResult);
       setStep('completed');
+      // Sandbox exercises the API without mutating application records.
+      if (isLive && paymentResult.isDemo) return;
       try {
         await Promise.resolve(onSuccess(paymentResult));
       } catch (err) {
@@ -305,7 +310,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
         );
       }
     },
-    [onSuccess, t],
+    [onSuccess, t, isLive],
   );
 
   const buildOnlineResult = useCallback(
@@ -442,6 +447,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
       if (!ctx.quote) return;
       try {
         const capture = await paypalService.captureOrder(orderId, {
+          ...ctx.input,
           expectedAmount: ctx.quote.totalCharged,
           currency: ctx.quote.currency,
           payer: { email: ctx.payerEmail, name: ctx.payerName },
@@ -679,7 +685,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                       ? t('Резервация с плащане в брой', 'Reserve with Cash Payment')
                       : t('Сигурно плащане', 'Secure Checkout')}
                   </h3>
-                  {!isLive && (
+                  {(!isLive || paypalConfig.environment === 'sandbox') && (
                     <Badge tone="warning" icon={<FlaskConical className="w-3 h-3" />}>
                       {t('DEMO режим', 'DEMO mode')}
                     </Badge>
@@ -735,7 +741,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                   <CreditCard className="w-4 h-4 text-cyan-400" />
                   <span>{t('Онлайн (PayPal / Карта)', 'Online (PayPal / Card)')}</span>
                 </button>
-                <button
+                {item?.itemType !== 'SUBSCRIPTION' && <button
                   type="button"
                   role="tab"
                   aria-selected={channel === 'cash'}
@@ -753,7 +759,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                 >
                   <Banknote className="w-4 h-4 text-emerald-500" />
                   <span>{t('В брой на място', 'Cash in person')}</span>
-                </button>
+                </button>}
               </div>
             </div>
           )}
@@ -790,7 +796,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                               ? t('Абонаментна такса', 'Membership fee')
                               : channel === 'cash'
                                 ? t('Капаро (20%), дължимо в брой', 'Deposit (20%), due in cash')
-                                : t('Капаро в ескроу (20%)', 'Escrow deposit (20%)')}
+                                : t('Капаро (20%)', 'deposit (20%)')}
                           </span>
                           <span className="font-extrabold text-slate-900">{money(quote.depositAmount)}</span>
                         </div>
@@ -858,10 +864,10 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                         <>
                           <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
                           <span>
-                            {isLive
+                            {isLive && paypalConfig.environment === 'production'
                               ? t(
-                                  'Средствата се обработват от PayPal и се държат защитени до потвърждение.',
-                                  'Funds are processed by PayPal and held securely until confirmation.',
+                                  'PayPal събира сумата веднага. Възстановяването зависи от приложимите условия.',
+                                  'PayPal charges the amount immediately. Refunds depend on the applicable terms.',
                                 )
                               : t(
                                   'Демо режим: плащането е симулирано и не таксува реална карта или сметка.',
@@ -1305,7 +1311,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                         <span className={`font-bold ${isDemoSuccess ? 'text-amber-700' : 'text-emerald-600'}`}>
                           {isDemoSuccess
                             ? t('СИМУЛИРАНО — без реални средства', 'SIMULATED — no funds moved')
-                            : t('ЗАЩИТЕНО В ЕСКРОУ', 'HELD IN ESCROW')}
+                            : t('ПОТВЪРДЕНО', 'CONFIRMED')}
                         </span>
                       </div>
                     </div>

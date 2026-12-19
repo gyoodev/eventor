@@ -4,9 +4,9 @@ import { PaymentError } from './errors';
 export const SUPPORTED_CURRENCIES = ['EUR', 'USD', 'GBP', 'BGN'] as const;
 export type CurrencyCode = (typeof SUPPORTED_CURRENCIES)[number];
 
-/** Escrow deposit charged through Eventor (20% of the offer / package price). */
+/** Reservation deposit charged through Eventor (20% of the offer / package price). */
 export const DEPOSIT_RATE = 0.2;
-/** Eventor escrow protection fee charged online (2% of the total price). */
+/** Eventor platform fee charged online (2% of the total price). */
 export const PLATFORM_FEE_RATE = 0.02;
 
 export const PAYMENT_LIMITS = {
@@ -27,7 +27,7 @@ export interface PaymentQuote {
   currency: CurrencyCode;
   /** Full value of the offer / package / subscription. */
   totalPrice: number;
-  /** Amount that must be paid now (escrow deposit or membership fee). */
+  /** Amount that must be paid now (deposit or membership fee). */
   depositAmount: number;
   /** Eventor fee added on top of the deposit (0 for cash). */
   platformFee: number;
