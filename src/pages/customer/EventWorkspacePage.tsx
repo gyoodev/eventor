@@ -279,18 +279,23 @@ export const EventWorkspacePage: React.FC = () => {
               netAmount: result.netAmount ?? (result.depositAmount - (result.platformFee ?? 0)),
               paymentMethod: result.paymentMethod,
               fundingSource: result.fundingSource,
+              isDemo: result.isDemo,
             }
           : undefined
       );
       showToast(
-        result?.paymentMethod === 'CASH'
+        result?.isDemo
           ? (isBg
-              ? `Резервацията в брой с ${checkoutOffer.businessName} е потвърдена!`
-              : `Cash booking with ${checkoutOffer.businessName} is confirmed.`)
-          : (isBg
-              ? `Капарото през PayPal е платено! Резервацията с ${checkoutOffer.businessName} е потвърдена.`
-              : `PayPal Deposit paid! Booking with ${checkoutOffer.businessName} is confirmed.`),
-        'success'
+              ? `Демо плащането е симулирано. Резервацията с ${checkoutOffer.businessName} е записана с чакащо капаро.`
+              : `Demo payment simulated. Booking with ${checkoutOffer.businessName} saved with a pending deposit.`)
+          : result?.paymentMethod === 'CASH'
+            ? (isBg
+                ? `Резервацията в брой с ${checkoutOffer.businessName} е потвърдена!`
+                : `Cash booking with ${checkoutOffer.businessName} is confirmed.`)
+            : (isBg
+                ? `Капарото през PayPal е платено! Резервацията с ${checkoutOffer.businessName} е потвърдена.`
+                : `PayPal Deposit paid! Booking with ${checkoutOffer.businessName} is confirmed.`),
+        result?.isDemo ? 'info' : 'success'
       );
     }
   };

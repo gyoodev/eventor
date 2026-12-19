@@ -30,6 +30,7 @@ import {
   DEFAULT_NAV_MENU,
 } from './mockData';
 import { DEFAULT_SITE_CONTENT, mergeSiteContent } from './siteContentDefaults';
+import { calculateDepositQuote, roundMoney } from './payments/pricing';
 import {
   ensureInitialDeploymentSeededAndFetch,
   syncDocToFirestore,
@@ -69,6 +70,35 @@ import {
 function removeLegacySessionCookie() {
   if (typeof document === 'undefined') return;
   document.cookie = 'eventor_session_user=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; SameSite=Lax';
+}
+
+/**
+ * Safely read and parse a JSON value from localStorage.
+ * Corrupt or manually edited entries must never crash a page render.
+ */
+function readJson<T>(key: string, fallback: T): T {
+  if (typeof localStorage === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (parsed === null || parsed === undefined) return fallback;
+    return parsed as T;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Safely write a JSON value to localStorage, ignoring quota / privacy errors. */
+function writeJson(key: string, value: unknown): boolean {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+    return true;
+  } catch (err) {
+    console.warn(`Could not persist ${key}:`, err);
+    return false;
+  }
 }
 
 type Listener = () => void;
@@ -1118,8 +1148,8 @@ class StorageService {
 
   // --- Users ---
   public getUsers(): User[] {
-    const raw = localStorage.getItem('ep_users');
-    return raw ? JSON.parse(raw) : [];
+    const parsed = readJson<User[]>('ep_users', []);
+    return Array.isArray(parsed) ? parsed : [];
   }
 
   public async fetchUsers(): Promise<User[]> {
@@ -1137,8 +1167,8 @@ class StorageService {
 
   // --- Businesses ---
   public getBusinesses(): Business[] {
-    const raw = localStorage.getItem('ep_businesses');
-    return raw ? JSON.parse(raw) : [];
+    const parsed = readJson<Business[]>('ep_businesses', []);
+    return Array.isArray(parsed) ? parsed : [];
   }
 
   public async fetchBusinesses(): Promise<Business[]> {
@@ -1437,13 +1467,15 @@ class StorageService {
 
   public getUserRequests(userId?: string, userEmail?: string): CustomerRequest[] {
     const all = this.getRequests();
+    // Without an identity, callers (admin/business browsing) get the full list.
     if (!userId && !userEmail) return all;
-    const filtered = all.filter(
+    // SECURITY: never fall back to "all" requests when a user filter is active —
+    // that leaked other customers' requests into a user's dashboard.
+    return all.filter(
       (r) =>
         (userId && r.customerId === userId) ||
         (userEmail && r.customerEmail?.toLowerCase() === userEmail.toLowerCase())
     );
-    return filtered.length > 0 ? filtered : all;
   }
 
   public deleteRequest(requestId: string) {
@@ -1544,21 +1576,40 @@ class StorageService {
       fundingSource?: 'PAYPAL_BALANCE' | 'PAY_LATER' | 'CARD' | 'CASH_ON_DELIVERY';
       grossAmount?: number;
       netAmount?: number;
+      /** True when the payment was produced by demo/simulation mode. */
+      isDemo?: boolean;
     }
   ) {
     const offers = this.getOffers();
     const target = offers.find((o) => o.id === offerId);
     if (!target) return null;
 
+    // Idempotency: an accepted offer must never create a second booking or
+    // charge record (e.g. double click / retry after a network hiccup).
+    const existingBooking = this.getBookings().find((b) => b.offerId === target.id);
+    if (existingBooking) return existingBooking;
+
+    // Amounts are derived from the canonical pricing rules on the offer price.
+    // Client-supplied deposit / fee values are display hints only.
+    let quote;
+    try {
+      quote = calculateDepositQuote(target.price, { channel: paymentDetails?.paymentMethod === 'CASH' ? 'cash' : 'online' });
+    } catch (err) {
+      console.warn('acceptOffer: refusing invalid offer price', err);
+      return null;
+    }
+
     target.status = 'Accepted';
     localStorage.setItem('ep_offers', JSON.stringify(offers));
     syncDocToFirestore('offers', target.id, target);
 
     const isCash = paymentDetails?.paymentMethod === 'CASH';
+    const isDemo = Boolean(paymentDetails?.isDemo);
+    const isPendingDeposit = isCash || isDemo;
     const isCard = paymentDetails?.paymentMethod === 'CARD' || paymentDetails?.fundingSource === 'CARD';
     const storedPaymentMethod: 'CASH' | 'CARD' | 'PAYPAL' = isCash ? 'CASH' : isCard ? 'CARD' : 'PAYPAL';
-    const calculatedDeposit = paymentDetails?.depositAmount ?? Math.round(target.price * 0.2);
-    const calculatedFee = isCash ? 0 : (paymentDetails?.platformFee ?? Math.round(target.price * 0.02));
+    const calculatedDeposit = quote.depositAmount;
+    const calculatedFee = quote.platformFee;
     const generatedTxId =
       paymentDetails?.paypalTransactionId ||
       (isCash ? `CASH-EVT-${Date.now().toString().slice(-8)}` : isCard ? `CARD-EVT-${Date.now().toString().slice(-8)}` : `PAYID-EVT-${Date.now().toString().slice(-8)}`);
@@ -1567,6 +1618,7 @@ class StorageService {
       (isCash
         ? `В брой / На място: Резервация за "${target.requestEventTitle}" на ${target.requestDate}. Изпълнител: ${target.businessName}`
         : `20% Escrow Reservation Deposit: ${target.businessName} for "${target.requestEventTitle}" on ${target.requestDate}`);
+    const description = isDemo && !defaultDescription.startsWith('[DEMO]') ? `[DEMO] ${defaultDescription}` : defaultDescription;
 
     const currentUser = this.getCurrentUser();
 
@@ -1585,20 +1637,20 @@ class StorageService {
       offerId: target.id,
       totalAmount: target.price,
       depositAmount: calculatedDeposit,
-      remainingBalance: Math.max(0, target.price - calculatedDeposit),
+      remainingBalance: quote.balanceDueLater,
       platformFee: calculatedFee,
       status: 'CONFIRMED',
       eventDate: target.requestDate,
       serviceSummary: target.description.slice(0, 80) + '...',
       createdAt: new Date().toISOString().split('T')[0],
-      paidAt: new Date().toISOString().split('T')[0],
+      paidAt: isPendingDeposit ? undefined : new Date().toISOString().split('T')[0],
       paymentMethod: storedPaymentMethod,
       paypalTransactionId: generatedTxId,
       paypalOrderId: paymentDetails?.paypalOrderId,
       paypalCaptureId: paymentDetails?.paypalCaptureId,
-      purchaseDescription: defaultDescription,
-      depositStatus: isCash ? 'PENDING' : 'PAID',
-      depositPaidAt: isCash ? undefined : new Date().toISOString(),
+      purchaseDescription: description,
+      depositStatus: isPendingDeposit ? 'PENDING' : 'PAID',
+      depositPaidAt: isPendingDeposit ? undefined : new Date().toISOString(),
     };
 
     const bookings = this.getBookings();
@@ -1617,17 +1669,17 @@ class StorageService {
       businessId: newBooking.businessId,
       businessName: newBooking.businessName,
       amount: calculatedDeposit,
-      grossAmount: paymentDetails?.grossAmount ?? calculatedDeposit,
+      grossAmount: calculatedDeposit,
       platformFee: calculatedFee,
-      netAmount: paymentDetails?.netAmount ?? (calculatedDeposit - calculatedFee),
+      netAmount: roundMoney(calculatedDeposit - calculatedFee),
       currency: 'EUR',
       type: 'DEPOSIT',
       paymentMethod: storedPaymentMethod,
       fundingSource: paymentDetails?.fundingSource,
-      status: isCash ? 'PENDING' : 'COMPLETED',
+      status: isPendingDeposit ? 'PENDING' : 'COMPLETED',
       transactionRef: generatedTxId,
-      description: defaultDescription,
-      completedAt: isCash ? undefined : new Date().toISOString(),
+      description,
+      completedAt: isPendingDeposit ? undefined : new Date().toISOString(),
     });
 
     const bizOwner = this.getBusinesses().find((b) => b.id === newBooking.businessId);
@@ -1653,35 +1705,61 @@ class StorageService {
       paypalOrderId?: string;
       paypalCaptureId?: string;
       purchaseDescription?: string;
+      isDemo?: boolean;
     }
   ) {
+    // Idempotency: repeated callbacks for the same capture/order must not
+    // create duplicate bookings or transactions.
+    const existingBookings = this.getBookings();
+    const referenceId = bookingData.paypalCaptureId || bookingData.paypalTransactionId;
+    if (referenceId || bookingData.paypalOrderId) {
+      const duplicate = existingBookings.find(
+        (b) =>
+          (referenceId && (b.paypalCaptureId === referenceId || b.paypalTransactionId === referenceId)) ||
+          (bookingData.paypalOrderId && b.paypalOrderId === bookingData.paypalOrderId),
+      );
+      if (duplicate) return duplicate;
+    }
+
     const isCash = bookingData.paymentMethod === 'CASH';
+    const isDemo = Boolean(bookingData.isDemo);
+    const isPendingDeposit = isCash || isDemo;
     const isCard = bookingData.paymentMethod === 'CARD' || bookingData.fundingSource === 'CARD';
     const storedPaymentMethod: 'CASH' | 'CARD' | 'PAYPAL' = isCash ? 'CASH' : isCard ? 'CARD' : 'PAYPAL';
-    const depositAmt = bookingData.depositAmount || Math.round(bookingData.totalAmount * 0.2);
-    const platformFee = bookingData.platformFee ?? (isCash ? 0 : Math.round(bookingData.totalAmount * 0.02));
+
+    // Never trust client-supplied deposit/fee values — recompute canonically.
+    let quote;
+    try {
+      quote = calculateDepositQuote(bookingData.totalAmount, { channel: isCash ? 'cash' : 'online' });
+    } catch (err) {
+      console.warn('createDirectBooking: invalid booking amount', err);
+      throw new Error('Invalid booking amount.');
+    }
+    const depositAmt = quote.depositAmount;
+    const platformFee = quote.platformFee;
     const txId =
       bookingData.paypalTransactionId ||
       (isCash ? `CASH-EVT-${Date.now().toString().slice(-8)}` : isCard ? `CARD-EVT-${Date.now().toString().slice(-8)}` : `PAYID-EVT-${Date.now().toString().slice(-8)}`);
+    const baseDescription = bookingData.purchaseDescription || (isCash ? 'Резервация с плащане в брой' : 'Event Service Reservation');
+    const description = isDemo && !baseDescription.startsWith('[DEMO]') ? `[DEMO] ${baseDescription}` : baseDescription;
 
     const newBooking: Booking = {
       ...bookingData,
       id: `bk-${Date.now()}`,
       status: 'CONFIRMED',
       createdAt: new Date().toISOString().split('T')[0],
-      paidAt: new Date().toISOString().split('T')[0],
+      paidAt: isPendingDeposit ? undefined : new Date().toISOString().split('T')[0],
       paymentMethod: storedPaymentMethod,
       paypalTransactionId: txId,
       depositAmount: depositAmt,
       platformFee: platformFee,
-      remainingBalance: Math.max(0, bookingData.totalAmount - depositAmt),
-      depositStatus: isCash ? 'PENDING' : 'PAID',
-      depositPaidAt: isCash ? undefined : new Date().toISOString(),
-      purchaseDescription: bookingData.purchaseDescription || (isCash ? 'Резервация с плащане в брой' : 'Event Service Reservation'),
+      remainingBalance: quote.balanceDueLater,
+      depositStatus: isPendingDeposit ? 'PENDING' : 'PAID',
+      depositPaidAt: isPendingDeposit ? undefined : new Date().toISOString(),
+      purchaseDescription: description,
     };
 
-    const bookings = this.getBookings();
-    bookings.unshift(newBooking);
+    const bookings = [newBooking, ...existingBookings];
     localStorage.setItem('ep_bookings', JSON.stringify(bookings));
     syncDocToFirestore('bookings', newBooking.id, newBooking);
 
@@ -1694,17 +1772,17 @@ class StorageService {
       businessId: newBooking.businessId,
       businessName: newBooking.businessName,
       amount: depositAmt,
-      grossAmount: bookingData.grossAmount ?? depositAmt,
+      grossAmount: depositAmt,
       platformFee: platformFee,
-      netAmount: bookingData.netAmount ?? (depositAmt - platformFee),
+      netAmount: roundMoney(depositAmt - platformFee),
       currency: 'EUR',
       type: 'DEPOSIT',
       paymentMethod: storedPaymentMethod,
       fundingSource: bookingData.fundingSource,
-      status: isCash ? 'PENDING' : 'COMPLETED',
+      status: isPendingDeposit ? 'PENDING' : 'COMPLETED',
       transactionRef: txId,
-      description: newBooking.purchaseDescription || 'Initial Escrow Deposit',
-      completedAt: isCash ? undefined : new Date().toISOString(),
+      description,
+      completedAt: isPendingDeposit ? undefined : new Date().toISOString(),
     });
 
     const bizOwner = this.getBusinesses().find((b) => b.id === newBooking.businessId);
@@ -1722,8 +1800,8 @@ class StorageService {
 
   // --- Bookings ---
   public getBookings(): Booking[] {
-    const raw = localStorage.getItem('ep_bookings');
-    return raw ? JSON.parse(raw) : [];
+    const parsed = readJson<Booking[]>('ep_bookings', []);
+    return Array.isArray(parsed) ? parsed : [];
   }
 
   public async fetchBookings(): Promise<Booking[]> {
@@ -1907,8 +1985,8 @@ class StorageService {
 
   // --- Conversations & Messages ---
   public getConversations(): Conversation[] {
-    const raw = localStorage.getItem('ep_conversations');
-    return raw ? JSON.parse(raw) : [];
+    const parsed = readJson<Conversation[]>('ep_conversations', []);
+    return Array.isArray(parsed) ? parsed : [];
   }
 
   public sendMessage(conversationId: string, content: string, sender: User) {
@@ -2002,8 +2080,8 @@ class StorageService {
 
   // --- Verifications ---
   public getVerifications(): VerificationApplication[] {
-    const raw = localStorage.getItem('ep_verifications');
-    return raw ? JSON.parse(raw) : [];
+    const parsed = readJson<VerificationApplication[]>('ep_verifications', []);
+    return Array.isArray(parsed) ? parsed : [];
   }
 
   public async fetchVerifications(): Promise<VerificationApplication[]> {
@@ -2072,8 +2150,8 @@ class StorageService {
 
   // --- Promotions ---
   public getPromotions(): PromotionItem[] {
-    const raw = localStorage.getItem('ep_promotions');
-    return raw ? JSON.parse(raw) : [];
+    const parsed = readJson<PromotionItem[]>('ep_promotions', []);
+    return Array.isArray(parsed) ? parsed : [];
   }
 
   public togglePromotion(id: string) {
@@ -2088,8 +2166,8 @@ class StorageService {
 
   // --- Reviews ---
   public getReviews(): Review[] {
-    const raw = localStorage.getItem('ep_reviews');
-    return raw ? JSON.parse(raw) : [];
+    const parsed = readJson<Review[]>('ep_reviews', []);
+    return Array.isArray(parsed) ? parsed : [];
   }
 
   public addReview(review: Omit<Review, 'id' | 'date' | 'verified'>) {
@@ -2173,8 +2251,8 @@ class StorageService {
   }
 
   public getPayoutRequests(businessId?: string): PayoutRequest[] {
-    const raw = localStorage.getItem('ep_payout_requests');
-    let list: PayoutRequest[] = raw ? JSON.parse(raw) : [];
+    const parsed = readJson<PayoutRequest[]>('ep_payout_requests', []);
+    let list: PayoutRequest[] = Array.isArray(parsed) ? parsed : [];
     if (list.length === 0) {
       list = [
         {
@@ -2261,8 +2339,8 @@ class StorageService {
   }
 
   public getProposalTemplates(businessId?: string): ProposalTemplate[] {
-    const raw = localStorage.getItem('ep_proposal_templates');
-    let templates: ProposalTemplate[] = raw ? JSON.parse(raw) : [];
+    const parsed = readJson<ProposalTemplate[]>('ep_proposal_templates', []);
+    let templates: ProposalTemplate[] = Array.isArray(parsed) ? parsed : [];
     if (templates.length === 0) {
       templates = [
         {
@@ -2314,8 +2392,8 @@ class StorageService {
     this.notify();
   }
   public getFavorites(): string[] {
-    const raw = localStorage.getItem('ep_favorites');
-    return raw ? JSON.parse(raw) : [];
+    const parsed = readJson<string[]>('ep_favorites', []);
+    return Array.isArray(parsed) ? parsed : [];
   }
 
   public toggleFavorite(businessId: string) {
@@ -2329,8 +2407,8 @@ class StorageService {
 
   // --- Subscription Plans ---
   public getSubscriptionPlans(): SubscriptionPlan[] {
-    const raw = localStorage.getItem('ep_subscription_plans');
-    return raw ? JSON.parse(raw) : SUBSCRIPTION_PLANS;
+    const parsed = readJson<SubscriptionPlan[]>('ep_subscription_plans', SUBSCRIPTION_PLANS);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : SUBSCRIPTION_PLANS;
   }
 
   public saveSubscriptionPlans(plans: SubscriptionPlan[]): void {
@@ -2374,8 +2452,8 @@ class StorageService {
 
   // --- Email Templates ---
   public getEmailTemplates(): EmailTemplate[] {
-    const raw = localStorage.getItem('ep_email_templates');
-    return raw ? JSON.parse(raw) : DEFAULT_EMAIL_TEMPLATES;
+    const parsed = readJson<EmailTemplate[]>('ep_email_templates', DEFAULT_EMAIL_TEMPLATES);
+    return Array.isArray(parsed) ? parsed : DEFAULT_EMAIL_TEMPLATES;
   }
 
   public saveEmailTemplate(template: EmailTemplate): void {

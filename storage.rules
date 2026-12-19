@@ -1,0 +1,104 @@
+rules_version = '2';
+
+// ============================================================================
+// Eventor Cloud Storage Security Rules
+//
+// - Deny by default.
+// - Uploads are restricted by owner / business ownership, MIME type and size.
+// - Trust signals and payment proofs are never stored here without auth.
+// ============================================================================
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        firestore.get(/databases/(default)/documents/users/$(request.auth.uid)).data.role == 'ADMIN' ||
+        request.auth.token.get('admin', false) == true ||
+        request.auth.token.get('role', '') == 'ADMIN'
+      );
+    }
+
+    function businessBelongsToUser(businessId) {
+      return isSignedIn()
+        && firestore.exists(/databases/(default)/documents/businesses/$(businessId))
+        && firestore.get(/databases/(default)/documents/businesses/$(businessId)).data.organizationId == request.auth.uid;
+    }
+
+    function isImage(maxBytes) {
+      return request.resource.size <= maxBytes
+        && request.resource.contentType.matches('image/.*');
+    }
+
+    function isDocumentOrImage(maxBytes) {
+      return request.resource.size <= maxBytes
+        && (
+          request.resource.contentType.matches('image/.*') ||
+          request.resource.contentType == 'application/pdf'
+        );
+    }
+
+    // ------------------------------------------------------------------------
+    // Public branding assets (business logos / covers)
+    // ------------------------------------------------------------------------
+    match /businesses/{businessId}/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() || (
+        businessBelongsToUser(businessId) && isImage(5 * 1024 * 1024)
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // Customer profile avatars & private uploads
+    // ------------------------------------------------------------------------
+    match /users/{userId}/{allPaths=**} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow write: if isAdmin() || (
+        isSignedIn() && request.auth.uid == userId && isImage(5 * 1024 * 1024)
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // Verification (KYC) documents — private to owner and admins
+    // ------------------------------------------------------------------------
+    match /verification/{userId}/{allPaths=**} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow write: if isSignedIn() && request.auth.uid == userId
+        && isDocumentOrImage(10 * 1024 * 1024);
+    }
+
+    // ------------------------------------------------------------------------
+    // Event / booking attachments — readable by the booking parties
+    // ------------------------------------------------------------------------
+    match /bookings/{bookingId}/{allPaths=**} {
+      function bookingData() {
+        return firestore.get(/databases/(default)/documents/bookings/$(bookingId)).data;
+      }
+
+      allow read: if isAdmin() || (
+        isSignedIn() && (
+          bookingData().customerId == request.auth.uid ||
+          businessBelongsToUser(bookingData().businessId)
+        )
+      );
+      allow write: if isAdmin() || (
+        isSignedIn()
+        && (
+          bookingData().customerId == request.auth.uid ||
+          businessBelongsToUser(bookingData().businessId)
+        )
+        && isDocumentOrImage(10 * 1024 * 1024)
+      );
+    }
+
+    // ------------------------------------------------------------------------
+    // Default deny everything else
+    // ------------------------------------------------------------------------
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

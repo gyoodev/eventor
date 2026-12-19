@@ -253,6 +253,35 @@ export const PricingPage: React.FC = () => {
   const handlePaymentSuccess = (result: PayPalSuccessResult) => {
     const user = storage.getCurrentUser();
     const userBiz = user ? storage.getBusinessForUser(user.id) : undefined;
+    // SECURITY: demo/simulated payments must never grant a paid membership.
+    if (result.isDemo) {
+      storage.createTransaction({
+        customerId: user?.id || 'guest',
+        customerName: user?.name || 'Customer',
+        customerEmail: user?.email || 'customer@eventor.bg',
+        businessId: userBiz?.id,
+        businessName: userBiz?.name,
+        amount: result.depositAmount,
+        grossAmount: result.depositAmount,
+        platformFee: result.platformFee ?? 0,
+        netAmount: result.depositAmount,
+        currency: 'EUR',
+        type: 'SUBSCRIPTION',
+        paymentMethod: result.paymentMethod === 'CARD' || result.fundingSource === 'CARD' ? 'CARD' : 'PAYPAL',
+        fundingSource: result.fundingSource,
+        status: 'PENDING',
+        transactionRef: result.captureId || result.transactionId,
+        description: `[DEMO] ${result.purchaseDescription || 'Business Subscription Plan'}`,
+      });
+      showToast(
+        isBg
+          ? 'Демо плащането е симулирано. Абонаментът НЕ е активиран — в реален режим се потвърждава от сървъра.'
+          : 'Demo payment simulated. The subscription was NOT activated — live mode verifies it server-side.',
+        'info'
+      );
+      return;
+    }
+
     storage.createTransaction({
       customerId: user?.id || 'guest',
       customerName: user?.name || 'Customer',

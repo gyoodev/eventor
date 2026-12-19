@@ -1,49 +1,58 @@
 /**
- * Eventor PayPal Checkout & Capture Payment Service
+ * Eventor PayPal payment client.
  *
- * ⚠️ SIMULATION ONLY: createOrder() and captureOrder() generate synthetic IDs
- * and always return COMPLETED without contacting PayPal. This is suitable for
- * UI demos, never for real money or for marking a booking as paid.
+ * Architecture
+ * ------------
+ * Real payments are created and captured on a trusted backend. This client
+ * never talks to PayPal's REST API directly and never sees `PAYPAL_CLIENT_SECRET`.
  *
- * Production requirements:
- *  - create/capture orders on a trusted server using PAYPAL_CLIENT_SECRET
- *  - verify the capture response and webhook signature server-side
- *  - only then mark the booking/transaction as paid
+ *   Browser ──(Firebase ID token)──▶ Eventor Payments API ──▶ PayPal Orders v2
+ *                                        │
+ *                                        └─▶ Webhooks reconcile / capture
+ *                                            (source of truth for "paid")
+ *
+ * Modes
+ * -----
+ * - LIVE:  `VITE_PAYMENTS_API_URL` is configured. Every order/capture is
+ *          validated, authenticated, idempotent and re-checked against the
+ *          expected amount and currency before it is returned to the UI.
+ * - DEMO:  no API URL is configured. Orders/captures are simulated and clearly
+ *          labelled `mode: 'demo'`. A demo capture NEVER has status
+ *          `COMPLETED`, so callers cannot mistake it for a real payment.
+ *
+ * The UI must never collect raw card numbers / CVC. PayPal-hosted checkout
+ * (SDK buttons or hosted redirect) handles card data when live.
  */
+import { auth } from './firebase';
+import { PaymentError, normalizePaymentError } from './payments/errors';
+import {
+  formatMoney,
+  isSupportedCurrency,
+  amountsMatch,
+  roundMoney,
+  type CurrencyCode,
+  type PaymentQuote,
+} from './payments/pricing';
+import {
+  createOrderRequestSchema,
+  captureOrderRequestSchema,
+  paypalCaptureResponseSchema,
+  parseOrThrow,
+  type CreateOrderRequest,
+  type CaptureOrderRequest,
+} from './payments/validation';
+import { z } from 'zod';
+
+export type { CurrencyCode, PaymentQuote };
+export type PaymentMode = 'live' | 'demo';
 
 export interface PayPalConfig {
   clientId: string;
-  currency: string;
+  currency: CurrencyCode;
   environment: 'sandbox' | 'production';
-}
-
-export interface PayPalOrderUnit {
-  referenceId?: string;
-  description: string;
-  amount: {
-    currencyCode: string;
-    value: number;
-    breakdown?: {
-      itemTotal?: number;
-      platformFee?: number;
-      taxTotal?: number;
-    };
-  };
-  customId?: string;
-  invoiceId?: string;
-  payee?: {
-    emailAddress?: string;
-    merchantId?: string;
-  };
-}
-
-export interface PayPalCreateOrderParams {
-  intent?: 'CAPTURE';
-  purchaseUnits: PayPalOrderUnit[];
-  payer?: {
-    name?: { givenName?: string; surname?: string };
-    emailAddress?: string;
-  };
+  /** Base URL of the Eventor Payments API (e.g. https://api.eventor.bg). Empty in demo mode. */
+  apiBaseUrl: string;
+  mode: PaymentMode;
 }
 
 export interface PayPalOrder {
@@ -51,20 +60,21 @@ export interface PayPalOrder {
   status: 'CREATED' | 'SAVED' | 'APPROVED' | 'COMPLETED' | 'VOIDED';
   intent: 'CAPTURE';
   createTime: string;
-  purchaseUnits: PayPalOrderUnit[];
+  mode: PaymentMode;
   links?: Array<{ href: string; rel: string; method: string }>;
 }
 
 export interface PayPalCapture {
   id: string;
   orderId: string;
-  status: 'COMPLETED' | 'DECLINED' | 'PENDING';
+  status: 'COMPLETED' | 'DECLINED' | 'PENDING' | 'DEMO';
+  mode: PaymentMode;
   amount: {
-    currencyCode: string;
+    currencyCode: CurrencyCode;
     value: number;
   };
-  finalCapture: boolean;
-  sellerProtection: {
+  finalCapture?: boolean;
+  sellerProtection?: {
     status: 'ELIGIBLE' | 'PARTIALLY_ELIGIBLE' | 'NOT_ELIGIBLE';
     disputeCategories: string[];
   };
@@ -76,163 +86,425 @@ export interface PayPalCapture {
   };
   fundingSource: 'PAYPAL_BALANCE' | 'PAY_LATER' | 'CARD';
   purchaseDescription: string;
-  escrowStatus: 'HELD_IN_ESCROW' | 'RELEASED';
+  escrowStatus: 'HELD_IN_ESCROW' | 'RELEASED' | 'SIMULATED';
 }
 
-class PayPalService {
-  private config: PayPalConfig;
-  private scriptLoaded: boolean = false;
+/** Input accepted by `createOrder` (derived from a trusted quote). */
+export interface CreateOrderInput {
+  itemType: CreateOrderRequest['itemType'];
+  referenceId: string;
+  description: string;
+  quote: PaymentQuote;
+  customer?: CreateOrderRequest['customer'];
+}
+
+export interface CaptureOrderInput {
+  expectedAmount: number;
+  currency: CurrencyCode;
+  fundingSource?: CaptureOrderRequest['fundingSource'];
+  payer?: CaptureOrderRequest['payer'];
+  purchaseDescription: string;
+}
+
+const REQUEST_TIMEOUT_MS = 20_000;
+const MAX_ATTEMPTS = 2;
+
+const orderResponseSchema = z.object({
+  order: z
+    .object({
+      id: z.string().min(1),
+      status: z.enum(['CREATED', 'SAVED', 'APPROVED', 'COMPLETED', 'VOIDED']).default('CREATED'),
+      createTime: z.string().optional(),
+      links: z.array(z.object({ href: z.string().url(), rel: z.string(), method: z.string() })).optional(),
+    })
+    .optional(),
+  id: z.string().min(1).optional(),
+  status: z.enum(['CREATED', 'SAVED', 'APPROVED', 'COMPLETED', 'VOIDED']).optional(),
+  createTime: z.string().optional(),
+  links: z.array(z.object({ href: z.string().url(), rel: z.string(), method: z.string() })).optional(),
+});
+
+function randomId(prefix: string): string {
+  const cryptoObj = typeof crypto !== 'undefined' ? crypto : undefined;
+  if (cryptoObj && typeof cryptoObj.randomUUID === 'function') {
+    return `${prefix}-${cryptoObj.randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase()}`;
+  }
+  const random = Math.random().toString(36).slice(2, 10).toUpperCase();
+  return `${prefix}-${Date.now().toString(36).toUpperCase()}${random}`;
+}
+
+function idempotencyKey(scope: string): string {
+  const cryptoObj = typeof crypto !== 'undefined' ? crypto : undefined;
+  if (cryptoObj && typeof cryptoObj.randomUUID === 'function') {
+    return `${scope}-${cryptoObj.randomUUID()}`;
+  }
+  return `${scope}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function readApiError(payload: unknown): string | undefined {
+  if (!payload || typeof payload !== 'object') return undefined;
+  const record = payload as Record<string, unknown>;
+  const candidate = record.message ?? record.error ?? record.details;
+  return typeof candidate === 'string' && candidate.trim() ? candidate.trim().slice(0, 300) : undefined;
+}
+
+export class PayPalService {
+  private readonly config: PayPalConfig;
+  private sdkPromise: Promise<boolean> | null = null;
 
   constructor() {
+    const env = (import.meta.env ?? {}) as Record<string, string | undefined>;
+    const rawCurrency = (env.VITE_PAYPAL_CURRENCY || 'EUR').toUpperCase();
+    const currency: CurrencyCode = isSupportedCurrency(rawCurrency) ? rawCurrency : 'EUR';
+    const environment = env.VITE_PAYPAL_ENVIRONMENT === 'production' ? 'production' : 'sandbox';
+    const apiBaseUrl = (env.VITE_PAYMENTS_API_URL || '').trim().replace(/\/+$/, '');
+
     this.config = {
-      // No hardcoded fallback: a public sandbox client id in source looks like
-      // a real credential and hides misconfiguration. Set VITE_PAYPAL_CLIENT_ID.
-      clientId: import.meta.env.VITE_PAYPAL_CLIENT_ID || '',
-      currency: import.meta.env.VITE_PAYPAL_CURRENCY || 'EUR',
-      environment: (import.meta.env.VITE_PAYPAL_ENVIRONMENT as 'sandbox' | 'production') || 'sandbox',
+      clientId: env.VITE_PAYPAL_CLIENT_ID || '',
+      currency,
+      environment,
+      apiBaseUrl,
+      mode: apiBaseUrl ? 'live' : 'demo',
     };
   }
 
   public getConfig(): PayPalConfig {
     // SECURITY: never read payment credentials or mode from localStorage.
     // Both are client-controlled, so trusting them allows payment redirection
-    // and mode downgrade. Server-side capture verifies the real credentials.
+    // and mode downgrade.
     return { ...this.config };
   }
 
+  public isLive(): boolean {
+    return this.config.mode === 'live';
+  }
+
+  public isDemo(): boolean {
+    return this.config.mode === 'demo';
+  }
+
   /**
-   * Dynamically loads the PayPal JS SDK into the document head
+   * Loads the PayPal JS SDK (hosted buttons) when a client id is available.
+   * Raw card data is only ever entered inside PayPal's hosted iframes.
    */
   public async loadSdk(): Promise<boolean> {
     if (typeof window === 'undefined') return false;
-    if (this.scriptLoaded || (window as any).paypal) {
-      this.scriptLoaded = true;
-      return true;
+    const existing = (window as any).paypal;
+    if (existing?.Buttons) return true;
+    if (!this.config.clientId || !this.isLive()) {
+      return false;
     }
+    if (this.sdkPromise) return this.sdkPromise;
 
-    const currentConfig = this.getConfig();
+    this.sdkPromise = new Promise<boolean>((resolve) => {
+      const scriptId = 'paypal-sdk-js';
+      const existingScript = document.getElementById(scriptId) as HTMLScriptElement | null;
+      if (existingScript && existingScript.dataset.loaded === 'true') {
+        resolve(Boolean((window as any).paypal?.Buttons));
+        return;
+      }
 
-    if (!currentConfig.clientId) {
-      // Without a configured client id the SDK cannot be loaded. The checkout
-      // UI can still run its local simulation, but no real payment is possible.
-      return Promise.resolve(false);
-    }
-
-    return new Promise((resolve) => {
-      const script = document.createElement('script');
-      script.src = `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(
-        currentConfig.clientId
-      )}&currency=${encodeURIComponent(currentConfig.currency)}&intent=capture&components=buttons`;
+      const script = existingScript ?? document.createElement('script');
+      script.id = scriptId;
+      script.src =
+        `https://www.paypal.com/sdk/js?client-id=${encodeURIComponent(this.config.clientId)}` +
+        `&currency=${encodeURIComponent(this.config.currency)}&intent=capture&components=buttons`;
       script.async = true;
       script.onload = () => {
-        this.scriptLoaded = true;
-        resolve(true);
+        script.dataset.loaded = 'true';
+        resolve(Boolean((window as any).paypal?.Buttons));
       };
       script.onerror = () => {
-        // Fallback gracefully in offline/mock/sandbox mode
+        this.sdkPromise = null;
         resolve(false);
       };
-      document.head.appendChild(script);
+      if (!existingScript) {
+        document.head.appendChild(script);
+      }
     });
+
+    return this.sdkPromise;
+  }
+
+  /** Builds the validated payload sent to the Eventor Payments API. */
+  private buildCreateOrderRequest(input: CreateOrderInput): CreateOrderRequest {
+    return parseOrThrow(
+      createOrderRequestSchema,
+      {
+        itemType: input.itemType,
+        referenceId: input.referenceId,
+        description: input.description,
+        currency: input.quote.currency,
+        amount: {
+          totalPrice: roundMoney(input.quote.totalPrice),
+          depositAmount: roundMoney(input.quote.depositAmount),
+          platformFee: roundMoney(input.quote.platformFee),
+          totalCharged: roundMoney(input.quote.totalCharged),
+        },
+        customer: input.customer,
+      },
+      'Payment order',
+    );
   }
 
   /**
-   * STEP 1: CHECKOUT / CREATE ORDER
-   * Generates a PayPal order with intent CAPTURE and itemized purchase description.
+   * STEP 1 — Create an order with intent CAPTURE.
+   * Live mode delegates to the backend; the backend must recompute the quote
+   * from its own records (offer/package/plan price) before calling PayPal.
    */
-  public async createOrder(params: PayPalCreateOrderParams): Promise<PayPalOrder> {
-    if (!params.purchaseUnits || params.purchaseUnits.length === 0) {
-      throw new Error('Order must contain at least one purchase unit.');
+  public async createOrder(input: CreateOrderInput): Promise<PayPalOrder> {
+    const validated = this.buildCreateOrderRequest(input);
+
+    if (this.isDemo()) {
+      await sleep(300);
+      return {
+        id: randomId('DEMO-ORD'),
+        status: 'CREATED',
+        intent: 'CAPTURE',
+        createTime: new Date().toISOString(),
+        mode: 'demo',
+        links: [],
+      };
     }
-    const totalVal = params.purchaseUnits.reduce((sum, u) => sum + (u.amount?.value || 0), 0);
-    if (!Number.isFinite(totalVal) || totalVal <= 0) {
-      throw new Error('Invalid payment amount. Total must be greater than zero.');
+
+    const payload = await this.requestJson('/payments/paypal/orders', {
+      method: 'POST',
+      body: validated,
+      idempotencyKey: idempotencyKey('order'),
+    });
+
+    const parsed = orderResponseSchema.safeParse(payload);
+    if (!parsed.success) {
+      throw new PaymentError('SERVER', 'Unexpected response from the payments service.');
+    }
+    const order = parsed.data.order ?? parsed.data;
+    if (!order.id) {
+      throw new PaymentError('SERVER', 'The payments service did not return an order id.');
     }
 
-    const timestamp = Date.now();
-    const generatedOrderId = `EC-${Math.random().toString(36).substring(2, 8).toUpperCase()}${timestamp.toString().slice(-4)}`;
-
-    // Simulated network latency matching PayPal API standards
-    await new Promise((res) => setTimeout(res, 400));
-
-    const newOrder: PayPalOrder = {
-      id: generatedOrderId,
-      status: 'CREATED',
+    return {
+      id: order.id,
+      status: order.status ?? 'CREATED',
       intent: 'CAPTURE',
-      createTime: new Date().toISOString(),
-      purchaseUnits: params.purchaseUnits,
-      links: [
-        {
-          href: `https://www.sandbox.paypal.com/checkoutnow?token=${generatedOrderId}`,
-          rel: 'approve',
-          method: 'GET',
-        },
-        {
-          href: `https://api.sandbox.paypal.com/v2/checkout/orders/${generatedOrderId}/capture`,
-          rel: 'capture',
-          method: 'POST',
-        },
-      ],
+      createTime: order.createTime ?? new Date().toISOString(),
+      mode: 'live',
+      links: order.links ?? [],
     };
-
-    return newOrder;
   }
 
   /**
-   * STEP 2: CAPTURE PAYMENT
-   * Executes funds capture on the created order, transitioning status to COMPLETED.
+   * STEP 2 — Capture an approved order.
+   * Live mode verifies the capture result strictly: status must be COMPLETED,
+   * and the captured amount + currency must match what we expected to charge.
    */
-  public async captureOrder(
-    orderId: string,
-    details: {
-      fundingSource?: 'PAYPAL_BALANCE' | 'PAY_LATER' | 'CARD';
-      payerEmail?: string;
-      payerName?: string;
-      totalAmount: number;
-      purchaseDescription: string;
-    }
-  ): Promise<PayPalCapture> {
+  public async captureOrder(orderId: string, input: CaptureOrderInput): Promise<PayPalCapture> {
     if (!orderId || !orderId.trim()) {
-      throw new Error('Missing PayPal Order ID for capture.');
-    }
-    if (!Number.isFinite(details.totalAmount) || details.totalAmount <= 0) {
-      throw new Error('Invalid capture amount.');
+      throw new PaymentError('VALIDATION', 'Missing PayPal order id for capture.');
     }
 
-    // Simulated network capture roundtrip
-    await new Promise((res) => setTimeout(res, 800));
+    const expected = parseOrThrow(
+      captureOrderRequestSchema,
+      {
+        orderId,
+        expectedAmount: roundMoney(input.expectedAmount),
+        currency: input.currency,
+        fundingSource: input.fundingSource,
+        payer: input.payer,
+      },
+      'Payment capture',
+    );
 
-    const currentConfig = this.getConfig();
-    const generatedCaptureId = `PAYID-CAP-${Math.random().toString(36).substring(2, 9).toUpperCase()}${Date.now().toString().slice(-4)}`;
-    const captureResult: PayPalCapture = {
-      id: generatedCaptureId,
-      orderId,
-      status: 'COMPLETED',
-      amount: {
-        currencyCode: currentConfig.currency,
-        value: details.totalAmount,
+    if (this.isDemo()) {
+      await sleep(600);
+      const fundingSource = input.fundingSource ?? 'PAYPAL_BALANCE';
+      return {
+        id: randomId('DEMO-CAP'),
+        orderId,
+        status: 'DEMO',
+        mode: 'demo',
+        amount: { currencyCode: expected.currency, value: expected.expectedAmount },
+        finalCapture: true,
+        sellerProtection: { status: 'NOT_ELIGIBLE', disputeCategories: [] },
+        createTime: new Date().toISOString(),
+        payer: {
+          payerId: 'DEMO-PAYER',
+          emailAddress: input.payer?.email || 'demo@eventor.bg',
+          name: input.payer?.name || 'Demo Customer',
+        },
+        fundingSource,
+        purchaseDescription: input.purchaseDescription,
+        escrowStatus: 'SIMULATED',
+      };
+    }
+
+    const payload = await this.requestJson(
+      `/payments/paypal/orders/${encodeURIComponent(orderId)}/capture`,
+      {
+        method: 'POST',
+        body: {
+          expectedAmount: expected.expectedAmount,
+          currency: expected.currency,
+          fundingSource: expected.fundingSource,
+          payer: expected.payer,
+        },
+        idempotencyKey: idempotencyKey('capture'),
       },
-      finalCapture: true,
-      sellerProtection: {
-        status: 'ELIGIBLE',
-        disputeCategories: [
-          'ITEM_NOT_RECEIVED',
-          'UNAUTHORIZED_TRANSACTION',
-        ],
-      },
-      createTime: new Date().toISOString(),
-      payer: {
-        payerId: `PAYER-${Math.random().toString(36).substring(2, 8).toUpperCase()}`,
-        emailAddress: details.payerEmail || 'client@eventor.com',
-        name: details.payerName || 'Verified Client',
-      },
-      fundingSource: details.fundingSource || 'PAYPAL_BALANCE',
-      purchaseDescription: details.purchaseDescription,
-      escrowStatus: 'HELD_IN_ESCROW',
+    );
+
+    const rawCapture =
+      payload && typeof payload === 'object' && 'capture' in (payload as Record<string, unknown>)
+        ? (payload as Record<string, unknown>).capture
+        : payload;
+
+    const parsed = paypalCaptureResponseSchema.safeParse(rawCapture);
+    if (!parsed.success) {
+      throw new PaymentError('SERVER', 'Unexpected capture response from the payments service.');
+    }
+    const capture = parsed.data;
+
+    if (capture.mode !== 'live') {
+      throw new PaymentError('SERVER', 'Capture response was not from the live payments service.');
+    }
+    if (capture.orderId !== orderId) {
+      throw new PaymentError('VALIDATION', 'Capture response does not match the requested order.');
+    }
+    if (capture.status !== 'COMPLETED') {
+      const message =
+        capture.status === 'PENDING'
+          ? 'Your payment is pending review. You will be notified once it completes.'
+          : 'The payment was not completed by PayPal.';
+      throw new PaymentError(capture.status === 'PENDING' ? 'SERVER' : 'DECLINED', message);
+    }
+    if (capture.amount.currencyCode !== expected.currency) {
+      throw new PaymentError('VALIDATION', 'Captured currency does not match the order.');
+    }
+    if (!amountsMatch(expected.expectedAmount, capture.amount.value)) {
+      throw new PaymentError(
+        'VALIDATION',
+        `Captured amount mismatch: expected ${formatMoney(expected.expectedAmount, expected.currency)}, got ${formatMoney(capture.amount.value, capture.amount.currencyCode)}.`,
+      );
+    }
+
+    return {
+      id: capture.id,
+      orderId: capture.orderId,
+      status: capture.status,
+      mode: 'live',
+      amount: { currencyCode: capture.amount.currencyCode, value: capture.amount.value },
+      finalCapture: capture.finalCapture,
+      sellerProtection: capture.sellerProtection,
+      createTime: capture.createTime,
+      payer: capture.payer,
+      fundingSource: capture.fundingSource,
+      purchaseDescription: capture.purchaseDescription,
+      escrowStatus: capture.escrowStatus,
     };
+  }
 
-    return captureResult;
+  private async getAuthToken(): Promise<string | null> {
+    try {
+      const user = auth.currentUser;
+      if (!user) return null;
+      return await user.getIdToken();
+    } catch {
+      return null;
+    }
+  }
+
+  private async requestJson(
+    path: string,
+    options: { method: 'POST' | 'GET'; body?: unknown; idempotencyKey: string },
+  ): Promise<unknown> {
+    const token = await this.getAuthToken();
+    if (!token) {
+      throw new PaymentError('AUTH', 'Please sign in to continue with the payment.');
+    }
+
+    const url = `${this.config.apiBaseUrl}${path}`;
+    let lastError: PaymentError | null = null;
+
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timeoutId = controller ? setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS) : null;
+
+      try {
+        const response = await fetch(url, {
+          method: options.method,
+          headers: {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+            'Idempotency-Key': options.idempotencyKey,
+          },
+          body: options.body === undefined ? undefined : JSON.stringify(options.body),
+          signal: controller?.signal,
+          credentials: 'omit',
+        });
+
+        const text = await response.text();
+        let parsed: unknown = undefined;
+        if (text) {
+          try {
+            parsed = JSON.parse(text);
+          } catch {
+            if (response.ok) {
+              throw new PaymentError('SERVER', 'The payments service returned an invalid response.');
+            }
+          }
+        }
+
+        if (response.ok) {
+          return parsed;
+        }
+
+        const detail = readApiError(parsed);
+        if (response.status === 401 || response.status === 403) {
+          throw new PaymentError('AUTH', detail || 'Your session is not authorised for payments.', {
+            status: response.status,
+            retryable: false,
+          });
+        }
+        if (response.status === 409) {
+          // Idempotency / state conflict — do not silently retry.
+          throw new PaymentError('SERVER', detail || 'This payment is already being processed.', {
+            status: response.status,
+            retryable: false,
+          });
+        }
+        if (response.status >= 400 && response.status < 500) {
+          throw new PaymentError('VALIDATION', detail || 'The payment request was rejected.', {
+            status: response.status,
+            retryable: false,
+          });
+        }
+
+        const serverError = new PaymentError('SERVER', detail || 'The payments service is temporarily unavailable.', {
+          status: response.status,
+          retryable: true,
+        });
+        lastError = serverError;
+      } catch (error) {
+        const normalized = normalizePaymentError(error);
+        if (!normalized.retryable) {
+          throw normalized;
+        }
+        lastError = normalized;
+      } finally {
+        if (timeoutId) clearTimeout(timeoutId);
+      }
+
+      if (attempt < MAX_ATTEMPTS) {
+        await sleep(350 * attempt);
+      }
+    }
+
+    throw lastError ?? new PaymentError('UNKNOWN', 'The payment could not be completed.');
   }
 }
 
 export const paypalService = new PayPalService();
+export default paypalService;

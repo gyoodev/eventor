@@ -51,16 +51,21 @@ export const CustomerOffersPage: React.FC = () => {
         netAmount: result.netAmount ?? (result.depositAmount - (result.platformFee ?? 0)),
         paymentMethod: result.paymentMethod,
         fundingSource: result.fundingSource,
+        isDemo: result.isDemo,
       });
       showToast(
-        result.paymentMethod === 'CASH'
+        result.isDemo
           ? (language === 'bg'
-              ? `Резервацията с плащане в брой с ${selectedOfferForCheckout.businessName} е потвърдена!`
-              : `Cash reservation with ${selectedOfferForCheckout.businessName} confirmed!`)
-          : (language === 'bg'
-              ? `PayPal капарото с ${selectedOfferForCheckout.businessName} е потвърдено!`
-              : `PayPal Deposit confirmed with ${selectedOfferForCheckout.businessName}!`),
-        'success'
+              ? `Демо плащането е симулирано. Резервацията с ${selectedOfferForCheckout.businessName} е записана с чакащо капаро.`
+              : `Demo payment simulated. Booking with ${selectedOfferForCheckout.businessName} was saved with a pending deposit.`)
+          : result.paymentMethod === 'CASH'
+            ? (language === 'bg'
+                ? `Резервацията с плащане в брой с ${selectedOfferForCheckout.businessName} е потвърдена!`
+                : `Cash reservation with ${selectedOfferForCheckout.businessName} confirmed!`)
+            : (language === 'bg'
+                ? `PayPal капарото с ${selectedOfferForCheckout.businessName} е потвърдено!`
+                : `PayPal Deposit confirmed with ${selectedOfferForCheckout.businessName}!`),
+        result.isDemo ? 'info' : 'success'
       );
     }
   };

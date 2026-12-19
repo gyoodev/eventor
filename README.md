@@ -2,6 +2,8 @@
 
 Eventor is a modern, full-featured web application that connects customers planning events (weddings, birthdays, corporate events, conferences, parties, etc.) with verified professional service providers (photographers, DJs, caterers, venues, decorators, florists, etc.).
 
+> **Architecture & diagrams:** see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full app block-diagram (pages ↔ components ↔ services ↔ data) and [`docs/PAYMENTS.md`](docs/PAYMENTS.md) for the payment flow and server contract.
+
 ---
 
 ## 🌟 Key Platform Features

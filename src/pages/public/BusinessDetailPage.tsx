@@ -160,17 +160,22 @@ export const BusinessDetailPage: React.FC = () => {
         paypalOrderId: result.orderId,
         paypalCaptureId: result.captureId,
         purchaseDescription: result.purchaseDescription,
+        isDemo: result.isDemo,
       });
 
       showToast(
-        result.paymentMethod === 'CASH'
+        result.isDemo
           ? (language === 'bg'
-              ? `Пакетът е резервиран с плащане в брой! Дължимо капаро на място: €${result.depositAmount}.`
-              : `Package booked with cash payment! Deposit due in person: €${result.depositAmount}.`)
-          : (language === 'bg'
-              ? `Пакетът е резервиран с PayPal! Капаро от €${result.depositAmount} е защитено в ескроу.`
-              : `Package booked with PayPal! Deposit of €${result.depositAmount} secured in escrow.`),
-        'success'
+              ? `Демо плащането е симулирано! Резервацията е записана с чакащо капаро от €${result.depositAmount}.`
+              : `Demo payment simulated! Booking saved with a pending deposit of €${result.depositAmount}.`)
+          : result.paymentMethod === 'CASH'
+            ? (language === 'bg'
+                ? `Пакетът е резервиран с плащане в брой! Дължимо капаро на място: €${result.depositAmount}.`
+                : `Package booked with cash payment! Deposit due in person: €${result.depositAmount}.`)
+            : (language === 'bg'
+                ? `Пакетът е резервиран с PayPal! Капаро от €${result.depositAmount} е защитено в ескроу.`
+                : `Package booked with PayPal! Deposit of €${result.depositAmount} secured in escrow.`),
+        result.isDemo ? 'info' : 'success'
       );
     }
   };

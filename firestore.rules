@@ -75,6 +75,16 @@ service cloud.firestore {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedKeys);
     }
 
+    function validRating(rating) {
+      return rating is map
+        && rating.keys().hasAll(['overall', 'communication', 'quality', 'value', 'professionalism'])
+        && rating.overall is number && rating.overall >= 1 && rating.overall <= 5
+        && rating.communication is number && rating.communication >= 1 && rating.communication <= 5
+        && rating.quality is number && rating.quality >= 1 && rating.quality <= 5
+        && rating.value is number && rating.value >= 1 && rating.value <= 5
+        && rating.professionalism is number && rating.professionalism >= 1 && rating.professionalism <= 5;
+    }
+
     function canSelfUpdate(userId) {
       return isSignedIn()
         && request.auth.uid == userId
@@ -164,8 +174,13 @@ service cloud.firestore {
     // =========================================================================
     match /events/{eventId} {
       allow read: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
-      allow create: if isSignedIn() && request.resource.data.customerId == request.auth.uid;
-      allow update: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isSignedIn()
+        && request.resource.data.customerId == request.auth.uid;
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.customerId == request.auth.uid
+        && request.resource.data.customerId == resource.data.customerId
+      );
       allow delete: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
     }
 
@@ -179,7 +194,9 @@ service cloud.firestore {
 
       // Vendors may only bump the offer counter; the customer owns the rest.
       allow update: if isAdmin()
-        || (isSignedIn() && resource.data.customerId == request.auth.uid)
+        || (isSignedIn()
+          && resource.data.customerId == request.auth.uid
+          && request.resource.data.customerId == resource.data.customerId)
         || (isBusinessRole() && onlyChanges(['offersCount']));
 
       allow delete: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
@@ -190,16 +207,28 @@ service cloud.firestore {
     // =========================================================================
     match /offers/{offerId} {
       allow read: if isAdmin()
-        || (isSignedIn() && resource.data.businessId == request.auth.uid)
         || businessBelongsToUser(resource.data.businessId)
         || requestBelongsToUser(resource.data.requestId);
 
       allow create: if isSignedIn()
         && businessBelongsToUser(request.resource.data.businessId)
+        && exists(/databases/$(database)/documents/requests/$(request.resource.data.requestId))
+        && get(/databases/$(database)/documents/requests/$(request.resource.data.requestId)).data.customerId is string
+        && request.resource.data.price is number
+        && request.resource.data.price > 0
+        && request.resource.data.price <= 100000
         && request.resource.data.status == 'Pending';
 
       allow update: if isAdmin()
-        || (isSignedIn() && businessBelongsToUser(resource.data.businessId))
+        || (
+          isSignedIn()
+          && businessBelongsToUser(resource.data.businessId)
+          && request.resource.data.businessId == resource.data.businessId
+          && request.resource.data.requestId == resource.data.requestId
+          && request.resource.data.price is number
+          && request.resource.data.price > 0
+          && request.resource.data.price <= 100000
+        )
         || (
           isSignedIn()
           && requestBelongsToUser(resource.data.requestId)
@@ -218,16 +247,46 @@ service cloud.firestore {
         || (isSignedIn() && resource.data.customerId == request.auth.uid)
         || businessBelongsToUser(resource.data.businessId);
 
-      allow create: if isSignedIn() && request.resource.data.customerId == request.auth.uid;
+      // Clients may open a booking for themselves, but financial fields must be
+      // sane and a deposit can only start as PENDING. Confirming a payment
+      // (depositStatus -> PAID) is reserved for the trusted backend / admin.
+      allow create: if isAdmin() || (
+        isSignedIn()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.customerId is string
+        && request.resource.data.businessId is string
+        && request.resource.data.totalAmount is number
+        && request.resource.data.totalAmount > 0
+        && request.resource.data.totalAmount <= 100000
+        && request.resource.data.get('depositAmount', 0) is number
+        && request.resource.data.get('depositAmount', 0) >= 0
+        && request.resource.data.get('depositAmount', 0) <= request.resource.data.totalAmount
+        && request.resource.data.get('platformFee', 0) is number
+        && request.resource.data.get('platformFee', 0) >= 0
+        && request.resource.data.get('platformFee', 0) <= request.resource.data.totalAmount * 0.25
+        && request.resource.data.get('depositStatus', 'PENDING') == 'PENDING'
+        && request.resource.data.status in ['PENDING', 'CONFIRMED']
+      );
 
-      // Financial amounts are immutable after creation; only status and
-      // delivery/deposit flags may be updated by the two parties.
+      // Financial amounts, escrow state and payment metadata are immutable
+      // after creation; the two parties may only move the booking status.
       allow update: if isAdmin() || (
-        (isSignedIn() && resource.data.customerId == request.auth.uid
-          || businessBelongsToUser(resource.data.businessId))
-        && request.resource.data.diff(resource.data).affectedKeys().hasNo(
-          ['customerId', 'businessId', 'totalAmount', 'depositAmount', 'platformFee', 'offerId']
+        isSignedIn()
+        && (
+          resource.data.customerId == request.auth.uid
+          || businessBelongsToUser(resource.data.businessId)
         )
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && request.resource.data.status in ['PENDING', 'CONFIRMED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']
+        && request.resource.data.customerId == resource.data.customerId
+        && request.resource.data.businessId == resource.data.businessId
+        && request.resource.data.totalAmount == resource.data.totalAmount
+        && request.resource.data.get('depositAmount', 0) == resource.data.get('depositAmount', 0)
+        && request.resource.data.get('platformFee', 0) == resource.data.get('platformFee', 0)
+        && request.resource.data.get('depositStatus', 'PENDING') == resource.data.get('depositStatus', 'PENDING')
+        && request.resource.data.get('paymentMethod', '') == resource.data.get('paymentMethod', '')
+        && request.resource.data.get('paypalTransactionId', '') == resource.data.get('paypalTransactionId', '')
+        && request.resource.data.get('paypalCaptureId', '') == resource.data.get('paypalCaptureId', '')
       );
 
       allow delete: if isAdmin();
@@ -239,19 +298,35 @@ service cloud.firestore {
     match /reviews/{reviewId} {
       allow read: if true;
 
-      // Reviews must be tied to a real booking owned by the author.
+      // Reviews must be tied to a real booking owned by the author and must
+      // target the same business with sane ratings, bounded comment/photos.
       allow create: if isSignedIn()
         && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 2000
+        && validRating(request.resource.data.rating)
+        && request.resource.data.get('photos', []) is list
+        && request.resource.data.get('photos', []).size() <= 8
+        && request.resource.data.get('verified', false) == false
         && exists(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId))
-        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.customerId == request.auth.uid;
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.customerId == request.auth.uid
+        && get(/databases/$(database)/documents/bookings/$(request.resource.data.bookingId)).data.businessId == request.resource.data.businessId;
 
       allow update: if isAdmin()
         || (isSignedIn()
           && resource.data.customerId == request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comment', 'rating', 'photos']))
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['comment', 'rating', 'photos'])
+          && request.resource.data.comment is string
+          && request.resource.data.comment.size() <= 2000
+          && validRating(request.resource.data.rating)
+          && request.resource.data.get('photos', []) is list
+          && request.resource.data.get('photos', []).size() <= 8)
         || (isSignedIn()
           && businessBelongsToUser(resource.data.businessId)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['businessReply']));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['businessReply'])
+          && request.resource.data.businessReply is map
+          && request.resource.data.businessReply.get('comment', '') is string
+          && request.resource.data.businessReply.get('comment', '').size() <= 1000);
 
       allow delete: if isAdmin();
     }
