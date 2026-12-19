@@ -42,7 +42,7 @@ export const BusinessReviewsPage: React.FC = () => {
 
   // Filter reviews for this business
   const bizReviews = reviews.filter(
-    (r) => r.businessId === currentBiz.id || r.businessId === 'biz-1'
+    (r) => r.businessId === currentBiz.id
   );
 
   const filteredReviews = bizReviews.filter((r) => {

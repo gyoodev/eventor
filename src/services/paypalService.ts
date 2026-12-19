@@ -56,6 +56,7 @@ export interface PayPalConfig {
 }
 
 export interface PayPalOrder {
+  expires?: number;
   id: string;
   status: 'CREATED' | 'SAVED' | 'APPROVED' | 'COMPLETED' | 'VOIDED';
   intent: 'CAPTURE';
@@ -110,8 +111,10 @@ const REQUEST_TIMEOUT_MS = 20_000;
 const MAX_ATTEMPTS = 2;
 
 const orderResponseSchema = z.object({
+  expires: z.number().optional(),
   order: z
     .object({
+      expires: z.number().optional(),
       id: z.string().min(1),
       status: z.enum(['CREATED', 'SAVED', 'APPROVED', 'COMPLETED', 'VOIDED']).default('CREATED'),
       createTime: z.string().optional(),
@@ -291,6 +294,7 @@ export class PayPalService {
 
     return {
       id: order.id,
+      expires: order.expires,
       status: order.status ?? 'CREATED',
       intent: 'CAPTURE',
       createTime: order.createTime ?? new Date().toISOString(),

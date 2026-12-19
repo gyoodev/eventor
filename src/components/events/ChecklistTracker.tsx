@@ -146,6 +146,13 @@ export const ChecklistTracker: React.FC<ChecklistTrackerProps> = ({ event }) => 
               )}
             </label>
 
+            <input type="date" aria-label={`${language === 'bg' ? 'Срок' : 'Due date'}: ${task.title}`}
+              className="w-28 shrink-0 ml-auto rounded-lg p-1 bg-slate-50 text-xs text-slate-600"
+              value={task.dueDate || ''} onChange={e=>{
+                const updated = tasks.map(t=>t.id===task.id ? {...t,dueDate:e.target.value} : t);
+                setTasks(updated);
+                storage.saveEvent({...event,tasks:updated});
+              }} />
             <button
               type="button"
               className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"

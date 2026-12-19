@@ -79,6 +79,7 @@ const BusinessPromotionsPage = lazyNamed(() => import('./pages/business/Business
 const BusinessOnboardingPage = lazyNamed(() => import('./pages/business/BusinessOnboardingPage'), 'BusinessOnboardingPage');
 
 // ─── Admin Pages ──────────────────────────────────────────────────────────────
+const InvitationPage = lazyNamed(() => import('./components/events/Guests'), 'InvitationPage');
 const AdminDashboardPage = lazyNamed(() => import('./pages/admin/AdminDashboardPage'), 'AdminDashboardPage');
 const AdminUsersPage = lazyNamed(() => import('./pages/admin/AdminUsersPage'), 'AdminUsersPage');
 const AdminBusinessesPage = lazyNamed(() => import('./pages/admin/AdminBusinessesPage'), 'AdminBusinessesPage');
@@ -139,6 +140,12 @@ const business = (page: React.ReactNode) => (
   <BusinessProtectedRoute>{page}</BusinessProtectedRoute>
 );
 
+function PublicChrome({children}:{children:React.ReactNode}) {
+  const {pathname}=useLocation();
+  return /^\/business(?:\/(?:dashboard|leads|offers|bookings|calendar|packages|portfolio|reviews|promotions|finances|analytics|settings))?\/?$/i.test(pathname)
+    ? null : <>{children}</>;
+}
+
 export const App: React.FC = () => {
   return (
     <LanguageProvider>
@@ -152,8 +159,7 @@ export const App: React.FC = () => {
             Към основното съдържание
           </a>
           <div className="flex flex-col min-h-screen">
-            <AnnouncementBar />
-            <Navbar />
+            <PublicChrome><AnnouncementBar /><Navbar /></PublicChrome>
             <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
               <ErrorBoundary>
                 <Suspense fallback={<PageLoader />}>
@@ -207,6 +213,7 @@ export const App: React.FC = () => {
                     <Route path="/dashboard/" element={<CustomerDashboardPage />} />
                     <Route path="/customer/dashboard" element={<CustomerDashboardPage />} />
                     <Route path="/customer/dashboard/" element={<CustomerDashboardPage />} />
+                    <Route path="/invite" element={<InvitationPage />} />
                     <Route path="/my-events" element={<MyEventsPage />} />
                     <Route path="/my-events/" element={<MyEventsPage />} />
                     <Route path="/events" element={<MyEventsPage />} />
@@ -323,7 +330,7 @@ export const App: React.FC = () => {
                 </Suspense>
               </ErrorBoundary>
             </main>
-            <Footer />
+            <PublicChrome><Footer /></PublicChrome>
           </div>
         </BrowserRouter>
       </ToastProvider>

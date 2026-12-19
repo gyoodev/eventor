@@ -58,6 +58,8 @@ import {
   getDoc,
   doc,
   setDoc,
+  updateDoc,
+  writeBatch,
   deleteDoc,
   Unsubscribe,
 } from 'firebase/firestore';
@@ -237,6 +239,8 @@ class StorageService {
   /**
    * Setup real-time listeners for platform collections
    */
+  public businessesReady=false;
+  public businessesFailed=false;
   public setupRealtimeFirestoreListeners() {
     if (this.realtimeListenersAttached || typeof window === 'undefined') return;
     this.realtimeListenersAttached = true;
@@ -260,12 +264,14 @@ class StorageService {
       // 2. Businesses
       onSnapshot(
         collection(db, 'businesses'),
+        {includeMetadataChanges:true},
         (snapshot) => {
           const items = snapshot.docs.map((d) => d.data() as Business);
+          if(!snapshot.metadata.fromCache)this.businessesReady=true;
           localStorage.setItem('ep_businesses', JSON.stringify(items));
           this.notify();
         },
-        (err) => console.warn('Real-time businesses listener:', err.message)
+        (err) => {this.businessesFailed=true;this.notify();console.warn('Real-time businesses listener:', err.message)}
       );
 
       // 3. Reviews
@@ -366,11 +372,31 @@ class StorageService {
 
       // 2. Requests for this user (or broadcast requests for business/admin)
       const requestsRef = collection(db, 'requests');
-      const requestsQuery = user.role === 'CUSTOMER' ? query(requestsRef, where('customerId', '==', user.id)) : requestsRef;
+      const requestsQuery = user.role === 'ADMIN' ? requestsRef : query(requestsRef, where('customerId', '==', user.id));
+      const streams = new Map<string, Unsubscribe>();
+      const received = new Map<string,BusinessOffer[]>();
+      const storeOffers=()=>{
+        const offers=[...received.values()].flat().sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+        localStorage.setItem('ep_offers',JSON.stringify(offers));
+        this.notify();
+      };
+      this.userListenersUnsubscribe.push(()=>streams.forEach(stop=>stop()));
       const unsubRequests = onSnapshot(
         requestsQuery,
         (snapshot) => {
           const items = snapshot.docs.map((d) => d.data() as CustomerRequest);
+          if(user.role!=='ADMIN'){
+            // A request-specific query also covers offers created before the new business panel.
+            const ids=new Set(snapshot.docs.map(d=>d.id));
+            for(const [id,stop] of streams) if(!ids.has(id)){stop();streams.delete(id);received.delete(id);}
+            for(const id of ids) if(!streams.has(id)){
+              streams.set(id,onSnapshot(query(collection(db,'offers'),where('requestId','==',id)),snap=>{
+                received.set(id,snap.docs.map(d=>d.data() as BusinessOffer));
+                storeOffers();
+              },err=>console.warn('Request offers:',err.message)));
+            }
+            storeOffers();
+          }
           const newData = JSON.stringify(items);
           if (this.prevStorageData.get('ep_requests') !== newData) {
             localStorage.setItem('ep_requests', newData);
@@ -382,15 +408,15 @@ class StorageService {
       );
       this.userListenersUnsubscribe.push(unsubRequests);
 
-      const userBiz = user.role === 'BUSINESS_OWNER' || user.role === 'BUSINESS' ? this.getBusinessForUser(user.id) : undefined;
-      const bizId = userBiz?.id || user.id;
+      const userBiz = user.role.startsWith('BUSINESS') ? this.getBusinessForUser(user.id) : undefined;
+      const bizId = userBiz?.id || `biz-${user.id}`;
 
       // 3. Bookings for this user
       const bookingsRef = collection(db, 'bookings');
       const bookingsQuery =
         user.role === 'CUSTOMER'
           ? query(bookingsRef, where('customerId', '==', user.id))
-          : user.role === 'BUSINESS_OWNER' || user.role === 'BUSINESS'
+          : user.role.startsWith('BUSINESS')
             ? query(bookingsRef, where('businessId', '==', bizId))
             : bookingsRef;
       const unSubBookings = onSnapshot(
@@ -431,7 +457,7 @@ class StorageService {
       const txQuery =
         user.role === 'ADMIN'
           ? txRef
-          : user.role === 'BUSINESS_OWNER' || user.role === 'BUSINESS'
+          : user.role.startsWith('BUSINESS')
             ? query(txRef, where('businessId', '==', bizId))
             : query(txRef, where('customerId', '==', user.id));
       const unSubTx = onSnapshot(
@@ -479,6 +505,7 @@ class StorageService {
   }
 
   private clearUserRealtimeListeners() {
+    this.prevStorageData.clear();
     this.userListenersUnsubscribe.forEach((unsub) => {
       try {
         unsub();
@@ -500,19 +527,20 @@ class StorageService {
       if (data.categories && data.categories.length > 0) {
         updates.push(['ep_categories', JSON.stringify(data.categories)]);
       }
-      if (data.businesses) {
+      if (data.businesses && !this.businessesReady) {
         updates.push(['ep_businesses', JSON.stringify(data.businesses)]);
       }
-      if (data.events) {
+      const admin=this.getCurrentUser()?.role==='ADMIN';
+      if (admin && data.events) {
         updates.push(['ep_events', JSON.stringify(data.events)]);
       }
-      if (data.requests) {
+      if (admin && data.requests) {
         updates.push(['ep_requests', JSON.stringify(data.requests)]);
       }
-      if (data.offers) {
+      if (admin && data.offers) {
         updates.push(['ep_offers', JSON.stringify(data.offers)]);
       }
-      if (data.bookings) {
+      if (admin && data.bookings) {
         updates.push(['ep_bookings', JSON.stringify(data.bookings)]);
       }
       if (data.reviews) {
@@ -1235,11 +1263,21 @@ class StorageService {
   /**
    * Create a new business profile and persist to Firestore + localStorage
    */
-  public createBusiness(business: Business) {
+  public async createBusiness(business: Business) {
+    const user=this.getCurrentUser();
+    if(!user||user.id!==business.organizationId)throw Error('Missing owner');
+    const batch=writeBatch(db);
+    batch.set(doc(db,'businesses',business.id),JSON.parse(JSON.stringify(business)));
+    if(user.role==='CUSTOMER'){
+      user.role='BUSINESS_OWNER';
+      batch.update(doc(db,'users',user.id),{role:user.role});
+    }
+    await batch.commit();
+    this.setCurrentUser(user);
     const list = this.getBusinesses().filter((b) => b.id !== business.id);
     list.unshift(business);
     localStorage.setItem('ep_businesses', JSON.stringify(list));
-    syncDocToFirestore('businesses', business.id, business);
+    this.setupUserRealtimeListeners(user);
     this.logAdminAction('BUSINESS_CREATE', `Business: ${business.name}`, 'SUCCESS', `Created new business profile`);
     this.notify();
   }
@@ -1392,6 +1430,14 @@ class StorageService {
     return events.find((e) => e.id === id || e.id.toLowerCase() === id.toLowerCase());
   }
 
+  public async persistEvent(event: CustomerEvent) {
+    if (!auth.currentUser || auth.currentUser.uid!==event.customerId) throw Error('Sign in required');
+    await setDoc(doc(db,'events',event.id),JSON.parse(JSON.stringify(event)));
+    const list=this.getEvents().filter(e=>e.id!==event.id);
+    localStorage.setItem('ep_events',JSON.stringify([event,...list]));
+    this.notify();
+  }
+
   public saveEvent(event: CustomerEvent): boolean {
     const currentUser = this.getCurrentUser();
     if (!currentUser) {
@@ -1425,16 +1471,20 @@ class StorageService {
     if (raw !== null) {
       try {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       } catch (e) { }
     }
+    if (this.getCurrentUser()) return [];
     localStorage.setItem('ep_requests', JSON.stringify(DEFAULT_INITIAL_REQUESTS));
     return DEFAULT_INITIAL_REQUESTS;
   }
 
   public async fetchRequests(): Promise<CustomerRequest[]> {
     try {
-      const snap = await getDocs(collection(db, 'requests'));
+      const user=this.getCurrentUser();
+      if(!user)return [];
+      const ref=collection(db,'requests');
+      const snap = await getDocs(user.role==='ADMIN'?ref:query(ref,where('customerId','==',user.id)));
       const items = snap.docs.map((d) => d.data() as CustomerRequest);
       if (items.length > 0) {
         localStorage.setItem('ep_requests', JSON.stringify(items));
@@ -1448,18 +1498,18 @@ class StorageService {
     }
   }
 
-  public addRequest(request: Omit<CustomerRequest, 'id' | 'createdAt' | 'offersCount' | 'status'>) {
+  public async addRequest(request: Omit<CustomerRequest, 'id' | 'createdAt' | 'offersCount' | 'status'>) {
     const newReq: CustomerRequest = {
       ...request,
-      id: `req-${Date.now()}`,
+      id: `req-${crypto.randomUUID()}`,
       status: 'Published',
       createdAt: new Date().toISOString().split('T')[0],
       offersCount: 0,
     };
-    const list = this.getRequests();
+    await setDoc(doc(db,'requests',newReq.id),JSON.parse(JSON.stringify(newReq)));
+    const list = this.getRequests().filter(r=>r.id!==newReq.id);
     list.unshift(newReq);
     localStorage.setItem('ep_requests', JSON.stringify(list));
-    syncDocToFirestore('requests', newReq.id, newReq);
 
     this.notify();
     return newReq;
@@ -1478,7 +1528,8 @@ class StorageService {
     );
   }
 
-  public deleteRequest(requestId: string) {
+  public async deleteRequest(requestId: string) {
+    await deleteDoc(doc(db,'requests',requestId));
     const list = this.getRequests().filter((r) => r.id !== requestId);
     localStorage.setItem('ep_requests', JSON.stringify(list));
     const offers = this.getOffers().filter((o) => o.requestId !== requestId);
@@ -1486,13 +1537,13 @@ class StorageService {
     this.notify();
   }
 
-  public updateRequestStatus(requestId: string, status: RequestStatus) {
+  public async updateRequestStatus(requestId: string, status: RequestStatus) {
+    await updateDoc(doc(db,'requests',requestId),{status});
     const list = this.getRequests();
     const target = list.find((r) => r.id === requestId);
     if (target) {
       target.status = status;
       localStorage.setItem('ep_requests', JSON.stringify(list));
-      syncDocToFirestore('requests', target.id, target);
       this.notify();
     }
   }
@@ -1507,14 +1558,16 @@ class StorageService {
     if (raw !== null) {
       try {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed)) return parsed;
       } catch (e) { }
     }
+    if(this.getCurrentUser())return [];
     localStorage.setItem('ep_offers', JSON.stringify(DEFAULT_INITIAL_OFFERS));
     return DEFAULT_INITIAL_OFFERS;
   }
 
   public async fetchOffers(): Promise<BusinessOffer[]> {
+    if(this.getCurrentUser()?.role!=='ADMIN')return this.getOffers();
     try {
       const snap = await getDocs(collection(db, 'offers'));
       const items = snap.docs.map((d) => d.data() as BusinessOffer);
@@ -1602,7 +1655,6 @@ class StorageService {
 
     target.status = 'Accepted';
     localStorage.setItem('ep_offers', JSON.stringify(offers));
-    syncDocToFirestore('offers', target.id, target);
 
     const isCash = paymentDetails?.paymentMethod === 'CASH';
     const isDemo = Boolean(paymentDetails?.isDemo);
@@ -1657,7 +1709,6 @@ class StorageService {
     const bookings = this.getBookings();
     bookings.unshift(newBooking);
     localStorage.setItem('ep_bookings', JSON.stringify(bookings));
-    syncDocToFirestore('bookings', newBooking.id, newBooking);
 
     // Create Transaction Record
     this.createTransaction({
@@ -1763,7 +1814,6 @@ class StorageService {
 
     const bookings = [newBooking, ...existingBookings];
     localStorage.setItem('ep_bookings', JSON.stringify(bookings));
-    syncDocToFirestore('bookings', newBooking.id, newBooking);
 
     this.createTransaction({
       bookingId: newBooking.id,
@@ -2102,9 +2152,9 @@ class StorageService {
     }
   }
 
-  public submitVerificationApplication(
+  public async submitVerificationApplication(
     app: Omit<VerificationApplication, 'id' | 'status' | 'submittedAt' | 'createdAt'>
-  ): VerificationApplication {
+  ): Promise<VerificationApplication> {
     const today = new Date().toISOString().split('T')[0];
     const newApp: VerificationApplication = {
       ...app,
@@ -2114,10 +2164,10 @@ class StorageService {
       createdAt: today,
       submittedAt: today,
     };
+    await setDoc(doc(db,'verificationApplications',newApp.id),JSON.parse(JSON.stringify(newApp)));
     const list = this.getVerifications();
     list.unshift(newApp);
     localStorage.setItem('ep_verifications', JSON.stringify(list));
-    syncDocToFirestore('verificationApplications', newApp.id, newApp);
     this.logAdminAction(
       'VERIFICATION_SUBMIT',
       `Partner: ${newApp.businessName}`,

@@ -23,7 +23,7 @@ export const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getA
 
 // Optional Analytics (only initialized if supported in browser environment)
 export let analytics: ReturnType<typeof getAnalytics> | null = null;
-if (typeof window !== "undefined") {
+if (typeof window !== "undefined" && !window.location.pathname.startsWith('/invite')) {
   isSupported().then((supported) => {
     if (supported) {
       analytics = getAnalytics(app);

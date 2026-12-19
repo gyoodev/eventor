@@ -59,7 +59,7 @@ export const MyEventsPage: React.FC = () => {
     setEditEventType((evt.eventType as any) || 'Wedding');
   };
 
-  const handleSaveEdit = (e: React.FormEvent) => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingEvent || !editTitle.trim()) return;
 
@@ -73,7 +73,8 @@ export const MyEventsPage: React.FC = () => {
       eventType: editEventType,
     };
 
-    storage.saveEvent(updated);
+    try { await storage.persistEvent(updated); }
+    catch { showToast(isBg?'Неуспешен запис.':'Save failed.','danger');return; }
     showToast(
       isBg ? 'Промените по събитието са запазени.' : 'Event changes have been saved.',
       'success'

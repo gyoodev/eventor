@@ -37,6 +37,8 @@ export const BusinessProtectedRoute: React.FC<BusinessProtectedRouteProps> = ({ 
     const isOnboarding = location.pathname.startsWith('/business/onboarding');
     // If business user without a business, redirect to onboarding wizard unless already there or admin
     if (!isOnboarding && currentUser.role !== 'ADMIN' && !storage.hasBusiness(currentUser.id)) {
+      if(storage.businessesFailed)return <p role="alert" className="p-8">{isBg?'Профилът не се зареди. Проверете връзката си.':'Could not load profile. Check your connection.'}</p>;
+      if(!storage.businessesReady)return <p role="status" className="p-8">{isBg?'Зареждане на профила…':'Loading profile…'}</p>;
       return <Navigate to="/business/onboarding" replace />;
     }
     return <>{children}</>;

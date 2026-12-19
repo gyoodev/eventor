@@ -17,6 +17,8 @@ import {
 } from '../../services/payments/pricing';
 import { PaymentError, normalizePaymentError, type PaymentErrorCode } from '../../services/payments/errors';
 import { storage } from '../../services/storageService';
+import { app } from '../../services/firebase';
+import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Button } from '../ui/Button';
 import { Badge } from '../ui/Badge';
 import { Alert } from '../ui/Alert';
@@ -112,6 +114,17 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
   const [result, setResult] = useState<PayPalSuccessResult | null>(null);
   const [persistWarning, setPersistWarning] = useState<string | null>(null);
   const [sdkStatus, setSdkStatus] = useState<SdkStatus>('idle');
+  const [expires,setExpires]=useState(0);
+  const [clock,setClock]=useState(Date.now);
+  useEffect(()=>{
+    if(!expires || !isOpen || result) return;
+    const timer=setInterval(()=>{
+      setClock(Date.now());
+      if(Date.now()>=expires) clearInterval(timer);
+    },1000);
+    return ()=>clearInterval(timer);
+  },[expires,isOpen,result]);
+  const seconds=Math.max(0,Math.ceil((expires-clock)/1000));
 
   const submittingRef = useRef(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -174,6 +187,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
   }, [offer, customItem]);
 
   const resetTransientState = useCallback(() => {
+    setExpires(0);
     setChannel('online');
     setSelectedFunding('PAYPAL_BALANCE');
     setProcessing(false);
@@ -298,6 +312,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
       setStep('completed');
       // Sandbox exercises the API without mutating application records.
       if (isLive && paymentResult.isDemo) return;
+      if (isLive && paymentResult.paymentMethod==='CASH' && paypalConfig.environment==='production') return;
       try {
         await Promise.resolve(onSuccess(paymentResult));
       } catch (err) {
@@ -310,7 +325,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
         );
       }
     },
-    [onSuccess, t, isLive],
+    [onSuccess, t, isLive,paypalConfig.environment],
   );
 
   const buildOnlineResult = useCallback(
@@ -355,7 +370,17 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
         typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
           ? crypto.randomUUID().replace(/-/g, '').slice(0, 8).toUpperCase()
           : Math.random().toString(36).slice(2, 10).toUpperCase();
-      const code = `CASH-EVT-${randomPart}`;
+      let code = `CASH-EVT-${randomPart}`;
+      if (isLive && paypalConfig.environment==='production') {
+        const input = buildCreateOrderInput();
+        if (!input || input.itemType==='SUBSCRIPTION') throw new PaymentError('VALIDATION','Invalid checkout.');
+        const {totalPrice,depositAmount,platformFee,totalCharged}=calculateDepositQuote(quote.totalPrice);
+        const reserve = httpsCallable<unknown,string>(getFunctions(app,'europe-west1'),'reserveCash');
+        code = (await reserve({
+          itemType:input.itemType,referenceId:input.referenceId,businessId:input.businessId || '',eventId:input.eventId || '',
+          currency,amount:{totalPrice,depositAmount,platformFee,totalCharged},
+        })).data;
+      }
       const description = t(
         `В брой / На място: Резервация за "${item.name}" (${item.context}). Изпълнител: ${item.providerName}`,
         `Cash on Delivery: Reservation for "${item.name}" (${item.context}). Vendor: ${item.providerName}`,
@@ -388,7 +413,7 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
       setProcessing(false);
       submittingRef.current = false;
     }
-  }, [quote, item, t, payerEmail, payerName, paypalConfig.mode, finalizeSuccess, handleFailure]);
+  }, [quote, item, t, payerEmail, payerName, paypalConfig.mode, paypalConfig.environment, isLive, currency, buildCreateOrderInput,finalizeSuccess, handleFailure]);
 
   const handleDemoOnlinePayment = useCallback(
     async (fundingSource: FundingSource) => {
@@ -519,6 +544,9 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
           setStep('creating_order');
           try {
             const order = await paypalService.createOrder(ctx.input);
+            if (ctx.input.itemType!=='SUBSCRIPTION' && order.expires) {
+              setClock(Date.now());setExpires(order.expires);
+            }
             setStep('awaiting_approval');
             // Release the local lock while PayPal's hosted window handles approval;
             // onApprove re-acquires it before capturing.
@@ -1023,6 +1051,11 @@ export const PayPalCheckoutModal: React.FC<PayPalCheckoutModalProps> = ({
                             )}
                           </Alert>
                         )}
+                        {item?.itemType!=='SUBSCRIPTION' && <p className="text-sm font-bold text-teal-700">
+                          {!expires ? t('При започване на плащане пазим датата за 10 минути.','Starting checkout reserves this date for 10 minutes.')
+                            : seconds ? `${t('Запазена дата','Date reserved')} · ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`
+                            : t('Времето изтече. Започнете отново за проверка на датата.','Hold expired. Start again to check availability.')}
+                        </p>}
                         <div ref={paypalButtonsRef} className={sdkStatus === 'ready' ? 'min-h-[48px]' : 'hidden'} />
                         <p className="text-[11px] leading-relaxed text-slate-500 flex items-start gap-1.5">
                           <Lock className="w-3.5 h-3.5 text-slate-400 shrink-0 mt-0.5" />

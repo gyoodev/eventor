@@ -27,6 +27,8 @@ import {
 import { storage } from '../../services/storageService';
 import { ChecklistTracker } from '../../components/events/ChecklistTracker';
 import { BudgetTracker } from '../../components/events/BudgetTracker';
+import { Guests } from '../../components/events/Guests';
+import { SuggestedVendors } from '../../components/events/Availability';
 import { TimelineTracker } from '../../components/events/TimelineTracker';
 import { CountdownTimer } from '../../components/events/CountdownTimer';
 import { RequestQuoteModal } from '../../components/marketplace/RequestQuoteModal';
@@ -54,7 +56,7 @@ export const EventWorkspacePage: React.FC = () => {
     return storage.getEvents()[0];
   });
 
-  const [tab, setTab] = useState<'overview' | 'checklist' | 'budget' | 'timeline' | 'vendors' | 'requests'>(
+  const [tab, setTab] = useState<'overview' | 'checklist' | 'budget' | 'timeline' | 'vendors' | 'requests' | 'guests'>(
     (searchParams.get('tab') as any) || 'overview'
   );
 
@@ -76,6 +78,8 @@ export const EventWorkspacePage: React.FC = () => {
   const [editGuestCount, setEditGuestCount] = useState(100);
   const [editBudget, setEditBudget] = useState(10000);
   const [editNotes, setEditNotes] = useState('');
+  const [acceptOffers,setAcceptOffers]=useState(false);
+  const [services,setServices]=useState<string[]>([]);
 
   // Handle URL ID Changes and initial loading
   useEffect(() => {
@@ -146,10 +150,12 @@ export const EventWorkspacePage: React.FC = () => {
     setEditGuestCount(event.guestCount || 100);
     setEditBudget(event.budget || 10000);
     setEditNotes(event.notes || '');
+    setAcceptOffers(event.acceptOffers===true);
+    setServices(event.serviceIds || []);
     setIsEditModalOpen(true);
   };
 
-  const handleSaveEdit = (e: React.FormEvent) => {
+  const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!event) return;
 
@@ -164,9 +170,11 @@ export const EventWorkspacePage: React.FC = () => {
       guestCount: Number(editGuestCount),
       budget: Number(editBudget),
       notes: editNotes.trim(),
+      serviceIds:services,acceptOffers,
     };
 
-    storage.saveEvent(updated);
+    try { await storage.persistEvent(updated); }
+    catch { showToast(isBg?'Неуспешен запис.':'Save failed.','danger'); return; }
     setEvent(updated);
     setIsEditModalOpen(false);
     showToast(
@@ -532,6 +540,18 @@ export const EventWorkspacePage: React.FC = () => {
                       onChange={(e) => setEditNotes(e.target.value)}
                       placeholder={isBg ? 'Стил, цветова гама, специални изисквания...' : 'Theme, color palette, special requirements...'}
                     />
+                    <label className="flex items-center gap-2 my-3 font-bold text-sm">
+                      <input type="checkbox" checked={acceptOffers} onChange={e=>setAcceptOffers(e.target.checked)}/>
+                      {isBg?'Получавай оферти от изпълнители':'Receive vendor proposals'}
+                    </label>
+                    {acceptOffers && <>
+                      <p className="text-xs mb-3">{isBg?'Видими са видът, градът, датата, броят гости и търсените услуги.':'Vendors see type, city, date, guest count and selected services.'}</p>
+                      <div className="flex flex-wrap gap-2">{storage.getCategories().map(c=>
+                        <button type="button" className="ep-pill-tab" key={c.id} aria-pressed={services.includes(c.id)}
+                          onClick={()=>setServices(prev=>prev.includes(c.id)?prev.filter(id=>id!==c.id):[...prev,c.id])}>
+                          {services.includes(c.id)?'✓ ':''}{(isBg?c.nameBg:c.nameEn)||c.name}
+                        </button>)}</div>
+                    </>}
                   </div>
                 </div>
 
@@ -723,6 +743,7 @@ export const EventWorkspacePage: React.FC = () => {
           <div className="flex items-center gap-2 mt-6 pt-5 border-t border-slate-100 overflow-x-auto pb-1 no-scrollbar">
             {[
               { key: 'overview', label: isBg ? 'Общ преглед' : 'Overview', icon: Layers },
+              { key: 'guests', label: isBg ? 'Покани и гости' : 'Invitations & guests', icon: Users },
               {
                 key: 'checklist',
                 label: isBg ? `Контролен списък (${event.tasks.length})` : `Checklist (${event.tasks.length})`,
@@ -767,6 +788,7 @@ export const EventWorkspacePage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-8 space-y-6">
               {/* Event Notes & Concept Card */}
+              <SuggestedVendors event={event}/>
               <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
                 <div className="flex justify-between items-center mb-3">
                   <h3 className="text-lg font-bold text-slate-900">
@@ -853,7 +875,8 @@ export const EventWorkspacePage: React.FC = () => {
         {tab === 'checklist' && <ChecklistTracker event={event} />}
 
         {/* Tab 3: Budget */}
-        {tab === 'budget' && <BudgetTracker event={event} />}
+        {tab === 'guests' && <Guests key={event.id} event={event}/>}
+        {tab === 'budget' && <div className="space-y-5"><Guests key={event.id} event={event} summary/><BudgetTracker event={event} /></div>}
 
         {/* Tab 4: Timeline */}
         {tab === 'timeline' && <TimelineTracker event={event} />}

@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { useAvailability } from '../../components/events/Availability';
 import { useSearchParams } from 'react-router-dom';
 import {
   Search,
@@ -80,6 +81,7 @@ export const BrowseBusinessesPage: React.FC = () => {
   });
 
   const [searchQuery, setSearchQuery] = useState('');
+  const {busy,loading:checking,failed:checkFailed} = useAvailability(filters.date);
 
   // Sync with searchParams
   useEffect(() => {
@@ -117,7 +119,7 @@ export const BrowseBusinessesPage: React.FC = () => {
           return false;
         }
 
-        if (filters.date && b.blockedDates?.includes(filters.date)) return false;
+        if (filters.date && (busy.has(b.id) || b.blockedDates?.includes(filters.date))) return false;
         if (filters.eventType && !b.portfolio?.some(item => {
           if (item.category === filters.eventType) return true;
           if (filters.eventType === 'Baptism') return /baptism|christening|кръщен/i.test(item.caption);
@@ -151,7 +153,7 @@ export const BrowseBusinessesPage: React.FC = () => {
         if (sortBy === 'priceDesc') return b.startingPrice - a.startingPrice;
         return (b.featured ? 1 : 0) - (a.featured ? 1 : 0);
       });
-  }, [businesses, searchQuery, filters, sortBy]);
+  }, [businesses, searchQuery, filters, sortBy,busy]);
 
   const handleResetFilters = () => {
     setFilters({
@@ -243,6 +245,10 @@ export const BrowseBusinessesPage: React.FC = () => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 relative z-10">
         {/* Toolbar: Search input & Sorting */}
+        {filters.date && <p role="status" className="ep-card mb-3 p-3 text-sm text-slate-700">
+          {filters.date} · {checking ? '…' : checkFailed ? (isBg?'Неуспешна проверка на резервациите.':'Live availability unavailable.')
+          : (isBg?'Заетите и временно запазените дати са скрити.':'Booked and temporarily reserved dates are hidden.')}
+        </p>}
         <div className="ep-glass p-3.5 sm:p-4 rounded-3xl mb-7 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <div className="relative w-full sm:max-w-md group">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 group-focus-within:text-cyan-600 transition-colors" />

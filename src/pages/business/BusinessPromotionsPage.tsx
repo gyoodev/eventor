@@ -44,7 +44,7 @@ export const BusinessPromotionsPage: React.FC = () => {
   }, []);
 
   const bizPromotions = promotions.filter(
-    (p) => p.businessId === currentBiz.id || p.businessName === currentBiz.name
+    (p) => p.businessId === currentBiz.id
   );
 
   const boostPlans = [

@@ -207,7 +207,7 @@ export const BusinessOnboardingPage: React.FC = () => {
   };
 
   // Complete Onboarding and Create Business Entity
-  const handleCompleteOnboarding = () => {
+  const handleCompleteOnboarding = async () => {
     if (!agreedToTerms) {
       showToast(
         isBg
@@ -282,15 +282,11 @@ export const BusinessOnboardingPage: React.FC = () => {
     };
 
     // Save business profile
-    storage.createBusiness(newBusiness);
-
-    // Update user role if needed. Only the CUSTOMER -> BUSINESS_OWNER
-    // transition is permitted by Firestore rules.
-    if (currentUser && currentUser.role === 'CUSTOMER') {
-      storage.updateUser({
-        ...currentUser,
-        role: 'BUSINESS_OWNER',
-      });
+    try { await storage.createBusiness(newBusiness); }
+    catch {
+      setIsSubmitting(false);
+      showToast(isBg?'Неуспешен запис. Проверете входа и връзката си.':'Save failed. Check sign-in and connection.','danger');
+      return;
     }
 
     showToast(
@@ -320,11 +316,11 @@ export const BusinessOnboardingPage: React.FC = () => {
           
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-bold mb-3">
             <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
-            <span>{isBg ? 'Бизнес Настройка & Онбординг' : 'Vendor Setup Wizard'}</span>
+            <span>{isBg ? 'Бизнес профил' : 'Business profile'}</span>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-2">
-            {isBg ? 'Създайте вашата публична витрина в Eventor' : 'Launch Your Event Storefront on Eventor'}
+            {isBg ? 'Представете бизнеса си' : 'Introduce your business'}
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 max-w-xl mx-auto">
             {isBg

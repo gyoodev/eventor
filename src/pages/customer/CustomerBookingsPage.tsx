@@ -20,6 +20,9 @@ import {
 } from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { Booking, Transaction } from '../../types';
+import { CancellationPanel,useCases } from '../../components/events/Cancellations';
+import { getFunctions,httpsCallable } from 'firebase/functions';
+import { app } from '../../services/firebase';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { downloadReceiptPdf, downloadVoucherPdf } from '../../utils/pdfExport';
@@ -30,6 +33,7 @@ export const CustomerBookingsPage: React.FC = () => {
   const { showToast } = useToast();
 
   const [bookings, setBookings] = useState<Booking[]>(() => storage.getBookings());
+  const cases=useCases(storage.getCurrentUser()?.id || 'guest');
   const [transactions, setTransactions] = useState<Transaction[]>(() => storage.getTransactions());
   const [activeTab, setActiveTab] = useState<'bookings' | 'transactions'>('bookings');
 
@@ -100,7 +104,7 @@ export const CustomerBookingsPage: React.FC = () => {
     setProofNote('Капарото е предадено лично срещу официален фискален бон.');
   };
 
-  const handleSubmitCashProof = (e: React.FormEvent) => {
+  const handleSubmitCashProof = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeCashProofBooking) return;
 
@@ -110,6 +114,17 @@ export const CustomerBookingsPage: React.FC = () => {
     }
 
     setIsSubmittingProof(true);
+    if(activeCashProofBooking.id.startsWith('cash-')){
+      try{
+        await httpsCallable(getFunctions(app,'europe-west1'),'cashHandover')({
+          action:'SUBMIT',bookingId:activeCashProofBooking.id,receiptUrl:receiptUrl.trim(),note:proofNote.trim(),paidAt:proofDate,
+        });
+        setActiveCashProofBooking(null);
+        showToast(isBg?'Бележката очаква потвърждение от изпълнителя.':'Receipt awaiting provider confirmation.','info');
+      }catch{showToast(isBg?'Бележката не е приета. Проверете HTTPS адреса и резервацията.':'Receipt not accepted. Check the HTTPS URL and booking.','danger')}
+      finally{setIsSubmittingProof(false)}
+      return;
+    }
     setTimeout(() => {
       storage.confirmCashDeposit(activeCashProofBooking.id, {
         receiptUrl: receiptUrl.trim(),
@@ -203,13 +218,13 @@ export const CustomerBookingsPage: React.FC = () => {
                   <label className="block text-xs font-bold text-slate-800">
                     {isBg ? 'Снимка на касова бележка / разписка' : 'Receipt / Cash Voucher Photo'}
                   </label>
-                  <button
+                  {!activeCashProofBooking.id.startsWith('cash-') && <button
                     type="button"
                     onClick={handleSampleReceipt}
                     className="text-[11px] font-bold text-cyan-600 hover:text-cyan-700 cursor-pointer"
                   >
                     {isBg ? 'Използвай тестова бележка' : 'Use sample photo'}
-                  </button>
+                  </button>}
                 </div>
 
                 <div className="flex gap-2">
@@ -217,7 +232,7 @@ export const CustomerBookingsPage: React.FC = () => {
                     type="text"
                     value={receiptUrl}
                     onChange={(e) => setReceiptUrl(e.target.value)}
-                    placeholder={isBg ? 'Въведете URL или качете снимка...' : 'Paste image URL or upload...'}
+                    placeholder={isBg ? 'HTTPS адрес на снимката' : 'HTTPS image URL'}
                     className="flex-1 px-3.5 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
                     required
                   />
@@ -566,7 +581,7 @@ export const CustomerBookingsPage: React.FC = () => {
                             <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200">
                                 <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-                                <span>{isBg ? 'ПОТВЪРДЕНА' : 'CONFIRMED'}</span>
+                                <span>{isBg ? ({CONFIRMED:'ПОТВЪРДЕНА',CANCELLED:'ОТМЕНЕНА',PENDING:'ЧАКАЩА',COMPLETED:'ПРИКЛЮЧЕНА',IN_PROGRESS:'В ПРОЦЕС'})[b.status] : b.status}</span>
                               </span>
 
                               {isCash ? (
@@ -664,7 +679,8 @@ export const CustomerBookingsPage: React.FC = () => {
                       </div>
 
                       {/* Cash Handover Action Prompt (if Cash and NOT paid yet) */}
-                      {isCash && !isDepositPaid && (
+                      {isCash && !isDepositPaid && b.depositConfirmedByCustomer && <p className="text-sm">{isBg?'Бележката очаква потвърждение.':'Awaiting receipt confirmation.'}</p>}
+                      {isCash && !isDepositPaid && !b.depositConfirmedByCustomer && b.status !== 'CANCELLED' && (
                         <div className="mt-3 p-3.5 bg-amber-50 rounded-2xl border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                           <div className="text-xs text-amber-900">
                             <span className="font-extrabold block">
@@ -688,6 +704,7 @@ export const CustomerBookingsPage: React.FC = () => {
                       )}
                     </div>
 
+                    <CancellationPanel booking={b} cases={cases}/>
                     {/* Footer Actions */}
                     <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-3 flex-wrap">
                       {(isCash || isDepositPaid) && <div className="flex items-center gap-2">

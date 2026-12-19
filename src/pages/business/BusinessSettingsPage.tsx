@@ -1,4 +1,7 @@
 import React, { useState } from 'react';
+import {Link} from 'react-router-dom';
+import {doc,updateDoc} from 'firebase/firestore';
+import {db} from '../../services/firebase';
 import {
   Building2,
   ShieldCheck,
@@ -28,33 +31,42 @@ export const BusinessSettingsPage: React.FC = () => {
   const [tagline, setTagline] = useState(currentBiz.tagline);
   const [description, setDescription] = useState(currentBiz.description);
   const [city, setCity] = useState(currentBiz.city);
+  const [categoryId,setCategoryId]=useState(currentBiz.categoryId);
+  const categories=storage.getCategories();
   const [radius, setRadius] = useState(currentBiz.serviceRadiusKm);
   const [startingPrice, setStartingPrice] = useState(currentBiz.startingPrice);
 
   // Verification Form
-  const [companyName, setCompanyName] = useState('Momentum Arts Ltd');
-  const [regNumber, setRegNumber] = useState('BG204891823');
-  const [phone, setPhone] = useState('+359 89 987 6543');
-  const [website, setWebsite] = useState('https://elegantmoments.bg');
+  const [companyName, setCompanyName] = useState(currentBiz.name);
+  const [regNumber, setRegNumber] = useState('');
+  const [phone, setPhone] = useState(storage.getCurrentUser()?.phone||'');
+  const [website, setWebsite] = useState('');
+  const [submitted,setSubmitted]=useState(false);
 
   const isBg = language === 'bg';
 
-  const handleSaveProfile = (e: React.FormEvent) => {
+  const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    storage.updateBusiness({
-      ...currentBiz,
+    try { await updateDoc(doc(db,'businesses',currentBiz.id),{
+      categoryId,categoryName:categories.find(c=>c.id===categoryId)?.name || currentBiz.categoryName,
       name,
       tagline,
       description,
       city,
       serviceRadiusKm: radius,
       startingPrice,
-    });
+    }); } catch {showToast(isBg?'Неуспешен запис.':'Save failed.','danger');return}
     showToast(isBg ? 'Бизнес профилът е обновен успешно!' : 'Business profile updated!', 'success');
   };
 
-  const handleSubmitVerification = (e: React.FormEvent) => {
+  const handleSubmitVerification = async (e: React.FormEvent) => {
     e.preventDefault();
+    try{
+      await storage.submitVerificationApplication({businessId:currentBiz.id,businessName:currentBiz.name,
+        companyName,bulstat:regNumber,registrationNumber:regNumber,phone,website,email:storage.getCurrentUser()?.email||'',
+        category:currentBiz.categoryName,city:currentBiz.city});
+      setSubmitted(true);
+    }catch{showToast(isBg?'Заявката не е изпратена.':'Submission failed.','danger');return}
     showToast(
       isBg
         ? 'Документите за верификация са изпратени за преглед от администратор!'
@@ -82,6 +94,11 @@ export const BusinessSettingsPage: React.FC = () => {
             </h3>
 
             <form onSubmit={handleSaveProfile} className="space-y-4">
+              <label className="vp-label">{isBg?'Категория за подходящи събития':'Event matching category'}
+                <select required className="vp-field" value={categoryId} onChange={e=>setCategoryId(e.target.value)}>
+                  {categories.map(c=><option key={c.id} value={c.id}>{(isBg?c.nameBg:c.nameEn)||c.name}</option>)}
+                </select>
+              </label>
               <div className="space-y-1.5">
                 <label className="block text-xs font-bold uppercase tracking-wider text-slate-600">
                   {isBg ? 'Търговско име / Бранд' : 'Business Brand Name'}
@@ -186,18 +203,18 @@ export const BusinessSettingsPage: React.FC = () => {
                 ) : (
                   <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
                     <Clock className="w-3.5 h-3.5 text-amber-600" />
-                    <span>{isBg ? 'ОЧАКВА ПРЕГЛЕД' : 'PENDING REVIEW'}</span>
+                    <span>{submitted?(isBg?'Заявено':'Submitted'):(isBg?'Непотвърден':'Unverified')}</span>
                   </span>
                 )}
               </div>
 
               <p className="text-slate-500 text-xs leading-relaxed">
                 {isBg
-                  ? 'Верифицираните фирми получават до 3 пъти повече клиентски запитвания и бадж за доверие в каталога.'
-                  : 'Verified businesses receive 3x more customer inquiries and a permanent verified trust badge on all searches.'}
+                  ? 'За да могат клиентите да резервират през платформата, профилът трябва да е потвърден.'
+                  : 'Your profile must be verified before clients can book through the platform.'}
               </p>
 
-              <form onSubmit={handleSubmitVerification} className="space-y-3">
+              <form hidden={submitted||currentBiz.verified} onSubmit={handleSubmitVerification} className="space-y-3">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
                     {isBg ? 'Наименование на фирмата' : 'Legal Entity Name'}
@@ -266,29 +283,8 @@ export const BusinessSettingsPage: React.FC = () => {
                 <h3 className="text-lg font-black text-slate-900">
                   {currentBiz.subscriptionTier} {isBg ? 'План' : 'Plan'}
                 </h3>
-                <span className="text-xl font-black text-cyan-600 font-mono">
-                  €69 / {isBg ? 'мес' : 'mo'}
-                </span>
               </div>
-              <p className="text-slate-500 text-xs leading-relaxed">
-                {isBg
-                  ? 'Включва топ позициониране в търсачката, промотиране на началната страница и неограничен брой оферти.'
-                  : 'Includes top search ranking, homepage promotion, and unlimited request quotes.'}
-              </p>
-              <button
-                type="button"
-                className="w-full py-2.5 px-4 rounded-2xl text-xs font-bold text-cyan-700 bg-cyan-50 hover:bg-cyan-100 border border-cyan-200/60 transition cursor-pointer"
-                onClick={() =>
-                  showToast(
-                    isBg
-                      ? 'Абонаментът е активен! Следващо подновяване: 01.10.2026 г.'
-                      : 'Subscription active! Renewal scheduled for 01 Oct 2026',
-                    'info'
-                  )
-                }
-              >
-                {isBg ? 'Управление на абонамента' : 'Manage Subscription'}
-              </button>
+              <Link to="/pricing" className="vp-action">{isBg?'Виж плановете':'View plans'}</Link>
             </div>
           </div>
         </div>

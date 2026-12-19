@@ -43,7 +43,7 @@ export const BecomeVerifiedPartnerPage: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!businessName.trim() || !bulstat.trim() || !contactPerson.trim()) {
       showToast(
@@ -58,8 +58,8 @@ export const BecomeVerifiedPartnerPage: React.FC = () => {
     setIsSubmitting(true);
 
     try {
-      storage.submitVerificationApplication({
-        businessId: currentUser?.id || `biz-${Date.now()}`,
+      await storage.submitVerificationApplication({
+        businessId: storage.getBusinessForUser()?.id || currentUser?.id,
         businessName: businessName.trim(),
         bulstat: bulstat.trim(),
         contactPerson: contactPerson.trim(),

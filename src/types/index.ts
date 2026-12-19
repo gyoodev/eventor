@@ -65,6 +65,7 @@ export interface NavMenuItem {
 
 
 export interface PackageItem {
+  maxGuests?: number;
   id: string;
   name: string;
   price: number;
@@ -162,6 +163,9 @@ export interface EventTimelineItem {
 }
 
 export interface CustomerEvent {
+  acceptOffers?: boolean;
+  serviceIds?: string[];
+  menuPrice?: number;
   id: string;
   customerId: string;
   title: string;
@@ -183,6 +187,8 @@ export interface CustomerEvent {
 }
 
 export interface CustomerRequest {
+  targetBusinessId?: string;
+  generated?: boolean;
   id: string;
   customerId: string;
   customerName: string;
@@ -203,6 +209,7 @@ export interface CustomerRequest {
 }
 
 export interface BusinessOffer {
+  opportunityId?: string;
   id: string;
   requestId: string;
   requestEventTitle: string;

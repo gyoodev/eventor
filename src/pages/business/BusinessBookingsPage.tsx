@@ -20,6 +20,10 @@ import {
   Receipt,
 } from 'lucide-react';
 import { storage } from '../../services/storageService';
+import { VendorCancellation } from '../../components/events/Cancellations';
+import { getFunctions,httpsCallable } from 'firebase/functions';
+import { app,db } from '../../services/firebase';
+import { doc,updateDoc } from 'firebase/firestore';
 import { Booking, Business } from '../../types';
 import { useToast } from '../../components/common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -29,13 +33,14 @@ import { downloadInvoicePdf, downloadVoucherPdf } from '../../utils/pdfExport';
 
 export const BusinessBookingsPage: React.FC = () => {
   const { language } = useTranslation();
-  const [bookings, setBookings] = useState<Booking[]>(storage.getBookings());
+  const [allBookings, setBookings] = useState<Booking[]>(storage.getBookings());
   const [openDropdownId, setOpenDropdownId] = useState<string | null>(null);
   const [selectedInvoiceBooking, setSelectedInvoiceBooking] = useState<Booking | null>(null);
   const [activePreviewReceiptUrl, setActivePreviewReceiptUrl] = useState<string | null>(null);
   const { showToast } = useToast();
 
   const currentBiz: Business = storage.getActiveBusiness();
+  const bookings=allBookings.filter(b=>b.businessId===currentBiz.id);
 
   useEffect(() => {
     return storage.subscribe(() => {
@@ -45,9 +50,10 @@ export const BusinessBookingsPage: React.FC = () => {
 
   const isBg = language === 'bg';
 
-  const handleUpdateStatus = (id: string, status: Booking['status']) => {
-    storage.updateBookingStatus(id, status);
+  const handleUpdateStatus = async (id: string, status: Booking['status']) => {
     setOpenDropdownId(null);
+    try { await updateDoc(doc(db,'bookings',id),{status}); }
+    catch { showToast(isBg?'Статусът не е запазен.':'Status update failed.','danger');return; }
     const statusLabel = isBg
       ? status === 'CONFIRMED'
         ? 'Потвърдена'
@@ -189,7 +195,7 @@ export const BusinessBookingsPage: React.FC = () => {
             {bookings.map((b) => {
               const isCash = b.paymentMethod === 'CASH';
               const isDepositPaid = b.depositStatus === 'PAID';
-              const remainingAmount = Math.max(0, b.totalAmount - b.depositAmount);
+              const remainingAmount = Math.max(0, b.totalAmount - (isDepositPaid?b.depositAmount:0));
 
               return (
                 <div
@@ -257,11 +263,11 @@ export const BusinessBookingsPage: React.FC = () => {
                         <span className="flex items-center gap-1">
                           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                           <span className="font-bold text-emerald-700">
-                            {isBg ? 'Приспаднато капаро (-20%)' : 'Deducted Deposit (-20%)'}
+                          {isBg ? 'Капаро (20%)' : 'Deposit (20%)'}
                           </span>
                         </span>
                         <div className="flex items-center gap-1.5">
-                          <span className="font-black text-emerald-600 font-mono">-€{b.depositAmount}.00</span>
+                          <span className="font-black text-emerald-600 font-mono">€{b.depositAmount.toFixed(2)}</span>
                           {b.depositReceiptUrl && (
                             <button
                               type="button"
@@ -277,8 +283,8 @@ export const BusinessBookingsPage: React.FC = () => {
                       </div>
 
                       <div className="flex justify-between text-slate-400 pt-1 border-t border-slate-200/60 text-[11px]">
-                        <span>{isBg ? 'Платформена такса (5%)' : 'Platform Service Fee'}</span>
-                        <span className="font-mono">€{b.platformFee}.00</span>
+                        <span>{isBg ? 'Платформена такса' : 'Platform Service Fee'}</span>
+                        <span className="font-mono">€{(b.platformFee ?? 0).toFixed(2)}</span>
                       </div>
 
                       {/* Remaining Balance Due Row */}
@@ -292,7 +298,7 @@ export const BusinessBookingsPage: React.FC = () => {
                           </span>
                         </div>
                         <span className="text-sm font-black text-cyan-800 font-mono">
-                          €{remainingAmount}.00
+                          {b.depositStatus?.endsWith('REFUNDED')?'—':`€${remainingAmount.toFixed(2)}`}
                         </span>
                       </div>
                     </div>
@@ -329,11 +335,18 @@ export const BusinessBookingsPage: React.FC = () => {
                       </button>
                     </div>
 
+                    {isCash && b.status==='CONFIRMED' && !isDepositPaid && b.depositConfirmedByCustomer &&
+                      <button className="text-sm text-teal-700 font-bold" onClick={async()=>{
+                        if(!confirm(isBg?'Получихте ли капарото в брой?':'Have you received the cash deposit?'))return;
+                        try{await httpsCallable(getFunctions(app,'europe-west1'),'cashHandover')({action:'CONFIRM',bookingId:b.id})}
+                        catch{showToast(isBg?'Неуспешно потвърждение.':'Confirmation failed.','danger')}
+                      }}>{isBg?'Потвърди получено капаро':'Confirm cash received'}</button>}
                     <div className="relative">
                       <button
                         type="button"
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer border border-slate-200/60"
                         onClick={() => setOpenDropdownId(openDropdownId === b.id ? null : b.id)}
+                        disabled={b.status==='CANCELLED'||b.status==='COMPLETED'}
                       >
                         <span>{isBg ? 'Статус' : 'Status'}</span>
                         <ChevronDown className="w-3 h-3 text-slate-400" />
@@ -355,13 +368,7 @@ export const BusinessBookingsPage: React.FC = () => {
                           >
                             {isBg ? 'Отбележи като завършено' : 'Mark Completed'}
                           </button>
-                          <button
-                            type="button"
-                            className="w-full text-left px-3 py-2 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                            onClick={() => handleUpdateStatus(b.id, 'CANCELLED')}
-                          >
-                            {isBg ? 'Анулирай резервация' : 'Cancel Booking'}
-                          </button>
+                          {['PENDING','CONFIRMED'].includes(b.status)&&<VendorCancellation id={b.id}/>}
                         </div>
                       )}
                     </div>

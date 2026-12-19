@@ -1,146 +1,33 @@
-import React, { useState, useEffect } from 'react';
-import {
-  Send,
-  CheckCircle2,
-  Clock,
-  Inbox,
-  Calendar,
-  MapPin,
-  Sparkles,
-} from 'lucide-react';
-import { storage } from '../../services/storageService';
-import { BusinessOffer } from '../../types';
-import { useTranslation } from '../../i18n/LanguageContext';
-import { BusinessLayout } from '../../components/business/BusinessLayout';
+import {Link} from 'react-router-dom';
+import {BusinessLayout} from '../../components/business/BusinessLayout';
+import {day,displayDate,eventName,useMarket} from '../../components/business/useMarket';
+import {useTranslation} from '../../i18n/LanguageContext';
+import {getCityDisplayName} from '../../data/bulgariaLocations';
 
-export const BusinessOffersPage: React.FC = () => {
-  const { language } = useTranslation();
-  const [offers, setOffers] = useState<BusinessOffer[]>(storage.getOffers());
-
-  useEffect(() => {
-    return storage.subscribe(() => {
-      setOffers(storage.getOffers());
-    });
-  }, []);
-
-  const isBg = language === 'bg';
-
-  return (
-    <BusinessLayout
-      activeTitle={isBg ? 'Изпратени оферти и предложения' : 'Sent Proposals & Offers'}
-      activeSubtitle={
-        isBg
-          ? 'Проследявайте статуса на предложенията и отговорите от клиенти.'
-          : 'Track proposal statuses, terms, and customer acceptance in real time.'
-      }
-      actions={
-        <span className="px-3.5 py-1.5 rounded-2xl bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200/60">
-          {offers.length} {isBg ? 'оферти' : 'proposals'}
-        </span>
-      }
-    >
-      <div className="space-y-6">
-
-        {/* Offers Grid */}
-        {offers.length === 0 ? (
-          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-sm max-w-md mx-auto">
-            <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto mb-4 text-slate-400">
-              <Inbox className="w-8 h-8" />
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 mb-2">
-              {isBg ? 'Все още нямате изпратени оферти' : 'No Proposals Sent Yet'}
-            </h3>
-            <p className="text-slate-500 text-xs leading-relaxed">
-              {isBg
-                ? 'Прегледайте клиентските запитвания (Leads) и изпратете първото си персонализирано предложение.'
-                : 'Browse qualified customer leads and submit your first custom proposal to start winning bookings.'}
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {offers.map((off) => (
-              <div
-                key={off.id}
-                className="ep-border-flow shadow-sm p-5 sm:p-7 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex justify-between items-start gap-4 mb-3">
-                    <div>
-                      <h3 className="font-extrabold text-slate-900 text-lg tracking-tight mb-1.5">
-                        {off.requestEventTitle}
-                      </h3>
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 font-medium">
-                        <span className="inline-flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5 text-rose-500" />
-                          <span>{off.requestCity}</span>
-                        </span>
-                        <span className="text-slate-300">·</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Calendar className="w-3.5 h-3.5 text-cyan-600" />
-                          <span>{off.requestDate}</span>
-                        </span>
-                        <span className="text-slate-300">·</span>
-                        <span className="inline-flex items-center gap-1">
-                          <Clock className="w-3.5 h-3.5 text-slate-400" />
-                          <span>
-                            {off.durationHours} {isBg ? 'ч покритие' : 'h coverage'}
-                          </span>
-                        </span>
-                      </div>
-                    </div>
-
-                    <span
-                      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold ${
-                        off.status === 'Accepted'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-amber-50 text-amber-800 border border-amber-200'
-                      }`}
-                    >
-                      {off.status === 'Accepted' ? (
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      ) : (
-                        <Clock className="w-3.5 h-3.5 text-amber-600" />
-                      )}
-                      <span>{isBg ? (off.status === 'Accepted' ? 'Приета' : 'Изпратена') : off.status}</span>
-                    </span>
-                  </div>
-
-                  <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200/60 space-y-3 mb-4">
-                    <div className="flex justify-between items-center">
-                      <span className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                        {isBg ? 'Оферирана цена' : 'Quoted Price'}
-                      </span>
-                      <span className="text-xl font-black text-cyan-600 font-mono">€{off.price}</span>
-                    </div>
-
-                    <p className="text-xs text-slate-600 leading-relaxed">{off.description}</p>
-
-                    <div className="pt-2 border-t border-slate-200/60">
-                      <ul className="space-y-1.5 text-xs text-slate-700 font-medium">
-                        {off.includedServices.map((s, idx) => (
-                          <li key={idx} className="flex items-start gap-2">
-                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
-                            <span>{s}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-100 flex justify-between items-center text-[11px] text-slate-400 font-medium">
-                  <span>
-                    {isBg ? 'Изпратена на' : 'Sent on'} {off.createdAt}
-                  </span>
-                  <span>
-                    {isBg ? 'Валидна до' : 'Valid until'} {off.validUntil}
-                  </span>
-                </div>
+export function BusinessOffersPage(){
+  const {offers,error,loading}=useMarket(false);
+  const {isBg:bg,language}=useTranslation();
+  const names={Pending:'Изпратена',Accepted:'Приета',Declined:'Отказана',Expired:'Изтекла'};
+  return <BusinessLayout actions={<Link to="/business/leads" className="vp-action">{bg?'Намери събитие':'Find an event'}</Link>}>
+    <div className="grid gap-3">
+      {error?<p role="alert">{bg?'Неуспешно зареждане.':'Could not load offers.'}</p>:loading?'…':!offers.length?
+        <p className="vp-card">{bg?'Все още няма изпратени оферти.':'No offers sent yet.'}</p>:offers.map(o=>{
+          const status=o.status==='Pending'&&o.validUntil.slice(0,10)<day()?'Expired':o.status;
+          return <details key={o.id} className="vp-card">
+            <summary className="flex items-center flex-wrap gap-4 cursor-pointer">
+              <div className="mr-auto"><strong>{eventName(o.requestEventTitle,bg)} · {getCityDisplayName(o.requestCity,language)}</strong>
+                <p className="text-sm text-slate-600">{displayDate(o.requestDate,bg)} · {o.requestCategory}</p>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </BusinessLayout>
-  );
-};
+              <span className={`vp-tag ${status==='Accepted'?'vp-match':''}`}>{bg?names[status]:status}</span>
+              <strong>€{o.price}</strong><span>⌄</span>
+            </summary>
+            <div className="mt-4 border-t border-slate-100 pt-4 text-sm space-y-3">
+              <p>{o.description}</p><p>{o.durationHours} {bg?'ч.':'h'} · {o.includedServices.join(' · ')}</p>
+              <p>{o.extras}</p><p>{o.paymentTerms}</p>
+              <p>{bg?'Изпратена на':'Sent'} {displayDate(o.createdAt,bg)} · {bg?'Валидна до':'Valid until'} {displayDate(o.validUntil,bg)}</p>
+            </div>
+          </details>
+        })}
+    </div>
+  </BusinessLayout>
+}

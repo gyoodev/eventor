@@ -162,7 +162,7 @@ export const CustomerOffersPage: React.FC = () => {
                           {offer.businessVerified && <VerifiedBadge />}
                         </div>
                         <div className="flex items-center gap-2 text-xs text-slate-500 mt-1">
-                          <span className="font-bold text-cyan-700">{offer.requestCategory}</span>
+                          <span className="font-bold text-cyan-700">{offer.requestCategory} · {offer.requestCity} · {offer.requestDate}</span>
                           <span>·</span>
                           <RatingStars
                             rating={offer.businessRating}
@@ -202,7 +202,7 @@ export const CustomerOffersPage: React.FC = () => {
                     {offer.extras && (
                       <div className="flex items-center gap-1.5 text-cyan-800 font-bold bg-cyan-50 p-2 rounded-xl border border-cyan-200/60">
                         <Gift className="w-4 h-4 text-cyan-600 shrink-0" />
-                        <span>{language === 'bg' ? 'Бонус:' : 'Bonus:'} {offer.extras}</span>
+                        <span>{language === 'bg' ? 'Допълнително:' : 'Extras:'} {offer.extras}</span>
                       </div>
                     )}
                   </div>

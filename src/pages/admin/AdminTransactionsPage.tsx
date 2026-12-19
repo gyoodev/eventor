@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
+import { ReviewCancellations } from '../../components/events/Cancellations';
 import { storage } from '../../services/storageService';
 import { Transaction } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
@@ -496,6 +497,7 @@ export const AdminTransactionsPage: React.FC = () => {
             </div>
           </div>
 
+          <ReviewCancellations/>
           {/* Transactions Table */}
           <div className="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
             <div className="overflow-x-auto">

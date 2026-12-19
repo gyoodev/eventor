@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useAvailability } from '../events/Availability';
 import { ChevronLeft, ChevronRight, CalendarCheck, Ban } from 'lucide-react';
 import { Booking } from '../../types';
 import { storage } from '../../services/storageService';
@@ -13,8 +14,9 @@ interface CalendarViewProps {
 export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings }) => {
   const { isBg } = useTranslation();
   const { showToast } = useToast();
-  const [currentYear, setCurrentYear] = useState(2027);
-  const [currentMonth, setCurrentMonth] = useState(5); // June (0-indexed)
+  const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
+  const [currentMonth, setCurrentMonth] = useState(new Date().getMonth());
+  const {busy} = useAvailability(businessId,'businessId');
 
   const business = storage.getBusinesses().find((b) => b.id === businessId);
   const [blockedDates, setBlockedDates] = useState<string[]>(business?.blockedDates || []);
@@ -150,15 +152,15 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
         {[...Array(daysInMonth)].map((_, i) => {
           const day = i + 1;
           const dateStr = formatDateString(day);
-          const bookingOnDate = bookings.find((b) => b.eventDate === dateStr);
-          const isBlocked = blockedDates.includes(dateStr);
+          const bookingOnDate = bookings.find((b) => b.eventDate === dateStr && b.status !== 'CANCELLED');
+          const isBlocked = blockedDates.includes(dateStr) || busy.has(dateStr);
 
           return (
             <button
               key={day}
               type="button"
               aria-label={`${dateStr} ${bookingOnDate?.eventTitle || ''}`}
-              disabled={!!bookingOnDate}
+              disabled={!!bookingOnDate || busy.has(dateStr)}
               aria-pressed={isBlocked}
               title={bookingOnDate?.eventTitle || dateStr}
               className={`min-w-0 min-h-12 sm:min-h-20 p-1 sm:p-2 rounded-xl border flex flex-col items-center justify-between text-xs font-bold transition-colors ${
@@ -174,7 +176,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
               {bookingOnDate ? <CalendarCheck size={15} /> : isBlocked && <Ban size={15} className="ep-icon-pop" />}
               {(bookingOnDate || isBlocked) && (
                 <span className="hidden sm:block w-full truncate text-[10px]">
-                  {bookingOnDate?.eventTitle || (isBg ? 'Заето' : 'Blocked')}
+                  {bookingOnDate?.eventTitle || (busy.has(dateStr) ? (isBg?'Запазено':'Reserved') : (isBg ? 'Заето' : 'Blocked'))}
                 </span>
               )}
             </button>

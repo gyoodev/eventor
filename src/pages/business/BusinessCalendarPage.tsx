@@ -29,7 +29,7 @@ export const BusinessCalendarPage: React.FC = () => {
       }
     >
       <div className="space-y-6">
-        <CalendarView businessId={currentBiz.id} bookings={bookings} />
+        <CalendarView businessId={currentBiz.id} bookings={bookings.filter(b=>b.businessId===currentBiz.id)} />
       </div>
     </BusinessLayout>
   );

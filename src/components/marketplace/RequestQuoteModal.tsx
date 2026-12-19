@@ -21,33 +21,30 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
 }) => {
   const { language } = useTranslation();
   const currentUser = storage.getCurrentUser();
-  const activeEvents = storage.getEvents();
+  const activeEvents = storage.getEvents().filter(ev=>ev.customerId===currentUser?.id);
   const { showToast } = useToast();
 
   const [selectedEventId, setSelectedEventId] = useState(activeEvents[0]?.id || '');
-  const [eventType, setEventType] = useState<EventType>('Wedding');
+  const [eventType, setEventType] = useState<EventType>(activeEvents[0]?.eventType||'Wedding');
   const [eventTitle, setEventTitle] = useState(activeEvents[0]?.title || (language === 'bg' ? 'Сватбата на Мария и Георги' : "Maria & Georgi's Wedding"));
   const [categoryName, setCategoryName] = useState(targetBusiness?.categoryName || defaultCategory);
-  const [city, setCity] = useState(targetBusiness?.city || 'Sofia');
-  const [date, setDate] = useState('2027-06-18');
-  const [guestCount, setGuestCount] = useState(120);
+  const [city, setCity] = useState(activeEvents[0]?.city||targetBusiness?.city || 'Sofia');
+  const [date, setDate] = useState(activeEvents[0]?.date||'');
+  const [guestCount, setGuestCount] = useState(activeEvents[0]?.guestCount||120);
   const [budgetMin, setBudgetMin] = useState(700);
   const [budgetMax, setBudgetMax] = useState(1000);
-  const [requirements, setRequirements] = useState(
-    language === 'bg'
-      ? 'Търсим професионално заснемане на нашия сватбен ден. Интересуваме се от непринудена репортажна фотография, фотосесия за двамата и онлайн галерия за гостите.'
-      : 'Seeking professional coverage for our wedding day. Interested in natural candid photography, couple portraits, and a password-protected online gallery for our guests.'
-  );
+  const [requirements, setRequirements] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
 
-    setTimeout(() => {
-      storage.addRequest({
+    try {
+      await storage.addRequest({
+        targetBusinessId:targetBusiness?.id,
         customerId: currentUser?.id || 'guest-user',
         customerName: currentUser?.name || (language === 'bg' ? 'Клиент' : 'Guest Planner'),
         customerEmail: currentUser?.email || 'planner@eventor.com',
@@ -66,12 +63,15 @@ export const RequestQuoteModal: React.FC<RequestQuoteModalProps> = ({
       setSubmitting(false);
       showToast(
         language === 'bg'
-          ? 'Вашето запитване беше изпратено до подходящи проверени професионалисти!'
-          : 'Your quote request has been sent to matching verified professionals!',
+          ? 'Запитването е изпратено.'
+          : 'Quote request sent.',
         'success'
       );
       onClose();
-    }, 600);
+    } catch {
+      setSubmitting(false);
+      showToast(language==='bg'?'Запитването не е изпратено. Проверете профила и връзката си.':'Could not send request. Check your account and connection.','danger');
+    }
   };
 
   return (

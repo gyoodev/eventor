@@ -98,7 +98,9 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
   const [venueName, setVenueName] = useState('');
   const [guestCount, setGuestCount] = useState(100);
   const [budget, setBudget] = useState(8000);
-  const [selectedServices, setSelectedServices] = useState<string[]>(['Photography', 'Venues', 'DJs & Music', 'Catering']);
+  const [selectedServices, setSelectedServices] = useState<string[]>(['cat-photography','cat-venues','cat-djs','cat-catering']);
+  const [acceptOffers,setAcceptOffers]=useState(true);
+  const [saving,setSaving]=useState(false);
   const [requirements, setRequirements] = useState('');
 
   if (!isOpen) return null;
@@ -157,7 +159,8 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
     setSelectedServices((prev) => prev.includes(srv) ? prev.filter((s) => s !== srv) : [...prev, srv]);
   };
 
-  const handleFinish = () => {
+  const handleFinish = async () => {
+    if(saving)return;
     if (!currentUser) {
       showToast(
         isBg ? 'Само регистрирани потребители могат да създават събития.' : 'Only registered users can create events.',
@@ -169,8 +172,10 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
     }
 
     const newEvent: CustomerEvent = {
-      id: `event-${Date.now()}`,
+      id: `event-${crypto.randomUUID()}`,
       customerId: currentUser.id,
+      serviceIds: categories.filter(c=>selectedServices.includes(c.id)).map(c=>c.id),
+      acceptOffers,
       title: title || (isBg ? `${eventType} в ${city}` : `${eventType} in ${city}`),
       eventType,
       date,
@@ -226,7 +231,12 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
         ],
     };
 
-    storage.saveEvent(newEvent);
+    setSaving(true);
+    try { await storage.persistEvent(newEvent); }
+    catch {
+      showToast(isBg?'Събитието не беше запазено. Проверете връзката и профила си.':'Could not save event. Check your connection and account.','danger');
+      return;
+    } finally { setSaving(false); }
     showToast(isBg ? `Събитието "${newEvent.title}" беше създадено успешно!` : `Event "${newEvent.title}" created!`, 'success');
     if (onCreated) onCreated(newEvent);
     onClose();
@@ -517,14 +527,14 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
                 </p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2" style={{ maxHeight: '280px', overflowY: 'auto' }}>
                   {categories.map((c) => {
-                    const selected = selectedServices.includes(c.name);
-                    const displayName = isBg ? (CATEGORY_BG[c.name] || c.name) : c.name;
+                    const selected = selectedServices.includes(c.id);
+                    const displayName = isBg ? (c.nameBg || CATEGORY_BG[c.name] || c.name) : c.nameEn || c.name;
                     return (
                       <button type="button" aria-pressed={selected}
                         key={c.id}
                         className={`p-2.5 rounded-xl border-2 flex items-center gap-2 cursor-pointer transition-all ${selected ? 'border-cyan-500 bg-cyan-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white'
                           }`}
-                        onClick={() => toggleService(c.name)}
+                        onClick={() => toggleService(c.id)}
                       >
                         {selected ? <Check className="ep-icon-pop w-4 h-4 shrink-0" /> : <Sparkles className="w-4 h-4 shrink-0" />}
                         <span className="text-xs text-left font-semibold">{displayName}</span>
@@ -551,7 +561,7 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
                 </div>
                 <textarea
                   className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-500 transition resize-none"
-                  rows={7}
+                  rows={4}
                   value={requirements}
                   onChange={(e) => setRequirements(e.target.value)}
                   placeholder={
@@ -560,6 +570,12 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
                       : 'e.g. Modern romantic style, outdoor ceremony with acoustic violin, cocktail bar...'
                   }
                 />
+                <label className="mt-4 flex gap-3 p-4 bg-cyan-50 rounded-2xl cursor-pointer text-sm">
+                  <input type="checkbox" className="size-5 shrink-0 accent-teal-600" checked={acceptOffers} onChange={e=>setAcceptOffers(e.target.checked)}/>
+                  <span><strong>{isBg?'Получавай индивидуални оферти':'Receive custom offers'}</strong>
+                    <span className="block text-xs mt-1 text-slate-600">{isBg?'Бизнесите ще виждат вида, датата, града, броя гости и избраните услуги. Бележките и контактите остават лични.':'Vendors see the event type, date, city, guest count and services. Notes and contacts stay private.'}</span>
+                  </span>
+                </label>
               </motion.div>
             )}
           </div>
@@ -591,6 +607,7 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
                 type="button"
                 className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 transition shadow-md shadow-emerald-600/20 cursor-pointer"
                 onClick={handleFinish}
+                disabled={saving}
               >
                 <Check className="w-4 h-4" />
                 {isBg ? 'Създай събитието' : 'Create My Event Workspace'}

@@ -26,6 +26,7 @@ export const BusinessPackagesPage: React.FC = () => {
   const [name, setName] = useState('');
   const [price, setPrice] = useState(650);
   const [durationHours, setDurationHours] = useState(6);
+  const [maxGuests, setMaxGuests] = useState('');
   const [description, setDescription] = useState('');
   const [features, setFeatures] = useState('');
 
@@ -45,6 +46,7 @@ export const BusinessPackagesPage: React.FC = () => {
       name: name.trim(),
       price,
       durationHours,
+      ...(maxGuests ? { maxGuests: Number(maxGuests) } : {}),
       description: description.trim(),
       features: featureList.length > 0 ? featureList : (isBg ? ['Пълно непрекъснато покритие', 'Файлове с висока резолюция'] : ['Full continuous coverage', 'High resolution files']),
     };
@@ -59,6 +61,7 @@ export const BusinessPackagesPage: React.FC = () => {
     setName('');
     setDescription('');
     setFeatures('');
+    setMaxGuests('');
   };
 
   const handleDelete = (id: string) => {
@@ -148,6 +151,10 @@ export const BusinessPackagesPage: React.FC = () => {
                     required
                   />
                 </div>
+                <label className="md:col-span-12 text-xs font-bold text-slate-600">
+                  {isBg ? 'Максимален брой гости (по избор)' : 'Guest capacity (optional)'}
+                  <input className="ep-input mt-2" type="number" min="1" max="100000" value={maxGuests} onChange={e=>setMaxGuests(e.target.value)} />
+                </label>
 
                 <div className="md:col-span-12">
                   <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">

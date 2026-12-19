@@ -1,4 +1,5 @@
 ﻿import React, { useState } from 'react';
+import { useAvailability } from '../../components/events/Availability';
 import { useParams, Link, Navigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -83,7 +84,7 @@ export const BusinessDetailPage: React.FC = () => {
   const reviews = storage.getReviews().filter((r) => r.businessId === business?.id);
   const { showToast } = useToast();
 
-  const [activeTab, setActiveTab] = useState<'overview' | 'packages' | 'portfolio' | 'reviews' | 'faq'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'packages' | 'portfolio' | 'reviews' | 'faq'>(()=>new URLSearchParams(location.search).has('event')?'packages':'overview');
   const [portfolioCategory, setPortfolioCategory] = useState<string>('All');
   const [lightboxImage, setLightboxImage] = useState<string | null>(null);
   const [lightboxCaption, setLightboxCaption] = useState<string>('');
@@ -91,6 +92,11 @@ export const BusinessDetailPage: React.FC = () => {
   const [isFavorite, setIsFavorite] = useState(() => storage.getFavorites().includes(business?.id || ''));
   const [selectedPackageForPayPal, setSelectedPackageForPayPal] = useState<PayPalCheckoutItem | null>(null);
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(null);
+  const events = storage.getEvents().filter(e=>e.customerId===currentUser?.id && e.date>=new Date().toISOString().slice(0,10));
+  const [eventId,setEventId]=useState(()=>new URLSearchParams(location.search).get('event')||'');
+  const chosen=events.find(e=>e.id===eventId)||events[0];
+  const {busy}=useAvailability(chosen?.date||'');
+  const unavailable=!!(business && chosen && (busy.has(business.id)||business.blockedDates?.includes(chosen.date)));
 
   if (!business) {
     return (
@@ -114,7 +120,7 @@ export const BusinessDetailPage: React.FC = () => {
   }
 
   const handleBookPackageWithPayPal = (pkg: PackageItem) => {
-    const event = storage.getEvents().find(e => e.customerId === currentUser?.id && e.date >= new Date().toISOString().slice(0, 10));
+    const event = chosen;
     const calculatedDeposit = Math.round(pkg.price * 0.2);
     const calculatedFee = Math.round(pkg.price * 0.02);
     const item: PayPalCheckoutItem = {
@@ -455,6 +461,12 @@ export const BusinessDetailPage: React.FC = () => {
             {/* TAB 2: PACKAGES */}
             {activeTab === 'packages' && (
               <div className="space-y-4">
+                {chosen ? <label className="block ep-card p-4 text-sm font-bold">{isBg?'Събитие за резервация':'Booking event'}
+                  <select className="ep-input mt-2" value={chosen.id} onChange={e=>setEventId(e.target.value)}>
+                    {events.map(ev=><option key={ev.id} value={ev.id}>{ev.title} · {ev.date}</option>)}
+                  </select>
+                  {unavailable && <span className="text-rose-700">{isBg?'Датата е заета.':'Date unavailable.'}</span>}
+                </label> : <Link className="block ep-card p-4 text-cyan-700" to="/events/new">{isBg?'Създайте събитие, за да запазите дата':'Create an event to reserve a date'} →</Link>}
                 {business.packages.map((pkg) => (
                   <div
                     key={pkg.id}
@@ -480,6 +492,7 @@ export const BusinessDetailPage: React.FC = () => {
                     </div>
 
                     <p className="text-sm text-slate-600 mb-4">{pkg.description}</p>
+                    {pkg.maxGuests && <p className="mb-3 text-xs font-bold">{isBg?'Капацитет':'Capacity'}: {pkg.maxGuests} {isBg?'гости':'guests'}</p>}
 
                     <div className="space-y-2 mb-6">
                       {pkg.features.map((feat, i) => (
@@ -493,7 +506,8 @@ export const BusinessDetailPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleBookPackageWithPayPal(pkg)}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 cursor-pointer"
+                      disabled={unavailable || (!chosen && !!import.meta.env.VITE_PAYMENTS_API_URL) || !!(chosen && pkg.maxGuests && pkg.maxGuests<chosen.guestCount)}
+                      className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       <Zap className="w-4 h-4" />
                       <span>{language === 'bg' ? 'Резервирай с капаро' : 'Book Package with Deposit'}</span>

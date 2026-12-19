@@ -35,7 +35,8 @@ export const BusinessFinancesPage: React.FC = () => {
 
   const currentBiz: Business = storage.getActiveBusiness();
 
-  const [bookings, setBookings] = useState<Booking[]>(() => storage.getBookings());
+  const [allBookings, setBookings] = useState<Booking[]>(() => storage.getBookings());
+  const bookings=allBookings.filter(b=>b.businessId===currentBiz.id);
   const [transactions, setTransactions] = useState<Transaction[]>(() =>
     storage.getBusinessTransactions(currentBiz.id)
   );

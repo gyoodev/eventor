@@ -87,15 +87,17 @@ export const MyRequestsPage: React.FC = () => {
     return allOffers.filter((o) => o.requestId === reqId);
   };
 
-  const handleDeleteRequest = (reqId: string, title: string) => {
+  const handleDeleteRequest = async (reqId: string, title: string) => {
     if (window.confirm(isBg ? `Сигурни ли сте, че искате да изтриете запитването "${title}"?` : `Are you sure you want to delete "${title}"?`)) {
-      storage.deleteRequest(reqId);
+      try { await storage.deleteRequest(reqId); }
+      catch { showToast(isBg?'Неуспешно изтриване.':'Delete failed.','danger');return; }
       showToast(isBg ? 'Запитването беше изтрито успешно.' : 'Request deleted successfully.', 'info');
     }
   };
 
-  const handleCancelRequest = (reqId: string) => {
-    storage.updateRequestStatus(reqId, 'Cancelled');
+  const handleCancelRequest = async (reqId: string) => {
+    try { await storage.updateRequestStatus(reqId, 'Cancelled'); }
+    catch { showToast(isBg?'Неуспешен отказ.':'Could not cancel.','danger');return; }
     showToast(isBg ? 'Запитването беше маркирано като отказано.' : 'Request marked as cancelled.', 'warning');
   };
 

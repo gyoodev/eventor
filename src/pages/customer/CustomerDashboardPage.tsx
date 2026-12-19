@@ -25,6 +25,7 @@ import { EventWizardModal } from '../../components/events/EventWizardModal';
 import { AnimatedIcon, IconOrb } from '../../components/ui/AnimatedIcon';
 import { Reveal } from '../../components/ui/Reveal';
 import { SectionHeading } from '../../components/ui/PageHero';
+import { Reminders } from '../../components/events/Reminders';
 import { CustomerEvent, Booking, BusinessOffer } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -136,7 +137,7 @@ export const CustomerDashboardPage: React.FC = () => {
         </div>
 
         {/* ========================================================================= */}
-        {/* 2. PORTAL STAT CARDS                                                      */}
+        {currentUser && <Reminders key={currentUser.id} uid={currentUser.id}/>}
         {/* ========================================================================= */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {stats.map((stat, idx) => {

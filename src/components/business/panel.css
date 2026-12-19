@@ -1,0 +1,19 @@
+.vendor-panel{display:grid;grid-template-columns:240px minmax(0,1fr);background:#f4f7f7;color:#142f36;min-height:100dvh}
+@media(max-width:1023px){.vendor-panel{grid-template-columns:minmax(0,1fr)}}
+.vendor-panel button:enabled{cursor:pointer}
+.vendor-panel button:disabled{opacity:.55;cursor:not-allowed}
+.vendor-panel :focus-visible{outline:3px solid #14b8a6;outline-offset:3px}
+.vendor-body .rounded-3xl,.vp-card{border-radius:18px}
+.vendor-body .shadow-md,.vendor-body .shadow-lg,.vendor-body .shadow-sm{box-shadow:none}
+.vendor-body .font-black,.vendor-body .font-extrabold{font-weight:700}
+.vendor-body button.bg-gradient-to-r,.vp-action{background:#08766d;color:white;border-radius:12px;box-shadow:none}
+.vp-card{padding:clamp(16px,2vw,26px);background:white;border:1px solid #dfe8e8;min-width:0;overflow-wrap:anywhere}
+.vp-action{display:inline-flex;justify-content:center;align-items:center;gap:8px;padding:11px 16px;font-size:14px;font-weight:600}
+.vp-action:hover{background:#075e58}
+.vp-field{display:block;width:100%;min-width:0;border:1px solid #d5e0e1;border-radius:11px;background:white;padding:11px 12px;font-size:14px;font-weight:400}
+.vp-label{display:block;font-weight:600;font-size:13px}
+.vp-label .vp-field{margin-top:5px}
+.vp-tag{display:inline-block;padding:5px 10px;background:#eef5f5;color:#334e56;font-size:12px;border-radius:8px}
+.vp-match{background:#d7f8ee;color:#066254;font-weight:600}
+body:has(.vendor-panel) .ep-presents{left:auto;right:5px;bottom:4px;width:38px}
+body:has(.vendor-panel) .ep-christmas>svg:first-child{transform:scaleY(.5);transform-origin:top}

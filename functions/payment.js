@@ -38,6 +38,10 @@ export async function resolvePurchase(read, uid, input) {
     requestId = identifier(offer.requestId);
     const request = await read('requests', requestId);
     check(request.customerId === uid, 403);
+    if (request.generated) {
+      const event = await read('events',identifier(request.eventId));
+      check(event.customerId===uid && event.date===offer.requestDate && request.date===offer.requestDate && event.city===offer.requestCity);
+    }
     check(['Published', 'Offers Received'].includes(request.status) && offer.status === 'Pending');
     check(offer.validUntil && Date.parse(offer.validUntil.length === 10 ? `${offer.validUntil}T23:59:59Z` : offer.validUntil) >= Date.now());
     businessId = offer.businessId;
@@ -69,6 +73,7 @@ export async function resolvePurchase(read, uid, input) {
       eventId = identifier(input.eventId);
       const event = await read('events', eventId);
       check(event.customerId === uid, 403);
+      check(!packages[0].maxGuests || packages[0].maxGuests >= event.guestCount);
       eventDate = event.date;
       eventTitle = event.title;
       description = `Package ${packages[0].name}`;
