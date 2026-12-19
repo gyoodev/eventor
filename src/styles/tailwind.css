@@ -1034,3 +1034,338 @@ textarea:disabled {
   }
 }
 
+
+/* ==========================================================================
+   EVENTOR 2026 - MOTION, ORBS & SURFACE SYSTEM
+   Modern animated icon primitives, gradient orbs and page transitions.
+   All motion is disabled automatically by the reduced-motion block above.
+   ========================================================================== */
+
+@keyframes epIconFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(-2deg); }
+}
+
+@keyframes epIconWiggle {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-7deg); }
+  75% { transform: rotate(7deg); }
+}
+
+@keyframes epIconBounce {
+  0%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-4px); }
+  60% { transform: translateY(-1px); }
+}
+
+@keyframes epIconGlow {
+  0% { filter: drop-shadow(0 0 0 rgba(13, 141, 184, 0)); }
+  100% { filter: drop-shadow(0 0 8px rgba(13, 141, 184, 0.45)); }
+}
+
+@keyframes epIconPop {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+@keyframes epSpinSlow {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes epGradientPan {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes epFadeUp {
+  from { opacity: 0; transform: translateY(14px) scale(0.995); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes epScaleIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes epOrbPulse {
+  0%, 100% { opacity: 0.55; transform: scale(1); }
+  50% { opacity: 0.95; transform: scale(1.08); }
+}
+
+@keyframes epSweep {
+  0% { transform: translateX(-120%) skewX(-12deg); }
+  100% { transform: translateX(220%) skewX(-12deg); }
+}
+
+@keyframes epRing {
+  0% { transform: scale(0.9); opacity: 0.7; }
+  80%, 100% { transform: scale(1.6); opacity: 0; }
+}
+
+@keyframes epBorderFlow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* --- Animated icon utilities --- */
+.ep-icon-float { animation: epIconFloat 4s ease-in-out infinite; }
+.ep-icon-wiggle { animation: epIconWiggle 2.4s ease-in-out infinite; }
+.ep-icon-bounce { animation: epIconBounce 2.6s ease-in-out infinite; }
+.ep-icon-glow { animation: epIconGlow 2.8s ease-in-out infinite alternate; }
+.ep-icon-pop { animation: epIconPop 3.2s ease-in-out infinite; }
+.ep-icon-spin-slow { animation: epSpinSlow 9s linear infinite; }
+
+/* Hover-driven variant for nav items / buttons. */
+.ep-icon-hover {
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+}
+.group:hover .ep-icon-hover,
+.ep-icon-hover:hover {
+  transform: translateY(-1px) rotate(-6deg) scale(1.08);
+  filter: drop-shadow(0 2px 6px rgba(13, 141, 184, 0.35));
+}
+
+/* --- Gradient icon orb --- */
+.ep-orb {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 1rem;
+  color: #fff;
+  background-image: linear-gradient(135deg, var(--ep-orb-from, #0D8DB8), var(--ep-orb-to, #5CEADB));
+  box-shadow: 0 8px 20px -8px var(--ep-orb-shadow, rgba(13, 141, 184, 0.55)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  isolation: isolate;
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+}
+.ep-orb::before {
+  content: '';
+  position: absolute;
+  inset: -35%;
+  z-index: -1;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--ep-orb-shadow, rgba(13, 141, 184, 0.5)) 0%, transparent 70%);
+  opacity: 0.6;
+  animation: epOrbPulse 4.5s ease-in-out infinite;
+  pointer-events: none;
+}
+.ep-orb::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 55%);
+  pointer-events: none;
+}
+.group:hover .ep-orb,
+.ep-orb:hover {
+  transform: translateY(-2px) scale(1.05);
+  box-shadow: 0 14px 30px -10px var(--ep-orb-shadow, rgba(13, 141, 184, 0.7)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* --- Modern surface cards --- */
+.ep-card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  border-radius: 1.5rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -24px rgba(15, 23, 42, 0.28);
+  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+  overflow: hidden;
+}
+.ep-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(13, 141, 184, 0.28);
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 24px 48px -28px rgba(13, 141, 184, 0.4);
+}
+.ep-card-sheen::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  opacity: 0;
+  transform: translateX(-120%) skewX(-12deg);
+  pointer-events: none;
+}
+.ep-card:hover.ep-card-sheen::after {
+  opacity: 1;
+  animation: epSweep 0.9s ease;
+}
+
+/* Gradient border that slowly flows around a card. */
+.ep-border-flow {
+  position: relative;
+  background: #fff;
+  border-radius: 1.5rem;
+}
+.ep-border-flow::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(120deg, rgba(13, 141, 184, 0.65), rgba(92, 234, 219, 0.35), rgba(99, 102, 241, 0.55), rgba(13, 141, 184, 0.65));
+  background-size: 200% 100%;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: epBorderFlow 6s linear infinite;
+  pointer-events: none;
+}
+
+/* --- Page transition --- */
+.page-enter {
+  animation: epFadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* --- Animated gradient text --- */
+.ep-text-gradient {
+  color: #0D8DB8;
+  background-image: linear-gradient(100deg, #0D8DB8, #14B8A6, #6366F1, #0D8DB8);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  animation: epGradientPan 7s ease infinite;
+}
+@supports ((-webkit-background-clip: text) or (background-clip: text)) {
+  .ep-text-gradient {
+    color: transparent;
+  }
+}
+
+/* --- Ambient mesh background for hero / dashboard headers --- */
+.ep-mesh {
+  background-image:
+    radial-gradient(38rem 24rem at 88% -20%, rgba(92, 234, 219, 0.28), transparent 65%),
+    radial-gradient(34rem 22rem at 8% -10%, rgba(99, 102, 241, 0.18), transparent 60%),
+    radial-gradient(30rem 20rem at 55% 120%, rgba(13, 141, 184, 0.16), transparent 65%);
+}
+
+/* --- Status dot with halo --- */
+.ep-live-dot {
+  position: relative;
+  display: inline-flex;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background: #10B981;
+}
+.ep-live-dot::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  border: 1px solid rgba(16, 185, 129, 0.6);
+  animation: epRing 2s ease-out infinite;
+}
+
+/* --- Skeleton line --- */
+.ep-skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background: linear-gradient(90deg, #EEF2F7 25%, #F8FAFC 50%, #EEF2F7 75%);
+  background-size: 200% 100%;
+  animation: epGradientPan 1.6s linear infinite;
+}
+
+/* --- Soft glass chip --- */
+.ep-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(226, 232, 240, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+/* --- Subtle global ambient background --- */
+body {
+  background-image:
+    radial-gradient(55rem 38rem at 108% -8%, rgba(92, 234, 219, 0.10), transparent 62%),
+    radial-gradient(48rem 34rem at -8% -4%, rgba(13, 141, 184, 0.08), transparent 58%);
+  background-attachment: fixed;
+}
+
+/* ==========================================================================
+   EVENTOR 2026 - GLOBAL POLISH LAYER
+   Lightweight overrides that modernise every existing page at once.
+   ========================================================================== */
+
+::selection {
+  background: rgba(13, 141, 184, 0.22);
+  color: #0A192F;
+}
+
+a,
+button,
+[role='button'] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(a, button, [role='button']):focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(13, 141, 184, 0.3);
+}
+
+/* Animated gradient primary CTA */
+.btn-primary-modern {
+  color: #ffffff;
+  background-image: linear-gradient(120deg, #0D8DB8 0%, #0EA5E9 35%, #6366F1 75%, #0D8DB8 100%);
+  background-size: 200% 200%;
+  box-shadow: 0 10px 24px -10px rgba(13, 141, 184, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, background-position 0.6s ease;
+}
+.btn-primary-modern:hover {
+  color: #ffffff;
+  background-position: 100% 50%;
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px -12px rgba(13, 141, 184, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* Frosted secondary CTA */
+.btn-secondary-modern {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(203, 213, 225, 0.9);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+.btn-secondary-modern:hover {
+  background: #ffffff;
+  border-color: rgba(13, 141, 184, 0.35);
+  box-shadow: 0 8px 18px -10px rgba(13, 141, 184, 0.45);
+}
+
+/* Modern scrollbar */
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #94A3B8, #CBD5E1);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #0D8DB8, #38BDF8);
+}
+
+/* Tables inside cards get comfortable breathing room */
+.ep-card table thead th:first-child { border-top-left-radius: 0.75rem; }
+.ep-card table thead th:last-child { border-top-right-radius: 0.75rem; }
+
+/* Footer link micro-interaction */
+footer a {
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+footer a:hover {
+  transform: translateX(2px);
+}

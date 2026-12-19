@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { AdminSidebar } from '../../components/admin/AdminSidebar';
 import { MetricCard } from '../../components/admin/MetricCard';
+import { AnimatedIcon, IconOrb } from '../../components/ui/AnimatedIcon';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid, BarChart, Bar } from 'recharts';
 import { storage } from '../../services/storageService';
 import { FirestoreInitResult, FirestoreDashboardData } from '../../services/firestoreInit';
@@ -259,8 +260,9 @@ export const AdminDashboardPage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50/60 py-8 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="relative min-h-screen py-8 px-4 sm:px-6 lg:px-8">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-80 ep-mesh opacity-80" aria-hidden="true" />
+      <div className="relative max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           {/* Admin Sidebar */}
           <div className="lg:col-span-3">
@@ -270,49 +272,71 @@ export const AdminDashboardPage: React.FC = () => {
           {/* Admin Main Workspace */}
           <div className="lg:col-span-9 space-y-6">
             {/* Top Workspace Header */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 relative overflow-hidden">
-              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-500 via-teal-400 to-indigo-500" />
-              <div>
-                <div className="flex items-center gap-2 mb-1.5">
-                  <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                    {isBg ? 'Административен контролен панел' : 'Platform Control Center'}
-                  </h1>
-                  {isLoading && (
-                    <RefreshCw className="w-4 h-4 text-cyan-500 animate-spin shrink-0" />
-                  )}
-                </div>
-                <p className="text-slate-500 text-sm max-w-2xl leading-relaxed">
-                  {isBg
-                    ? 'Актуални данни в реално време, извлечени директно от Cloud Firestore колекциите.'
-                    : 'Real-time marketplace KPIs, revenue trends, and security logs live from Cloud Firestore.'}
-                </p>
-                {lastSyncTime && (
-                  <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-2 font-mono">
-                    <Clock className="w-3.5 h-3.5 text-slate-400" />
-                    <span>
-                      {isBg ? 'Последно обновяване от Firestore:' : 'Last Firestore sync:'}{' '}
-                      {lastSyncTime.toLocaleTimeString()} ({lastSyncTime.toLocaleDateString()})
-                    </span>
+            <div className="ep-border-flow bg-white p-6 sm:p-8 shadow-sm">
+              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-5">
+                <div className="flex items-start gap-4 min-w-0">
+                  <IconOrb icon={ShieldAlert} tone="dark" size="xl" animation="glow" pulse className="hidden sm:inline-flex" />
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="ep-chip text-rose-700">
+                        <span className="ep-live-dot" />
+                        {isBg ? 'Контролен център' : 'Control Center'}
+                      </span>
+                      {isLoading && (
+                        <span className="ep-chip text-cyan-700">
+                          <AnimatedIcon icon={RefreshCw} size="xs" animation="spin" />
+                          {isBg ? 'Синхронизиране' : 'Syncing'}
+                        </span>
+                      )}
+                      <span className="ep-chip text-emerald-700">
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                        {isBg ? 'Firestore на живо' : 'Firestore Live'}
+                      </span>
+                    </div>
+
+                    <h1 className="text-2xl sm:text-3xl font-black tracking-tight mt-3">
+                      <span className="ep-text-gradient">
+                        {isBg ? 'Административен контролен панел' : 'Platform Control Center'}
+                      </span>
+                    </h1>
+                    <p className="text-slate-500 text-sm max-w-2xl leading-relaxed mt-1.5">
+                      {isBg
+                        ? 'Актуални данни в реално време, извлечени директно от Cloud Firestore колекциите.'
+                        : 'Real-time marketplace KPIs, revenue trends, and security logs live from Cloud Firestore.'}
+                    </p>
+                    {lastSyncTime && (
+                      <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-2 font-mono">
+                        <AnimatedIcon icon={Clock} size="xs" animation="none" />
+                        <span>
+                          {isBg ? 'Последно обновяване от Firestore:' : 'Last Firestore sync:'}{' '}
+                          {lastSyncTime.toLocaleTimeString()} ({lastSyncTime.toLocaleDateString()})
+                        </span>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
+                </div>
 
-              <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => loadFirestoreData(true)}
-                  disabled={isRefreshing || isLoading}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-95 transition cursor-pointer disabled:opacity-60 shadow-sm"
-                  title={isBg ? 'Изтегли най-новите данни от Firestore' : 'Sync latest Firestore data'}
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 text-cyan-600 ${isRefreshing ? 'animate-spin' : ''}`} />
-                  <span>{isRefreshing ? (isBg ? 'Синхронизиране...' : 'Syncing...') : (isBg ? 'Обнови от Firestore' : 'Refresh Firestore')}</span>
-                </button>
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full lg:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => loadFirestoreData(true)}
+                    disabled={isRefreshing || isLoading}
+                    className="group inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-95 transition-all cursor-pointer disabled:opacity-60 shadow-lg shadow-cyan-600/20"
+                    title={isBg ? 'Изтегли най-новите данни от Firestore' : 'Sync latest Firestore data'}
+                  >
+                    <AnimatedIcon
+                      icon={RefreshCw}
+                      size="sm"
+                      animation={isRefreshing ? 'spin' : 'hover'}
+                    />
+                    <span>{isRefreshing ? (isBg ? 'Синхронизиране...' : 'Syncing...') : (isBg ? 'Обнови от Firestore' : 'Refresh Firestore')}</span>
+                  </button>
 
-                <span className="inline-flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span>{isBg ? 'Firestore Свързан' : 'Firestore Live'}</span>
-                </span>
+                  <span className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-2xl text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0">
+                    <span className="ep-live-dot" />
+                    <span>{isBg ? 'Свързан' : 'Connected'}</span>
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -370,20 +394,23 @@ export const AdminDashboardPage: React.FC = () => {
 
             {/* Real-time Charts */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-              <div className="lg:col-span-8 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm">
+              <div className="ep-card lg:col-span-8 p-6 sm:p-7">
                 <div className="flex justify-between items-center mb-4">
-                  <div>
-                    <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2">
-                      <span>{isBg ? 'Оборот (GMV) & Приходи по месеци (€)' : 'Platform GMV & Revenue by Month (€)'}</span>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
-                        {isBg ? 'Реални резервации' : 'Live Data'}
+                  <div className="flex items-start gap-3">
+                    <IconOrb icon={TrendingUp} tone="teal" size="sm" animation="float" />
+                    <div>
+                      <h3 className="font-extrabold text-slate-900 text-base flex items-center gap-2 flex-wrap">
+                        <span>{isBg ? 'Оборот (GMV) & Приходи по месеци (€)' : 'Platform GMV & Revenue by Month (€)'}</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
+                          {isBg ? 'Реални резервации' : 'Live Data'}
+                        </span>
+                      </h3>
+                      <span className="text-xs text-slate-400">
+                        {isBg ? 'Оборот от потвърдени събития и транзакции в Cloud Firestore' : 'Gross merchandise volume from Firestore bookings'}
                       </span>
-                    </h3>
-                    <span className="text-xs text-slate-400">
-                      {isBg ? 'Оборот от потвърдени събития и транзакции в Cloud Firestore' : 'Gross merchandise volume from Firestore bookings'}
-                    </span>
+                    </div>
                   </div>
-                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-cyan-50 text-cyan-700 border border-cyan-100">
+                  <span className="hidden sm:inline-flex px-3 py-1 rounded-full text-xs font-bold bg-cyan-50 text-cyan-700 border border-cyan-100">
                     {isBg ? 'Оборот 2026' : '2026 Season'}
                   </span>
                 </div>
@@ -406,16 +433,19 @@ export const AdminDashboardPage: React.FC = () => {
                 </div>
               </div>
 
-              <div className="lg:col-span-4 bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm flex flex-col justify-between">
-                <div>
-                  <h3 className="font-extrabold text-slate-900 text-base mb-1">
-                    {isBg ? 'Изпълнители по категории' : 'Providers by Category'}
-                  </h3>
-                  <span className="text-xs text-slate-400 block mb-4">
-                    {isBg ? 'Реално регистрирани бизнеси във Firestore' : 'Active registered businesses in Firestore'}
-                  </span>
+              <div className="ep-card lg:col-span-4 p-6 sm:p-7 flex flex-col justify-between">
+                <div className="flex items-start gap-3">
+                  <IconOrb icon={Layers} tone="violet" size="sm" animation="pop" />
+                  <div>
+                    <h3 className="font-extrabold text-slate-900 text-base mb-1">
+                      {isBg ? 'Изпълнители по категории' : 'Providers by Category'}
+                    </h3>
+                    <span className="text-xs text-slate-400 block">
+                      {isBg ? 'Реално регистрирани бизнеси във Firestore' : 'Active registered businesses in Firestore'}
+                    </span>
+                  </div>
                 </div>
-                <div className="h-64">
+                <div className="mt-4 h-64">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={dynamicCategoryDistribution} layout="vertical">
                       <CartesianGrid strokeDasharray="3 3" horizontal={false} stroke="#F1F5F9" />
@@ -430,12 +460,10 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             {/* Cloud Firestore Live Collections Control */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
+            <div className="ep-card p-6 sm:p-8 space-y-6">
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-100 shrink-0">
-                    <Database className="w-6 h-6" />
-                  </div>
+                  <IconOrb icon={Database} tone="amber" size="lg" animation="bounce" pulse />
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-extrabold text-slate-900 text-base">
@@ -456,7 +484,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer disabled:opacity-60"
+                    className="group inline-flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition cursor-pointer disabled:opacity-60"
                     disabled={isInitializing}
                     onClick={() => handleInitFirestore(false)}
                   >
@@ -464,7 +492,7 @@ export const AdminDashboardPage: React.FC = () => {
                       <span>{isBg ? 'Проверка...' : 'Checking...'}</span>
                     ) : (
                       <>
-                        <CloudUpload className="w-3.5 h-3.5" />
+                        <AnimatedIcon icon={CloudUpload} size="sm" animation="hover" />
                         <span>{isBg ? 'Инициализирай базата' : 'Seed Missing'}</span>
                       </>
                     )}
@@ -472,7 +500,7 @@ export const AdminDashboardPage: React.FC = () => {
 
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 transition shadow-sm cursor-pointer disabled:opacity-60"
+                    className="group inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl text-xs font-bold text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 transition shadow-md shadow-cyan-600/20 cursor-pointer disabled:opacity-60"
                     disabled={isInitializing}
                     onClick={() => handleInitFirestore(true)}
                   >
@@ -480,7 +508,7 @@ export const AdminDashboardPage: React.FC = () => {
                       <span>{isBg ? 'Запис...' : 'Writing...'}</span>
                     ) : (
                       <>
-                        <RefreshCw className="w-3.5 h-3.5" />
+                        <AnimatedIcon icon={RefreshCw} size="sm" animation="hover" />
                         <span>{isBg ? 'Презапиши / Ре-инициализирай' : 'Force Overwrite / Re-seed'}</span>
                       </>
                     )}
@@ -515,10 +543,12 @@ export const AdminDashboardPage: React.FC = () => {
                   return (
                     <div
                       key={col.name}
-                      className="p-3 bg-slate-50 hover:bg-slate-100/70 rounded-2xl border border-slate-200/60 flex items-center justify-between text-xs transition"
+                      className="group p-3 bg-slate-50/80 hover:bg-white rounded-2xl border border-slate-200/60 hover:border-cyan-300/70 flex items-center justify-between text-xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:shadow-cyan-600/5"
                     >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Icon className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <span className="w-8 h-8 rounded-xl bg-white border border-slate-200/80 flex items-center justify-center text-slate-500 group-hover:text-cyan-600 group-hover:border-cyan-200 transition-colors shrink-0">
+                          <AnimatedIcon icon={Icon} size="xs" animation="hover" />
+                        </span>
                         <div className="truncate">
                           <span className="font-mono text-slate-800 font-semibold block truncate">{col.name}</span>
                           <span className="text-[10px] text-slate-400 block">{col.label}</span>
@@ -566,9 +596,10 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
 
             {/* Live Audit Trail Table */}
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-4">
-              <div className="flex justify-between items-center">
-                <div className="flex items-center gap-2">
+            <div className="ep-card p-6 sm:p-8 space-y-4">
+              <div className="flex justify-between items-center flex-wrap gap-2">
+                <div className="flex items-center gap-3">
+                  <IconOrb icon={FileText} tone="indigo" size="sm" animation="glow" />
                   <h3 className="text-base font-extrabold text-slate-900">
                     {isBg ? 'Одитен журнал на събитията в реално време' : 'Live Platform Audit Trail'}
                   </h3>
@@ -581,10 +612,10 @@ export const AdminDashboardPage: React.FC = () => {
                 </span>
               </div>
 
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-2xl border border-slate-100">
                 <table className="w-full text-left text-xs border-collapse">
                   <thead>
-                    <tr className="border-b border-slate-100 text-slate-400 font-extrabold uppercase tracking-wider">
+                    <tr className="bg-slate-50/80 border-b border-slate-100 text-slate-400 font-extrabold uppercase tracking-wider">
                       <th className="py-3 px-3">{isBg ? 'Време' : 'Timestamp'}</th>
                       <th className="py-3 px-3">{isBg ? 'Потребител' : 'Actor'}</th>
                       <th className="py-3 px-3">{isBg ? 'Роля' : 'Role'}</th>

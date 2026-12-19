@@ -21,6 +21,7 @@ import {
 import { storage } from '../../services/storageService';
 import { CountdownTimer } from '../../components/events/CountdownTimer';
 import { EventWizardModal } from '../../components/events/EventWizardModal';
+import { AnimatedIcon, IconOrb } from '../../components/ui/AnimatedIcon';
 import { CustomerEvent, Booking, BusinessOffer } from '../../types';
 import { useTranslation } from '../../i18n/LanguageContext';
 
@@ -44,46 +45,52 @@ export const CustomerDashboardPage: React.FC = () => {
   const primaryEvent = events[0];
 
   return (
-    <div className="min-h-[85vh] bg-slate-50 py-8">
+    <div className="relative min-h-[85vh] py-8 overflow-hidden">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-72 ep-mesh opacity-70" aria-hidden="true" />
       <EventWizardModal isOpen={isWizardOpen} onClose={() => setIsWizardOpen(false)} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
         {/* ========================================================================= */}
         {/* 1. WELCOME BANNER                                                         */}
         {/* ========================================================================= */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 sm:p-8 rounded-3xl border border-slate-200/80 shadow-sm">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-cyan-50 border border-cyan-200 text-cyan-800 text-xs font-bold mb-3">
-              <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
-              <span>{language === 'bg' ? 'Клиентски Портал' : 'Customer Portal'}</span>
+        <div className="ep-border-flow bg-white p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-4">
+            <IconOrb icon={Sparkles} tone="teal" size="lg" animation="float" pulse className="hidden sm:inline-flex" />
+            <div>
+              <span className="ep-chip text-cyan-800">
+                <AnimatedIcon icon={Sparkles} size="xs" animation="glow" className="text-cyan-600" />
+                {language === 'bg' ? 'Клиентски Портал' : 'Customer Portal'}
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-black tracking-tight mb-1 mt-2.5">
+                <span className="ep-text-gradient">
+                  {language === 'bg'
+                    ? `Здравейте, ${currentUser ? currentUser.name.split(' ')[0] : 'Организатор'} 👋`
+                    : `Welcome back, ${currentUser ? currentUser.name.split(' ')[0] : 'Event Host'} 👋`}
+                </span>
+              </h1>
+              <p className="text-slate-500 text-xs sm:text-sm max-w-xl leading-relaxed">
+                {language === 'bg'
+                  ? 'Ето актуален статус на планираните събития, получените оферти и потвърдените резервации.'
+                  : 'Here is the current status of your celebrations, vendor offers, and confirmed bookings.'}
+              </p>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight mb-1">
-              {language === 'bg'
-                ? `Здравейте, ${currentUser ? currentUser.name.split(' ')[0] : 'Организатор'} 👋`
-                : `Welcome back, ${currentUser ? currentUser.name.split(' ')[0] : 'Event Host'} 👋`}
-            </h1>
-            <p className="text-slate-500 text-xs sm:text-sm">
-              {language === 'bg'
-                ? 'Ето актуален статус на планираните събития, получените оферти и потвърдените резервации.'
-                : 'Here is the current status of your celebrations, vendor offers, and confirmed bookings.'}
-            </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-md shadow-cyan-600/20 cursor-pointer"
+              className="group inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition shadow-lg shadow-cyan-600/25 cursor-pointer"
               onClick={() => setIsWizardOpen(true)}
             >
-              <Plus className="w-4 h-4" />
+              <AnimatedIcon icon={Plus} size="sm" animation="hover" />
               <span>{language === 'bg' ? 'Ново събитие' : 'New Event'}</span>
             </button>
 
             <Link
               to="/businesses"
-              className="inline-flex items-center gap-2 px-5 py-3 rounded-xl font-bold text-xs sm:text-sm text-slate-700 bg-slate-100 hover:bg-slate-200 active:scale-[0.98] transition border border-slate-200"
+              className="group inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm text-slate-700 bg-white hover:bg-slate-50 active:scale-[0.98] transition border border-slate-200 shadow-sm"
             >
-              <Search className="w-4 h-4" />
+              <AnimatedIcon icon={Search} size="sm" animation="hover" />
               <span>{language === 'bg' ? 'Търси изпълнители' : 'Browse Vendors'}</span>
             </Link>
           </div>

@@ -8,6 +8,8 @@ import { Footer } from './components/common/Footer';
 import { AnnouncementBar } from './components/common/AnnouncementBar';
 import { BusinessProtectedRoute } from './components/business/BusinessProtectedRoute';
 import { AdminProtectedRoute } from './components/admin/AdminProtectedRoute';
+import { IconOrb } from './components/ui/AnimatedIcon';
+import { Loader2 } from 'lucide-react';
 
 // ─── Eager-loaded (always needed immediately) ────────────────────────────────
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -91,7 +93,14 @@ const AdminTransactionsPage = lazyNamed(() => import('./pages/admin/AdminTransac
 // ─── Page Loader Fallback ─────────────────────────────────────────────────────
 const PageLoader: React.FC = () => (
   <div className="flex items-center justify-center min-h-[60vh]">
-    <div className="w-8 h-8 border-2 border-cyan-600 border-t-transparent rounded-full animate-spin" />
+    <div className="flex flex-col items-center gap-4">
+      <div className="relative">
+        <IconOrb icon={Loader2} tone="teal" size="lg" animation="spin" pulse />
+      </div>
+      <span className="text-[10px] font-black uppercase tracking-[0.28em] text-slate-400">
+        Loading
+      </span>
+    </div>
   </div>
 );
 
@@ -102,6 +111,16 @@ const ScrollToTop: React.FC = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, [pathname]);
   return null;
+};
+
+// ─── Route transition wrapper (soft fade-up between pages) ───────────────────
+const RouteTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { pathname } = useLocation();
+  return (
+    <div key={pathname} className="page-enter">
+      {children}
+    </div>
+  );
 };
 
 const admin = (page: React.ReactNode) => (
@@ -130,6 +149,7 @@ export const App: React.FC = () => {
             <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
               <ErrorBoundary>
                 <Suspense fallback={<PageLoader />}>
+                  <RouteTransition>
                   <Routes>
                     {/* Public Routes */}
                     <Route path="/" element={<HomePage />} />
@@ -291,6 +311,7 @@ export const App: React.FC = () => {
                     {/* Fallback 404 */}
                     <Route path="*" element={<NotFoundPage />} />
                   </Routes>
+                  </RouteTransition>
                 </Suspense>
               </ErrorBoundary>
             </main>

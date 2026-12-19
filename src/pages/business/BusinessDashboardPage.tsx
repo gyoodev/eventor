@@ -29,6 +29,7 @@ import { SendOfferModal } from '../../components/business/SendOfferModal';
 import { CustomerRequest, Booking, Business, BusinessOffer } from '../../types';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line } from 'recharts';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { AnimatedIcon, IconOrb } from '../../components/ui/AnimatedIcon';
 
 export const BusinessDashboardPage: React.FC = () => {
   const { language } = useTranslation();
@@ -112,44 +113,48 @@ export const BusinessDashboardPage: React.FC = () => {
 
       <div className="space-y-6">
         {/* Welcome Greeting Banner */}
-        <div className="bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white rounded-3xl p-6 sm:p-8 relative overflow-hidden shadow-md">
-          <div className="absolute right-0 top-0 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-sky-950 to-slate-900 text-white p-6 sm:p-8 shadow-xl shadow-sky-950/20 ring-1 ring-white/10">
+          <div className="pointer-events-none absolute -right-16 -top-20 w-96 h-96 bg-cyan-500/15 rounded-full blur-3xl" />
+          <div className="pointer-events-none absolute -left-20 -bottom-24 w-80 h-80 bg-indigo-500/15 rounded-full blur-3xl" />
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
-            <div>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>{isBg ? 'Бизнес контролен панел' : 'Vendor Dashboard'}</span>
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{isBg ? 'Проверен партньор' : 'Verified Partner'}</span>
-                </span>
+            <div className="flex items-start gap-4">
+              <IconOrb icon={Sparkles} tone="cyan" size="lg" animation="float" pulse className="hidden sm:inline-flex ring-1 ring-white/10" />
+              <div>
+                <div className="flex items-center gap-2 mb-2 flex-wrap">
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+                    <AnimatedIcon icon={Sparkles} size="xs" animation="glow" />
+                    <span>{isBg ? 'Бизнес контролен панел' : 'Vendor Dashboard'}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                    <AnimatedIcon icon={ShieldCheck} size="xs" animation="pop" />
+                    <span>{isBg ? 'Проверен партньор' : 'Verified Partner'}</span>
+                  </span>
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+                  {isBg ? `Добър ден, ${bizName}` : `Welcome, ${bizName}`} 👋
+                </h1>
+                <p className="text-slate-300 text-xs sm:text-sm mt-1.5 max-w-xl leading-relaxed">
+                  {isBg
+                    ? 'Имате нови клиентски запитвания, готови за изпращане на персонални оферти.'
+                    : 'You have incoming qualified leads waiting for tailored proposals.'}
+                </p>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                {isBg ? `Добър ден, ${bizName}` : `Welcome, ${bizName}`} 👋
-              </h1>
-              <p className="text-slate-300 text-xs sm:text-sm mt-1 max-w-xl leading-relaxed">
-                {isBg
-                  ? 'Имате нови клиентски запитвания, готови за изпращане на персонални оферти.'
-                  : 'You have incoming qualified leads waiting for tailored proposals.'}
-              </p>
             </div>
 
             <div className="flex items-center gap-2 sm:gap-3 shrink-0 flex-wrap">
               <Link
                 to="/business/leads"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-95 transition shadow-md shadow-cyan-600/20"
+                className="group inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-95 transition shadow-lg shadow-cyan-600/25"
               >
-                <Zap className="w-4 h-4 text-amber-300" />
+                <AnimatedIcon icon={Zap} size="sm" animation="glow" className="text-amber-300" />
                 <span>{isBg ? `Запитвания (${requests.length})` : `Leads (${requests.length})`}</span>
               </Link>
 
               <Link
                 to="/business/calendar"
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm text-slate-100 bg-white/10 hover:bg-white/20 active:scale-95 transition border border-white/10"
+                className="group inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-bold text-xs sm:text-sm text-slate-100 bg-white/10 hover:bg-white/20 active:scale-95 transition border border-white/10 backdrop-blur-sm"
               >
-                <Calendar className="w-4 h-4" />
+                <AnimatedIcon icon={Calendar} size="sm" animation="hover" />
                 <span>{isBg ? 'Календар' : 'Calendar'}</span>
               </Link>
             </div>

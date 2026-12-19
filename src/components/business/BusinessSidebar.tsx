@@ -17,9 +17,11 @@ import {
   ArrowUpRight,
   ShieldCheck,
   BadgeCheck,
+  LucideIcon,
 } from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { AnimatedIcon } from '../ui/AnimatedIcon';
 
 interface BusinessSidebarProps {
   onNavClick?: () => void;
@@ -27,7 +29,7 @@ interface BusinessSidebarProps {
 
 interface SidebarNavItem {
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: LucideIcon;
   path: string;
   exact?: boolean;
   badge?: string | number;
@@ -153,7 +155,7 @@ export const BusinessSidebar: React.FC<BusinessSidebarProps> = ({ onNavClick }) 
   ];
 
   return (
-    <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm space-y-6">
+    <div className="ep-card p-4 sm:p-5 space-y-6 lg:sticky lg:top-24">
       {/* Business Mini Profile Card */}
       <div className="p-3.5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-md relative overflow-hidden">
         <div className="absolute -right-4 -bottom-4 w-24 h-24 bg-cyan-500/10 rounded-full blur-xl pointer-events-none" />
@@ -209,9 +211,9 @@ export const BusinessSidebar: React.FC<BusinessSidebarProps> = ({ onNavClick }) 
                     end={item.exact}
                     onClick={onNavClick}
                     className={({ isActive }) =>
-                      `flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all ${
+                      `group flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-bold transition-all ${
                         isActive
-                          ? 'bg-gradient-to-r from-cyan-600 to-teal-500 text-white shadow-md shadow-cyan-600/20'
+                          ? 'bg-gradient-to-r from-cyan-600 to-teal-500 text-white shadow-lg shadow-cyan-600/20'
                           : item.highlight
                           ? 'text-cyan-700 bg-cyan-50/60 hover:bg-cyan-100/80 border border-cyan-200/50'
                           : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
@@ -219,7 +221,7 @@ export const BusinessSidebar: React.FC<BusinessSidebarProps> = ({ onNavClick }) 
                     }
                   >
                     <div className="flex items-center gap-2.5 truncate">
-                      <Icon className="w-4 h-4 shrink-0" />
+                      <AnimatedIcon icon={Icon} size="sm" animation="hover" className="shrink-0" />
                       <span className="truncate">{item.label}</span>
                     </div>
 

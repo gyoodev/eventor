@@ -490,7 +490,7 @@ export const Navbar: React.FC = () => {
             <div className="relative">
               <button
                 type="button"
-                className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-cyan-700 relative flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="group w-9 h-9 rounded-full bg-slate-100 hover:bg-cyan-50 text-slate-600 hover:text-cyan-700 relative flex items-center justify-center transition-colors cursor-pointer shrink-0"
                 onClick={() => {
                   setShowNotifs(!showNotifs);
                   setShowUserMenu(false);
@@ -498,9 +498,12 @@ export const Navbar: React.FC = () => {
                 title={language === 'bg' ? 'Известия' : 'Notifications'}
                 aria-label="Notifications"
               >
-                <Bell className="w-4 h-4" />
+                <Bell className="w-4 h-4 transition-transform group-hover:[animation:epIconWiggle_0.8s_ease-in-out]" />
                 {unreadNotifs.length > 0 && (
-                  <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-600 ring-2 ring-white"></span>
+                  <>
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-600 ring-2 ring-white z-10" />
+                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-cyan-500 animate-ping" />
+                  </>
                 )}
               </button>
 

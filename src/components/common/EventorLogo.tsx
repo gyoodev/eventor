@@ -45,7 +45,7 @@ export const EventorLogo: React.FC<EventorLogoProps> = ({
   // Vector Icon Component: Futuristic Origami Faceted 'E' with Quantum Celebration Star
   const LogoIcon = (
     <div
-      className="relative flex items-center justify-center shrink-0 group-hover:scale-105 transition-all duration-300"
+      className="relative flex items-center justify-center shrink-0 ep-icon-float group-hover:[animation:none] group-hover:scale-105 transition-all duration-300"
       style={{ width: currentSize.icon, height: currentSize.icon }}
     >
       {/* Outer ambient cyber glow */}
