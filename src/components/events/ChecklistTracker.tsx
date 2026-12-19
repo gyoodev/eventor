@@ -3,6 +3,8 @@ import { CustomerEvent, EventTask } from '../../types';
 import { storage } from '../../services/storageService';
 import { useToast } from '../common/ToastContext';
 import { useTranslation } from '../../i18n/LanguageContext';
+import { ListChecks, Plus, Trash2, CheckCircle2 } from 'lucide-react';
+import { IconOrb } from '../ui/AnimatedIcon';
 
 interface ChecklistTrackerProps {
   event: CustomerEvent;
@@ -71,85 +73,111 @@ export const ChecklistTracker: React.FC<ChecklistTrackerProps> = ({ event }) => 
   };
 
   return (
-    <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
+    <div className="ep-card p-5 sm:p-6">
       {/* Header & Progress */}
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <div>
-          <h5 className="fw-bold text-dark mb-0">
-            {language === 'bg' ? 'Контролен списък за планиране' : 'Event Planning Checklist'}
-          </h5>
-          <span className="text-muted small">
-            {language === 'bg'
-              ? `${completedCount} от ${tasks.length} задачи изпълнени (${progressPercent}%)`
-              : `${completedCount} of ${tasks.length} tasks completed (${progressPercent}%)`}
-          </span>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div className="flex items-center gap-3 min-w-0">
+          <IconOrb icon={ListChecks} tone="cyan" size="md" animation="float" />
+          <div className="min-w-0">
+            <h5 className="font-black text-slate-900 text-base tracking-tight">
+              {language === 'bg' ? 'Контролен списък за планиране' : 'Event Planning Checklist'}
+            </h5>
+            <span className="text-slate-500 text-xs font-medium">
+              {language === 'bg'
+                ? `${completedCount} от ${tasks.length} задачи изпълнени (${progressPercent}%)`
+                : `${completedCount} of ${tasks.length} tasks completed (${progressPercent}%)`}
+            </span>
+          </div>
         </div>
-        <span className="badge bg-primary px-3 py-2 rounded-pill fs-7">
+        <span
+          className={`inline-flex items-center gap-1.5 self-start sm:self-auto px-3 py-1.5 rounded-full text-[11px] font-extrabold border shrink-0 ${
+            progressPercent === 100
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+              : 'bg-gradient-to-r from-cyan-50 to-teal-50 text-cyan-800 border-cyan-200'
+          }`}
+        >
+          {progressPercent === 100 && <CheckCircle2 className="w-3.5 h-3.5" />}
           {progressPercent === 100
-            ? (language === 'bg' ? 'Всички са изпълнени 🎉' : 'All Completed 🎉')
-            : (language === 'bg' ? 'В процес' : 'In Progress')}
+            ? language === 'bg'
+              ? 'Всички са изпълнени 🎉'
+              : 'All Completed 🎉'
+            : language === 'bg'
+            ? 'В процес'
+            : 'In Progress'}
         </span>
       </div>
 
-      <div className="progress mb-4" style={{ height: '8px' }}>
+      <div className="h-2 bg-slate-100 rounded-full overflow-hidden mb-5">
         <div
-          className="progress-bar bg-success"
-          role="progressbar"
-          style={{ width: `${progressPercent}%`, transition: 'width 0.25s ease' }}
-        ></div>
+          className="h-full rounded-full bg-gradient-to-r from-cyan-500 via-teal-400 to-emerald-400 transition-all duration-500"
+          style={{ width: `${progressPercent}%` }}
+        />
       </div>
 
       {/* Task List */}
-      <div className="d-flex flex-column gap-2 mb-4">
+      <div className="flex flex-col gap-2 mb-5">
         {tasks.map((task) => (
           <div
             key={task.id}
-            className={`p-3 rounded-3 border d-flex align-items-center justify-content-between transition-all ${
-              task.completed ? 'bg-light border-light-subtle text-muted' : 'bg-white border-light shadow-xs'
+            className={`p-3.5 rounded-2xl border flex items-center justify-between gap-3 transition-all ${
+              task.completed
+                ? 'bg-slate-50 border-slate-200/70 text-slate-400'
+                : 'bg-white border-slate-200/80 hover:border-cyan-200 hover:shadow-sm'
             }`}
           >
-            <div className="d-flex align-items-center gap-3">
+            <label className="flex items-center gap-3 min-w-0 cursor-pointer">
               <input
                 type="checkbox"
-                className="form-check-input mt-0 fs-5 cursor-pointer"
+                className="w-4 h-4 rounded accent-cyan-600 cursor-pointer shrink-0"
                 checked={task.completed}
                 onChange={() => handleToggle(task.id)}
               />
-              <div>
-                <span className={`fw-medium ${task.completed ? 'text-decoration-line-through text-muted' : 'text-dark'}`}>
-                  {task.title}
+              <span
+                className={`text-sm font-semibold truncate ${
+                  task.completed ? 'line-through text-slate-400' : 'text-slate-800'
+                }`}
+              >
+                {task.title}
+              </span>
+              {task.category && (
+                <span className="hidden sm:inline-flex px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200 shrink-0">
+                  {getCategoryName(task.category)}
                 </span>
-                {task.category && (
-                  <span className="badge bg-secondary bg-opacity-10 text-secondary ms-2 small" style={{ fontSize: '0.7rem' }}>
-                    {getCategoryName(task.category)}
-                  </span>
-                )}
-              </div>
-            </div>
+              )}
+            </label>
 
             <button
-              className="btn btn-sm btn-link text-muted p-0"
+              type="button"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition-colors cursor-pointer shrink-0"
               onClick={() => handleDeleteTask(task.id)}
               title={language === 'bg' ? 'Изтрий задача' : 'Delete task'}
             >
-              <i className="bi bi-trash"></i>
+              <Trash2 className="w-4 h-4" />
             </button>
           </div>
         ))}
+        {tasks.length === 0 && (
+          <div className="py-8 text-center text-slate-400 text-xs font-medium rounded-2xl bg-slate-50 border border-dashed border-slate-200">
+            {language === 'bg' ? 'Все още няма добавени задачи' : 'No tasks added yet'}
+          </div>
+        )}
       </div>
 
       {/* Add New Task Form */}
-      <form onSubmit={handleAddTask} className="d-flex gap-2 pt-3 border-top">
+      <form onSubmit={handleAddTask} className="flex flex-col sm:flex-row gap-2 pt-4 border-t border-slate-100">
         <input
           type="text"
-          className="form-control rounded-3"
-          placeholder={language === 'bg' ? 'Добави нова задача (напр. Потвърди поръчката на торта)...' : 'Add custom task (e.g. Confirm wine delivery)...'}
+          className="ep-input flex-1 !text-xs"
+          placeholder={
+            language === 'bg'
+              ? 'Добави нова задача (напр. Потвърди поръчката на тортата)...'
+              : 'Add custom task (e.g. Confirm cake order)...'
+          }
           value={newTitle}
           onChange={(e) => setNewTitle(e.target.value)}
         />
         <select
-          className="form-select rounded-3"
-          style={{ width: 140 }}
+          className="ep-input sm:w-36 !text-xs cursor-pointer"
           value={newCategory}
           onChange={(e) => setNewCategory(e.target.value)}
         >
@@ -161,8 +189,12 @@ export const ChecklistTracker: React.FC<ChecklistTrackerProps> = ({ event }) => 
           <option value="Decor">{language === 'bg' ? 'Декорация' : 'Decor'}</option>
           <option value="Guests">{language === 'bg' ? 'Гости' : 'Guests'}</option>
         </select>
-        <button type="submit" className="btn btn-primary rounded-pill px-4 text-nowrap">
-          <i className="bi bi-plus-lg me-1"></i> {language === 'bg' ? 'Добави' : 'Add Task'}
+        <button
+          type="submit"
+          className="btn-primary-modern inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-extrabold whitespace-nowrap cursor-pointer"
+        >
+          <Plus className="w-3.5 h-3.5" />
+          {language === 'bg' ? 'Добави' : 'Add Task'}
         </button>
       </form>
     </div>

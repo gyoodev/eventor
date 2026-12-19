@@ -220,7 +220,7 @@ export const BusinessDashboardPage: React.FC = () => {
         </div>
 
         {/* 4 Dynamic Metric KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="ep-metrics">
           <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs">
             <div className="flex items-center justify-between mb-2">
               <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">

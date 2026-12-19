@@ -98,7 +98,7 @@ export const CustomerReviewsPage: React.FC = () => {
     <div className="min-h-[85vh] bg-slate-50 py-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
-        <div className="mb-8">
+        <div className="ep-panel-heading mb-8">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold mb-3">
             <ShieldCheck className="w-4 h-4 text-emerald-600" />
             <span>{language === 'bg' ? '100% Проверени оценки' : '100% Verified Reviews'}</span>

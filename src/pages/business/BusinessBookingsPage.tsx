@@ -185,7 +185,7 @@ export const BusinessBookingsPage: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-5">
             {bookings.map((b) => {
               const isCash = b.paymentMethod === 'CASH';
               const isDepositPaid = b.depositStatus === 'PAID' || !isCash;

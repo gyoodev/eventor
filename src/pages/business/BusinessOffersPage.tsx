@@ -61,7 +61,7 @@ export const BusinessOffersPage: React.FC = () => {
             {offers.map((off) => (
               <div
                 key={off.id}
-                className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm hover:border-cyan-500/30 transition-all flex flex-col justify-between"
+                className="ep-border-flow shadow-sm p-5 sm:p-7 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex justify-between items-start gap-4 mb-3">

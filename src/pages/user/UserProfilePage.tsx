@@ -364,13 +364,14 @@ export const UserProfilePage: React.FC = () => {
           </div>
 
           {/* Profile Identity Bar */}
-          <div className="px-6 sm:px-8 pb-6 pt-2 relative">
+          <div className="ep-mesh px-6 sm:px-8 pb-6 pt-2 relative">
+            <div className="ep-flow-line absolute inset-x-0 top-0" />
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               {/* Avatar + Info Block (Avatar floats up, text stays crisp on white) */}
               <div className="flex flex-col sm:flex-row sm:items-center gap-6">
                 {/* Avatar with Gradient Ring Protruding into Cover */}
                 <div className="relative shrink-0 -mt-16 sm:-mt-20 group z-10">
-                  <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl p-1 bg-gradient-to-tr from-cyan-500 via-teal-400 to-sky-300 shadow-2xl ring-4 ring-white">
+                  <div className="ep-lift w-28 h-28 sm:w-32 sm:h-32 rounded-3xl p-1 bg-gradient-to-tr from-cyan-500 via-teal-400 to-sky-300 shadow-2xl ring-4 ring-white">
                     {avatar ? (
                       <img
                         src={avatar}

@@ -78,6 +78,7 @@ export const BusinessSettingsPage: React.FC = () => {
           <div className="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm space-y-6">
             <h3 className="text-lg font-black text-slate-900">
               {isBg ? 'Данни за представяне в каталога' : 'Directory Listing Details'}
+              <span className="ep-flow-line mt-3 block w-24" />
             </h3>
 
             <form onSubmit={handleSaveProfile} className="space-y-4">

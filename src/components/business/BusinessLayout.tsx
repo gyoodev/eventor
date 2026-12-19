@@ -14,7 +14,15 @@ import {
   Calendar,
   Briefcase,
   Layers,
+  ChartNoAxesCombined, Wallet, Settings, Images, BadgePercent, Tags, Send, CalendarCheck,
 } from 'lucide-react';
+import { IconOrb } from '../ui/AnimatedIcon';
+
+const sections = {
+  analytics: ChartNoAxesCombined, finances: Wallet, settings: Settings, portfolio: Images,
+  promotions: BadgePercent, packages: Layers, offers: Tags, leads: Send,
+  bookings: CalendarCheck, calendar: Calendar, reviews: Star,
+};
 
 interface BusinessLayoutProps {
   children: React.ReactNode;
@@ -31,6 +39,7 @@ export const BusinessLayout: React.FC<BusinessLayoutProps> = ({
 }) => {
   const { isBg } = useTranslation();
   const location = useLocation();
+  const section = location.pathname.split('/')[2] as keyof typeof sections;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -43,7 +52,7 @@ export const BusinessLayout: React.FC<BusinessLayoutProps> = ({
     <div className="min-h-screen bg-slate-50/70 py-6 sm:py-8 px-4 sm:px-6 lg:px-8">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Top Business Status & Quick Action Bar */}
-        <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="ep-glass rounded-3xl p-4 sm:px-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="relative">
@@ -63,10 +72,10 @@ export const BusinessLayout: React.FC<BusinessLayoutProps> = ({
                   <h2 className="text-lg sm:text-xl font-black text-slate-900 tracking-tight">
                     {currentBiz?.name || currentUser?.name || 'Бизнес Партньор'}
                   </h2>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                  {currentBiz?.verified && <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-emerald-50 text-emerald-700 border border-emerald-200">
                     <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
                     <span>{isBg ? 'Проверен' : 'Verified'}</span>
-                  </span>
+                  </span>}
                   <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">
                     <Briefcase className="w-3 h-3 text-cyan-600" />
                     <span>{currentBiz?.categoryName || 'Сватбени услуги'}</span>
@@ -82,7 +91,8 @@ export const BusinessLayout: React.FC<BusinessLayoutProps> = ({
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-slate-100 text-slate-700 hover:bg-slate-200 transition"
+              aria-expanded={mobileMenuOpen}
+              className="lg:hidden shrink-0 inline-flex items-center justify-center w-10 h-10 rounded-2xl bg-slate-900 text-white hover:bg-cyan-800 transition"
               aria-label="Toggle Business Menu"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -116,13 +126,13 @@ export const BusinessLayout: React.FC<BusinessLayoutProps> = ({
               <ArrowUpRight className="w-3.5 h-3.5 text-slate-500" />
             </Link>
 
-            {actions}
+            {!activeTitle && !activeSubtitle && actions}
           </div>
         </div>
 
         {/* Mobile Sidebar Overlay Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden">
+          <div className="lg:hidden">
             <BusinessSidebar onNavClick={() => setMobileMenuOpen(false)} />
           </div>
         )}
@@ -135,11 +145,12 @@ export const BusinessLayout: React.FC<BusinessLayoutProps> = ({
           </aside>
 
           {/* Main Content Body */}
-          <main className="lg:col-span-9 xl:col-span-9 space-y-6">
+          <main className="min-w-0 lg:col-span-9 space-y-6">
             {/* Optional Context Header */}
             {(activeTitle || activeSubtitle) && (
-              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
+              <div className="ep-panel-heading flex flex-wrap items-center gap-4">
+                <IconOrb icon={sections[section] || Briefcase} tone="indigo" size="lg" />
+                <div className="flex-1 min-w-[min(100%,14rem)]">
                   {activeTitle && (
                     <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
                       {activeTitle}

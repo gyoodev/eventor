@@ -1,12 +1,15 @@
 import React from 'react';
-import { SlidersHorizontal, RotateCcw, Star, CheckCircle2, Zap } from 'lucide-react';
+import { SlidersHorizontal, RotateCcw, CheckCircle2, Zap } from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { CitySelect } from '../common/CitySelect';
+import { AnimatedIcon, IconOrb } from '../ui/AnimatedIcon';
 
 export interface FilterState {
   category: string;
   city: string;
+  date: string;
+  minPrice: number;
   maxPrice: number;
   minRating: number;
   verifiedOnly: boolean;
@@ -29,6 +32,12 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 }) => {
   const { language } = useTranslation();
   const categories = storage.getCategories();
+  const [sliderLimit, setSliderLimit] = React.useState(4000);
+  React.useEffect(() => {
+    if (Number.isFinite(filters.maxPrice)) {
+      setSliderLimit(limit => Math.max(limit, Math.ceil(filters.maxPrice / 50) * 50 + 50));
+    }
+  }, [filters.maxPrice]);
 
   const getCategoryDisplayName = (name: string) => {
     if (language !== 'bg') return name;
@@ -49,20 +58,20 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
     return map[name] || name;
   };
 
+  const labelClass = 'block text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400 mb-2';
+
   return (
-    <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-6">
+    <div className="ep-card p-5 sm:p-6 space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between pb-4 border-b border-slate-100">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-cyan-50 border border-cyan-100 flex items-center justify-center text-cyan-600">
-            <SlidersHorizontal className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="font-extrabold text-sm text-slate-900">
+      <div className="flex items-center justify-between pb-4 border-b border-slate-100 gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <IconOrb icon={SlidersHorizontal} tone="cyan" size="sm" animation="hover" />
+          <div className="min-w-0">
+            <h3 className="font-extrabold text-sm text-slate-900 truncate">
               {language === 'bg' ? 'Филтриране' : 'Refine Search'}
             </h3>
-            <span className="text-xs text-slate-500 font-medium">
-              {totalResults} {language === 'bg' ? 'намерени профила' : 'verified matches'}
+            <span className="text-[11px] text-slate-500 font-semibold">
+              {totalResults} {language === 'bg' ? 'намерени профила' : 'matches'}
             </span>
           </div>
         </div>
@@ -70,20 +79,18 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
         <button
           type="button"
           onClick={onReset}
-          className="inline-flex items-center gap-1 text-xs font-bold text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+          className="group inline-flex items-center gap-1 text-[11px] font-bold text-slate-400 hover:text-rose-600 transition-colors cursor-pointer shrink-0"
         >
-          <RotateCcw className="w-3 h-3" />
+          <RotateCcw className="w-3 h-3 transition-transform group-hover:-rotate-180 duration-500" />
           <span>{language === 'bg' ? 'Изчисти' : 'Reset'}</span>
         </button>
       </div>
 
       {/* Category */}
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-          {language === 'bg' ? 'Категория на услугата' : 'Service Category'}
-        </label>
+        <label className={labelClass}>{language === 'bg' ? 'Категория на услугата' : 'Service Category'}</label>
         <select
-          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 cursor-pointer"
+          className="ep-input cursor-pointer"
           value={filters.category}
           onChange={(e) => onChange({ ...filters, category: e.target.value })}
         >
@@ -100,11 +107,9 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
 
       {/* Location / City */}
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-          {language === 'bg' ? 'Локация / Град' : 'Location / City'}
-        </label>
+        <label className={labelClass}>{language === 'bg' ? 'Локация / Град' : 'Location / City'}</label>
         <CitySelect
-          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 cursor-pointer"
+          className="ep-input cursor-pointer"
           value={filters.city}
           onChange={(val) => onChange({ ...filters, city: val })}
           language={language}
@@ -114,113 +119,119 @@ export const FilterPanel: React.FC<FilterPanelProps> = ({
       </div>
 
       {/* Event Type */}
+      <label className={labelClass}>
+        {language === 'bg' ? 'Дата' : 'Event date'}
+        <input type="date" className="ep-input mt-2" value={filters.date}
+          onChange={e => onChange({ ...filters, date: e.target.value })} />
+      </label>
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-          {language === 'bg' ? 'Тип събитие' : 'Event Type'}
-        </label>
+        <label className={labelClass}>{language === 'bg' ? 'Събития в портфолиото' : 'Portfolio event type'}</label>
         <select
-          className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-cyan-500 cursor-pointer"
+          className="ep-input cursor-pointer"
           value={filters.eventType}
           onChange={(e) => onChange({ ...filters, eventType: e.target.value })}
         >
           <option value="">{language === 'bg' ? 'Всички събития' : 'Any Event Type'}</option>
           <option value="Wedding">{language === 'bg' ? 'Сватба' : 'Wedding'}</option>
           <option value="Birthday">{language === 'bg' ? 'Рожден ден' : 'Birthday'}</option>
-          <option value="Corporate Event">{language === 'bg' ? 'Корпоративно събитие' : 'Corporate Event'}</option>
+          <option value="Corporate">{language === 'bg' ? 'Корпоративно събитие' : 'Corporate Event'}</option>
           <option value="Party">{language === 'bg' ? 'Парти' : 'Party'}</option>
           <option value="Baptism">{language === 'bg' ? 'Кръщене' : 'Baptism'}</option>
           <option value="Anniversary">{language === 'bg' ? 'Годишнина' : 'Anniversary'}</option>
+          <option value="Other">{language === 'bg' ? 'Други' : 'Other'}</option>
         </select>
       </div>
 
       {/* Maximum Price Slider */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <label className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            {language === 'bg' ? 'Макс. начална цена' : 'Max Starting Price'}
-          </label>
-          <span className="px-2.5 py-0.5 rounded-lg text-xs font-extrabold bg-cyan-50 text-cyan-700 border border-cyan-200">
-            €{filters.maxPrice}
+          <label className={labelClass + ' !mb-0'}>{language === 'bg' ? 'Макс. начална цена' : 'Max Starting Price'}</label>
+          <span className="px-2.5 py-0.5 rounded-lg text-[11px] font-black font-mono bg-cyan-50 text-cyan-700 border border-cyan-200">
+            {Number.isFinite(filters.maxPrice)
+              ? `${filters.minPrice ? `€${filters.minPrice} – ` : ''}€${filters.maxPrice}`
+              : filters.minPrice ? `€${filters.minPrice}+` : language === 'bg' ? 'Без лимит' : 'Any'}
           </span>
         </div>
-        <input
-          type="range"
-          min="50"
-          max="4000"
-          step="50"
-          value={filters.maxPrice}
-          onChange={(e) => onChange({ ...filters, maxPrice: Number(e.target.value) })}
-          className="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-cyan-600"
-        />
-        <div className="flex justify-between text-[11px] text-slate-400 font-semibold mt-1">
-          <span>€50</span>
-          <span>€4,000+</span>
+        <div className="relative pt-1">
+          <input
+            type="range"
+            min="50"
+            max={sliderLimit}
+            step="50"
+            value={Math.min(filters.maxPrice, sliderLimit)}
+            onChange={(e) => onChange({ ...filters, minPrice: 0, maxPrice: Number(e.target.value) === sliderLimit ? Infinity : Number(e.target.value) })}
+            className="w-full h-2 rounded-full appearance-none cursor-pointer accent-cyan-600 bg-slate-100"
+            aria-label={language === 'bg' ? 'Максимална цена' : 'Max price'}
+          />
+          <div className="flex justify-between text-[10px] text-slate-400 font-bold mt-1.5">
+            <span>€50</span>
+            <span>€{sliderLimit.toLocaleString()}+</span>
+          </div>
         </div>
       </div>
 
       {/* Minimum Rating */}
       <div>
-        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5">
-          {language === 'bg' ? 'Минимален рейтинг' : 'Minimum Rating'}
-        </label>
-        <div className="space-y-2">
+        <label className={labelClass}>{language === 'bg' ? 'Минимален рейтинг' : 'Minimum Rating'}</label>
+        <div className="grid grid-cols-1 gap-1.5">
           {[
             { label: language === 'bg' ? 'Всички оценки' : 'Any Rating', value: 0 },
             { label: language === 'bg' ? '★ 4.5 и нагоре' : '★ 4.5 & above', value: 4.5 },
-            { label: language === 'bg' ? '★ 4.8 и нагоре (Топ препоръчани)' : '★ 4.8 & above (Top Rated)', value: 4.8 },
-          ].map((r) => (
-            <label
-              key={r.value}
-              className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-xs font-semibold cursor-pointer transition-all ${
-                filters.minRating === r.value
-                  ? 'bg-cyan-50 border-cyan-300 text-cyan-900 shadow-xs'
-                  : 'bg-slate-50 border-slate-200/80 text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <input
-                type="radio"
-                name="minRating"
-                checked={filters.minRating === r.value}
-                onChange={() => onChange({ ...filters, minRating: r.value })}
-                className="accent-cyan-600"
-              />
-              <span>{r.label}</span>
-            </label>
-          ))}
+            { label: language === 'bg' ? '★ 4.8 и нагоре (Топ)' : '★ 4.8 & above (Top Rated)', value: 4.8 },
+          ].map((r) => {
+            const active = filters.minRating === r.value;
+            return (
+              <label
+                key={r.value}
+                className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-xs font-semibold cursor-pointer transition-all ${
+                  active
+                    ? 'bg-gradient-to-r from-cyan-50 to-teal-50 border-cyan-300 text-cyan-900 shadow-xs'
+                    : 'bg-slate-50/70 border-slate-200/80 text-slate-600 hover:bg-white hover:border-slate-300'
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="minRating"
+                  checked={active}
+                  onChange={() => onChange({ ...filters, minRating: r.value })}
+                  className="accent-cyan-600"
+                />
+                <span>{r.label}</span>
+              </label>
+            );
+          })}
         </div>
       </div>
 
       {/* Trust & Features Switches */}
-      <div className="pt-4 border-t border-slate-100 space-y-3">
-        {/* Verified Only */}
-        <label className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:bg-slate-100 transition">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+      <div className="pt-4 border-t border-slate-100 space-y-2.5">
+        <label className="group flex items-center justify-between px-3 py-3 rounded-2xl bg-slate-50/80 border border-slate-200/80 cursor-pointer hover:bg-white hover:border-emerald-200 transition-all">
+          <span className="flex items-center gap-2">
+            <AnimatedIcon icon={CheckCircle2} size="sm" animation="hover" className="text-emerald-600" />
             <span className="text-xs font-bold text-slate-800">
               {language === 'bg' ? 'Само проверени бизнеси' : 'Verified Vendors Only'}
             </span>
-          </div>
+          </span>
           <input
             type="checkbox"
             checked={filters.verifiedOnly}
             onChange={(e) => onChange({ ...filters, verifiedOnly: e.target.checked })}
-            className="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 accent-cyan-600 cursor-pointer"
+            className="w-4 h-4 rounded accent-cyan-600 cursor-pointer"
           />
         </label>
 
-        {/* Instant Booking */}
-        <label className="flex items-center justify-between p-3 rounded-2xl bg-slate-50 border border-slate-200/80 cursor-pointer hover:bg-slate-100 transition">
-          <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-amber-500" />
+        <label className="group flex items-center justify-between px-3 py-3 rounded-2xl bg-slate-50/80 border border-slate-200/80 cursor-pointer hover:bg-white hover:border-amber-200 transition-all">
+          <span className="flex items-center gap-2">
+            <AnimatedIcon icon={Zap} size="sm" animation="hover" className="text-amber-500" />
             <span className="text-xs font-bold text-slate-800">
-              {language === 'bg' ? 'С директна резервация' : 'Instant Booking Available'}
+              {language === 'bg' ? 'С директна резервация' : 'Instant Booking'}
             </span>
-          </div>
+          </span>
           <input
             type="checkbox"
             checked={filters.instantBookingOnly}
             onChange={(e) => onChange({ ...filters, instantBookingOnly: e.target.checked })}
-            className="w-4 h-4 rounded text-cyan-600 focus:ring-cyan-500 accent-cyan-600 cursor-pointer"
+            className="w-4 h-4 rounded accent-cyan-600 cursor-pointer"
           />
         </label>
       </div>

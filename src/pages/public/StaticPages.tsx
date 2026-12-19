@@ -5,6 +5,9 @@ import { useTranslation } from '../../i18n/LanguageContext';
 import { storage } from '../../services/storageService';
 import { PayPalCheckoutModal, PayPalSuccessResult } from '../../components/common/PayPalCheckoutModal';
 import { PayPalCheckoutItem, SubscriptionPlan } from '../../types';
+import { PageHero, SectionHeading } from '../../components/ui/PageHero';
+import { AnimatedIcon, IconOrb } from '../../components/ui/AnimatedIcon';
+import { Reveal } from '../../components/ui/Reveal';
 import {
   Sparkles,
   Send,
@@ -34,187 +37,301 @@ import {
   Lock,
 } from 'lucide-react';
 
+/* =========================================================================
+   HOW IT WORKS PAGE
+   ========================================================================= */
+
 export const HowItWorksPage: React.FC = () => {
   const { language } = useTranslation();
   const isBg = language === 'bg';
 
+  const hostSteps = [
+    {
+      num: '01',
+      Icon: Sparkles,
+      title: isBg ? 'Създайте събитие' : 'Create Event Workspace',
+      desc: isBg
+        ? 'Посочете тип събитие (сватба, рожден ден, корпоративно), брой гости, град и ориентировъчен бюджет.'
+        : 'Specify event type (Wedding, Birthday, Corporate), guest count, city, and target budget.',
+    },
+    {
+      num: '02',
+      Icon: Send,
+      title: isBg ? 'Заявете оферти' : 'Request Service Quotes',
+      desc: isBg
+        ? 'Изпратете изискванията си едновременно до топ местни фотографи, кетъринг компании, диджеи и зали.'
+        : 'Broadcast requirements to top local photographers, caterers, DJs, and venues.',
+    },
+    {
+      num: '03',
+      Icon: Sliders,
+      title: isBg ? 'Сравнете предложения' : 'Compare Side-by-Side',
+      desc: isBg
+        ? 'Прегледайте цени, включени услуги, портфолио, отзиви от клиенти и време за реакция в удобна матрица.'
+        : 'Review prices, included deliverables, past client reviews, and response times in our comparison matrix.',
+    },
+    {
+      num: '04',
+      Icon: ShieldCheck,
+      title: isBg ? 'Резервирайте със сигурност' : 'Book with Escrow Protection',
+      desc: isBg
+        ? 'Потвърдете резервацията с 20% капаро, защитено чрез PayPal ескроу до самото събитие.'
+        : 'Lock in your booking with a 20% deposit held securely via PayPal until the event.',
+    },
+  ];
+
+  const vendorSteps = [
+    {
+      num: '01',
+      Icon: Building2,
+      title: isBg ? 'Създайте профил и портфолио' : 'Build Profile & Portfolio',
+      desc: isBg
+        ? 'Покажете своите галерии, пакети, цени, градове на обслужване и професионални сертификати.'
+        : 'Showcase your photo galleries, packages, pricing, service areas, and company credentials.',
+    },
+    {
+      num: '02',
+      Icon: Bell,
+      title: isBg ? 'Получавайте реални запитвания' : 'Receive Matched Leads',
+      desc: isBg
+        ? 'Получавайте мигновени известия щом клиент във вашия регион и категория пусне запитване.'
+        : 'Get instant notifications when customers in your category and location submit requests.',
+    },
+    {
+      num: '03',
+      Icon: Zap,
+      title: isBg ? 'Изпращайте оферти за секунди' : 'Send Offers in Seconds',
+      desc: isBg
+        ? 'Използвайте нашия удобен интерфейс за изпращане на персонализирани предложения с детайлни услуги.'
+        : 'Use our streamlined creator to send professional offers with custom deliverables.',
+    },
+    {
+      num: '04',
+      Icon: CalendarCheck,
+      title: isBg ? 'Потвърдени резервации' : 'Get Confirmed Bookings',
+      desc: isBg
+        ? 'Получавайте капаро директно през PayPal, управлявайте датите в календара си и трупайте реални отзиви.'
+        : 'Receive instant deposit payout notifications, sync dates to your calendar, and grow client reviews.',
+    },
+  ];
+
   return (
-    <div className="min-h-screen bg-slate-50/60 py-12 pb-20">
-      <div className="container mx-auto px-4 max-w-7xl">
-        {/* Header */}
-        <div className="text-center max-w-3xl mx-auto mb-14">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-cyan-100 text-cyan-800 mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
-            <span>{isBg ? 'Как работи' : 'How It Works'}</span>
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">
-            {isBg
-              ? 'Планиране с лекота. Проверени професионалисти.'
-              : 'Effortless Planning. Verified Professionals.'}
-          </h1>
-          <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-            {isBg
-              ? 'Eventor свързва организаторите на лични и корпоративни събития с водещите проверени доставчици на услуги в България.'
-              : "Eventor seamlessly bridges private & corporate event hosts with Europe's premier verified event vendors."}
-          </p>
-        </div>
+    <div className="min-h-screen bg-slate-50">
+      <PageHero
+        variant="dark"
+        size="lg"
+        align="center"
+        eyebrow={isBg ? 'Как работи' : 'How It Works'}
+        eyebrowIcon={Sparkles}
+        icon={Sparkles}
+        tone="cyan"
+        iconAnimation="float"
+        title={
+          isBg ? (
+            <>
+              Планиране с лекота.{' '}
+              <span className="ep-text-gradient">Проверени професионалисти.</span>
+            </>
+          ) : (
+            <>
+              Effortless Planning.{' '}
+              <span className="ep-text-gradient">Verified Professionals.</span>
+            </>
+          )
+        }
+        description={
+          isBg
+            ? 'Eventor свързва организаторите на лични и корпоративни събития с водещите проверени доставчици на услуги в България.'
+            : "Eventor seamlessly bridges private & corporate event hosts with Europe's premier verified event vendors."
+        }
+      />
 
+      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 pb-20 space-y-10">
         {/* Customer Flow */}
-        <div className="bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-slate-200/80 mb-12">
-          <div className="text-center max-w-xl mx-auto mb-8">
-            <span className="text-xs font-extrabold text-cyan-700 uppercase tracking-wider block mb-1">
-              {isBg ? 'Лесен процес в 4 стъпки' : 'Simple 4-Step Process'}
-            </span>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-              {isBg ? 'За Организатори и Клиенти' : 'For Event Planners & Hosts'}
-            </h2>
-          </div>
+        <Reveal>
+          <section className="ep-card ep-card-sheen p-6 sm:p-10 lg:p-12">
+            <SectionHeading
+              align="center"
+              eyebrow={isBg ? 'Лесен процес в 4 стъпки' : 'Simple 4-Step Process'}
+              icon={Users}
+              tone="cyan"
+              title={
+                isBg ? (
+                  <>
+                    За Организатори и <span className="ep-text-gradient">Клиенти</span>
+                  </>
+                ) : (
+                  <>
+                    For Event Planners &amp; <span className="ep-text-gradient">Hosts</span>
+                  </>
+                )
+              }
+              className="mb-10"
+            />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              {
-                num: '01',
-                Icon: Sparkles,
-                title: isBg ? 'Създайте събитие' : 'Create Event Workspace',
-                desc: isBg
-                  ? 'Посочете тип събитие (сватба, рожден ден, корпоративно), брой гости, град и ориентировъчен бюджет.'
-                  : 'Specify event type (Wedding, Birthday, Corporate), guest count, city, and target budget.',
-              },
-              {
-                num: '02',
-                Icon: Send,
-                title: isBg ? 'Заявете оферти' : 'Request Service Quotes',
-                desc: isBg
-                  ? 'Изпратете изискванията си едновременно до топ местни фотографи, кетъринг компании, диджеи и зали.'
-                  : 'Broadcast requirements to top local photographers, caterers, DJs, and venues.',
-              },
-              {
-                num: '03',
-                Icon: Sliders,
-                title: isBg ? 'Сравнете предложения' : 'Compare Side-by-Side',
-                desc: isBg
-                  ? 'Прегледайте цени, включени услуги, портфолио, отзиви от клиенти и време за реакция в удобна матрица.'
-                  : 'Review prices, included deliverables, past client reviews, and response times in our comparison matrix.',
-              },
-              {
-                num: '04',
-                Icon: ShieldCheck,
-                title: isBg ? 'Резервирайте със сигурност' : 'Book with Escrow Protection',
-                desc: isBg
-                  ? 'Потвърдете резервацията с 20% капаро, защитено чрез PayPal ескроу до самото събитие.'
-                  : 'Lock in your booking with a 20% deposit held securely via PayPal until the event.',
-              },
-            ].map((s) => {
-              const StepIcon = s.Icon;
-              return (
-                <div
-                  key={s.num}
-                  className="p-6 rounded-2xl bg-slate-50/80 border border-slate-200/60 flex flex-col justify-between hover:border-cyan-300 transition-all group"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className="text-3xl font-black text-cyan-600 font-mono">{s.num}</span>
-                      <div className="w-10 h-10 rounded-xl bg-cyan-100/70 text-cyan-700 flex items-center justify-center group-hover:bg-cyan-600 group-hover:text-white transition-colors">
-                        <StepIcon className="w-5 h-5" />
+            <div className="relative">
+              {/* Flow connector on desktop */}
+              <div
+                className="hidden lg:block absolute top-[3.25rem] left-[8%] right-[8%] ep-dashed-flow opacity-70"
+                aria-hidden="true"
+              />
+
+              <div className="relative grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {hostSteps.map((s, idx) => {
+                  const StepIcon = s.Icon;
+                  return (
+                    <Reveal key={s.num} delay={idx * 90}>
+                      <div className="group relative h-full rounded-3xl bg-gradient-to-b from-white to-slate-50/90 border border-slate-200/80 p-6 shadow-sm hover:shadow-xl hover:shadow-cyan-600/10 hover:border-cyan-300/80 transition-all duration-300 ep-lift">
+                        <div className="flex items-center justify-between mb-5">
+                          <span className="text-4xl font-black text-cyan-600/90 font-mono tracking-tight">
+                            {s.num}
+                          </span>
+                          <IconOrb
+                            icon={StepIcon}
+                            tone="cyan"
+                            size="md"
+                            animation="wiggle"
+                            pulse={idx === 0}
+                          />
+                        </div>
+                        <h3 className="font-extrabold text-slate-900 text-base sm:text-lg mb-2 tracking-tight">
+                          {s.title}
+                        </h3>
+                        <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">
+                          {s.desc}
+                        </p>
+                        <div className="mt-5 pt-4 border-t border-slate-100 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-cyan-700/80">
+                          <span>
+                            {isBg ? `Стъпка ${s.num}` : `Step ${s.num}`}
+                          </span>
+                          <ArrowRight className="w-3.5 h-3.5" />
+                        </div>
                       </div>
-                    </div>
-                    <h3 className="font-bold text-slate-900 text-base mb-2">{s.title}</h3>
-                    <p className="text-slate-500 text-xs leading-relaxed">{s.desc}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                    </Reveal>
+                  );
+                })}
+              </div>
+            </div>
 
-          <div className="mt-8 pt-6 border-t border-slate-100 text-center">
-            <Link to="/events/new" className="btn-primary-modern text-xs sm:text-sm py-2.5 px-6 shadow-md">
-              <Sparkles className="w-4 h-4 mr-1.5" />
-              <span>{isBg ? 'Започнете планирането сега' : 'Start Planning Now'}</span>
-            </Link>
-          </div>
-        </div>
+            <div className="mt-10 pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Link
+                to="/events/new"
+                className="btn-primary-modern inline-flex items-center justify-center gap-2 text-xs sm:text-sm py-3 px-7 !rounded-2xl font-bold"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>{isBg ? 'Започнете планирането сега' : 'Start Planning Now'}</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                to="/tools"
+                className="btn-secondary-modern inline-flex items-center justify-center gap-2 text-xs sm:text-sm py-3 px-7 !rounded-2xl font-bold text-slate-700"
+              >
+                <Sliders className="w-4 h-4 text-cyan-600" />
+                <span>{isBg ? 'Разгледайте инструментите' : 'Explore Planning Tools'}</span>
+              </Link>
+            </div>
+          </section>
+        </Reveal>
 
         {/* Business Flow */}
-        <div className="bg-white rounded-3xl p-6 sm:p-10 shadow-sm border border-slate-200/80">
-          <div className="text-center max-w-xl mx-auto mb-8">
-            <span className="text-xs font-extrabold text-emerald-700 uppercase tracking-wider block mb-1">
-              {isBg ? 'За професионалисти' : 'For Service Providers'}
-            </span>
-            <h2 className="text-xl sm:text-2xl font-black text-slate-900">
-              {isBg ? 'За Фирми и Свободни Професионалисти' : 'For Businesses & Freelancers'}
-            </h2>
-          </div>
+        <Reveal delay={80}>
+          <section className="ep-card ep-card-sheen p-6 sm:p-10 lg:p-12 overflow-hidden">
+            <div
+              className="ep-aurora top-[-6rem] right-[-6rem] w-72 h-72 bg-emerald-400/15"
+              aria-hidden="true"
+            />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            {[
-              {
-                num: '01',
-                Icon: Building2,
-                title: isBg ? 'Създайте профил и портфолио' : 'Build Profile & Portfolio',
-                desc: isBg
-                  ? 'Покажете своите галерии, пакети, цени, градове на обслужване и професионални сертификати.'
-                  : 'Showcase your photo galleries, packages, pricing, service areas, and company credentials.',
-              },
-              {
-                num: '02',
-                Icon: Bell,
-                title: isBg ? 'Получавайте реални запитвания' : 'Receive Matched Leads',
-                desc: isBg
-                  ? 'Получавайте мигновени известия щом клиент във вашия регион и категория пусне запитване.'
-                  : 'Get instant notifications when customers in your category and location submit requests.',
-              },
-              {
-                num: '03',
-                Icon: Zap,
-                title: isBg ? 'Изпращайте оферти за секунди' : 'Send Offers in Seconds',
-                desc: isBg
-                  ? 'Използвайте нашия удобен интерфейс за изпращане на персонализирани предложения с детайлни услуги.'
-                  : 'Use our streamlined creator to send professional offers with custom deliverables.',
-              },
-              {
-                num: '04',
-                Icon: CalendarCheck,
-                title: isBg ? 'Потвърдени резервации' : 'Get Confirmed Bookings',
-                desc: isBg
-                  ? 'Получавайте капаро директно през PayPal, управлявайте датите в календара си и трупайте реални отзиви.'
-                  : 'Receive instant deposit payout notifications, sync dates to your calendar, and grow client reviews.',
-              },
-            ].map((s) => {
-              const StepIcon = s.Icon;
-              return (
+            <div className="relative">
+              <SectionHeading
+                align="center"
+                eyebrow={isBg ? 'За професионалисти' : 'For Service Providers'}
+                icon={Building2}
+                tone="emerald"
+                title={
+                  isBg ? (
+                    <>
+                      За Фирми и <span className="ep-text-gradient">Свободни Професионалисти</span>
+                    </>
+                  ) : (
+                    <>
+                      For Businesses &amp; <span className="ep-text-gradient">Freelancers</span>
+                    </>
+                  )
+                }
+                className="mb-10"
+              />
+
+              <div className="relative">
                 <div
-                  key={s.num}
-                  className="p-6 rounded-2xl bg-slate-50/80 border border-slate-200/60 flex flex-col justify-between hover:border-emerald-300 transition-all group"
-                >
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <span className="text-3xl font-black text-emerald-600 font-mono">{s.num}</span>
-                      <div className="w-10 h-10 rounded-xl bg-emerald-100/70 text-emerald-700 flex items-center justify-center group-hover:bg-emerald-600 group-hover:text-white transition-colors">
-                        <StepIcon className="w-5 h-5" />
-                      </div>
-                    </div>
-                    <h3 className="font-bold text-slate-900 text-base mb-2">{s.title}</h3>
-                    <p className="text-slate-500 text-xs leading-relaxed">{s.desc}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  className="hidden lg:block absolute top-[3.25rem] left-[8%] right-[8%] h-0.5 rounded-full bg-gradient-to-r from-transparent via-emerald-400/50 to-transparent"
+                  aria-hidden="true"
+                />
 
-          <div className="mt-8 pt-6 border-t border-slate-100 text-center">
-            <Link
-              to="/verified-partner"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md transition-colors"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>{isBg ? 'Кандидатствай за верифициран партньор' : 'Apply as Verified Partner'}</span>
-            </Link>
-          </div>
-        </div>
+                <div className="relative grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                  {vendorSteps.map((s, idx) => {
+                    const StepIcon = s.Icon;
+                    return (
+                      <Reveal key={s.num} delay={idx * 90}>
+                        <div className="group relative h-full rounded-3xl bg-gradient-to-b from-white to-emerald-50/40 border border-slate-200/80 p-6 shadow-sm hover:shadow-xl hover:shadow-emerald-600/10 hover:border-emerald-300/80 transition-all duration-300 ep-lift">
+                          <div className="flex items-center justify-between mb-5">
+                            <span className="text-4xl font-black text-emerald-600/90 font-mono tracking-tight">
+                              {s.num}
+                            </span>
+                            <IconOrb
+                              icon={StepIcon}
+                              tone="emerald"
+                              size="md"
+                              animation="wiggle"
+                              pulse={idx === 0}
+                            />
+                          </div>
+                          <h3 className="font-extrabold text-slate-900 text-base sm:text-lg mb-2 tracking-tight">
+                            {s.title}
+                          </h3>
+                          <p className="text-slate-500 text-xs sm:text-sm leading-relaxed">
+                            {s.desc}
+                          </p>
+                          <div className="mt-5 pt-4 border-t border-emerald-100/80 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-700/80">
+                            <span>
+                              {isBg ? `Стъпка ${s.num}` : `Step ${s.num}`}
+                            </span>
+                            <ArrowRight className="w-3.5 h-3.5" />
+                          </div>
+                        </div>
+                      </Reveal>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-10 pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-center gap-4">
+                <Link
+                  to="/verified-partner"
+                  className="inline-flex items-center justify-center gap-2 px-7 py-3 rounded-2xl text-xs sm:text-sm font-bold bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white shadow-lg shadow-emerald-600/25 hover:-translate-y-0.5 active:scale-[0.98] transition-all"
+                >
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>{isBg ? 'Кандидатствай за верифициран партньор' : 'Apply as Verified Partner'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/pricing"
+                  className="btn-secondary-modern inline-flex items-center justify-center gap-2 text-xs sm:text-sm py-3 px-7 !rounded-2xl font-bold text-slate-700"
+                >
+                  <Zap className="w-4 h-4 text-emerald-600" />
+                  <span>{isBg ? 'Вижте плановете' : 'See Membership Plans'}</span>
+                </Link>
+              </div>
+            </div>
+          </section>
+        </Reveal>
       </div>
     </div>
   );
 };
+
+/* =========================================================================
+   PRICING PAGE
+   ========================================================================= */
 
 export const PricingPage: React.FC = () => {
   const { showToast } = useToast();
@@ -320,7 +437,7 @@ export const PricingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/60 py-12 pb-20">
+    <div className="min-h-screen bg-slate-50">
       <PayPalCheckoutModal
         isOpen={!!selectedPlanItem}
         onClose={() => setSelectedPlanItem(null)}
@@ -328,118 +445,202 @@ export const PricingPage: React.FC = () => {
         onSuccess={handlePaymentSuccess}
       />
 
-      <div className="container mx-auto px-4 max-w-7xl">
-        <div className="text-center max-w-3xl mx-auto mb-10">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 mb-3">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>{isBg ? 'Бизнес Членство' : 'Business Membership'}</span>
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">
-            {isBg ? 'Увеличете Вашите Резервации' : 'Supercharge Your Event Bookings'}
-          </h1>
-          <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-            {isBg
-              ? 'Прозрачни планове, създадени за независими професионалисти, студиа и премиум локации.'
-              : 'Transparent pricing designed for independent freelancers, studios, and luxury venues.'}
-          </p>
-
-          {/* Billing Cycle Selector */}
-          <div className="inline-flex items-center bg-white p-1.5 rounded-full shadow-sm border border-slate-200 mt-6">
-            <button
-              type="button"
-              className={`px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                billingCycle === 'monthly'
-                  ? 'bg-cyan-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-              onClick={() => setBillingCycle('monthly')}
-            >
-              {isBg ? 'Месечно таксуване' : 'Monthly Billing'}
-            </button>
-            <button
-              type="button"
-              className={`inline-flex items-center gap-1 px-4 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                billingCycle === 'yearly'
-                  ? 'bg-cyan-600 text-white shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-              onClick={() => setBillingCycle('yearly')}
-            >
-              <span>{isBg ? 'Годишно таксуване' : 'Annual Billing'}</span>
-              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-amber-400 text-slate-950 ml-1">
-                {isBg ? '-20%' : '-20%'}
-              </span>
-            </button>
-          </div>
+      <PageHero
+        variant="dark"
+        size="lg"
+        align="center"
+        eyebrow={isBg ? 'Бизнес Членство' : 'Business Membership'}
+        eyebrowIcon={ShieldCheck}
+        icon={ShieldCheck}
+        tone="emerald"
+        iconAnimation="float"
+        title={
+          isBg ? (
+            <>
+              Увеличете Вашите <span className="ep-text-gradient">Резервации</span>
+            </>
+          ) : (
+            <>
+              Supercharge Your <span className="ep-text-gradient">Event Bookings</span>
+            </>
+          )
+        }
+        description={
+          isBg
+            ? 'Прозрачни планове, създадени за независими професионалисти, студиа и премиум локации.'
+            : 'Transparent pricing designed for independent freelancers, studios, and luxury venues.'
+        }
+      >
+        {/* Billing Cycle Selector */}
+        <div className="inline-flex items-center bg-white/10 p-1.5 rounded-full border border-white/15 backdrop-blur-md mt-1">
+          <button
+            type="button"
+            className={`px-5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              billingCycle === 'monthly'
+                ? 'bg-white text-slate-900 shadow-md'
+                : 'text-slate-300 hover:text-white'
+            }`}
+            onClick={() => setBillingCycle('monthly')}
+          >
+            {isBg ? 'Месечно таксуване' : 'Monthly Billing'}
+          </button>
+          <button
+            type="button"
+            className={`inline-flex items-center gap-1.5 px-5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
+              billingCycle === 'yearly'
+                ? 'bg-white text-slate-900 shadow-md'
+                : 'text-slate-300 hover:text-white'
+            }`}
+            onClick={() => setBillingCycle('yearly')}
+          >
+            <span>{isBg ? 'Годишно таксуване' : 'Annual Billing'}</span>
+            <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-amber-400 text-slate-950">
+              {isBg ? '-20%' : '-20%'}
+            </span>
+          </button>
         </div>
+      </PageHero>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto mb-16">
-          {plans.map((plan) => {
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 pb-24">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8 items-stretch">
+          {plans.map((plan, idx) => {
             const calculatedPrice = billingCycle === 'yearly' ? Math.round(plan.priceMonthly * 0.8) : plan.priceMonthly;
+            const TierIcon = plan.tier === 'Premium' ? Award : plan.tier === 'Pro' ? Zap : Sparkles;
+            const tone = plan.isPopular ? 'cyan' : plan.tier === 'Premium' ? 'violet' : 'emerald';
             return (
-              <div
-                key={plan.tier}
-                className={`bg-white rounded-3xl p-8 border transition-all flex flex-col justify-between relative ${
-                  plan.isPopular
-                    ? 'border-cyan-500 ring-2 ring-cyan-500/20 shadow-xl scale-105 z-10'
-                    : 'border-slate-200/80 shadow-sm hover:border-slate-300'
-                }`}
-              >
-                {plan.isPopular && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-cyan-600 text-white shadow-md">
-                    {isBg ? 'НАЙ-ПОПУЛЯРЕН' : 'MOST POPULAR'}
-                  </div>
-                )}
-
-                <div>
-                  <h3 className="font-bold text-slate-900 text-xl mb-2">{plan.name}</h3>
-                  <div className="flex items-baseline gap-1 my-3">
-                    <span className="text-4xl font-black text-slate-900 font-mono">
-                      €{calculatedPrice}
-                    </span>
-                    <span className="text-xs font-semibold text-slate-400">
-                      {isBg ? '/ месец' : '/ month'}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 mb-6">
-                    {plan.priceMonthly === 0
-                      ? (isBg ? 'Безплатно завинаги' : 'Free forever')
-                      : (isBg ? 'Сигурно PayPal таксуване · Отказ по всяко време' : 'Secure PayPal Billing · Cancel anytime')}
-                  </p>
-
-                  <div className="border-t border-slate-100 pt-5 mb-6">
-                    <ul className="space-y-3 text-xs">
-                      {plan.features.map((feat, idx) => (
-                        <li key={idx} className="flex items-start gap-2.5 text-slate-700 font-medium">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  className={`w-full py-3 rounded-2xl text-xs font-bold transition-all shadow-sm cursor-pointer ${
+              <Reveal key={plan.tier} delay={idx * 100} className="h-full">
+                <div
+                  className={`relative h-full flex flex-col justify-between rounded-3xl p-7 sm:p-8 transition-all duration-300 ${
                     plan.isPopular
-                      ? 'btn-primary-modern'
-                      : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                      ? 'bg-slate-950 text-white ep-gradient-border-dark shadow-2xl shadow-cyan-950/30 md:-translate-y-3'
+                      : 'ep-card ep-card-sheen bg-white text-slate-900'
                   }`}
-                  onClick={() => handleUpgrade(plan)}
                 >
-                  {plan.priceMonthly === 0
-                    ? (isBg ? 'Започни Безплатно' : 'Get Started Free')
-                    : (isBg ? `Избери ${plan.name} с PayPal` : `Choose ${plan.name} with PayPal`)}
-                </button>
-              </div>
+                  {plan.isPopular && (
+                    <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-cyan-400 to-teal-300 text-slate-950 shadow-lg shadow-cyan-500/30 whitespace-nowrap">
+                      {isBg ? 'НАЙ-ПОПУЛЯРЕН' : 'MOST POPULAR'}
+                    </div>
+                  )}
+
+                  <div>
+                    <div className="flex items-center justify-between gap-3 mb-5">
+                      <div>
+                        <h3 className={`font-extrabold text-xl tracking-tight ${plan.isPopular ? 'text-white' : 'text-slate-900'}`}>
+                          {plan.name}
+                        </h3>
+                        <p className={`text-[11px] font-bold uppercase tracking-wider mt-0.5 ${plan.isPopular ? 'text-cyan-300' : 'text-cyan-700'}`}>
+                          {plan.tier === 'Free'
+                            ? (isBg ? 'За начало' : 'Starter')
+                            : plan.tier === 'Pro'
+                            ? (isBg ? 'За растеж' : 'Growth')
+                            : (isBg ? 'За лидери' : 'Elite')}
+                        </p>
+                      </div>
+                      <IconOrb
+                        icon={TierIcon}
+                        tone={tone}
+                        size="lg"
+                        animation="float"
+                        pulse={plan.isPopular}
+                        className={plan.isPopular ? 'ring-1 ring-white/20' : ''}
+                      />
+                    </div>
+
+                    <div className="flex items-baseline gap-1.5 my-4">
+                      <span className={`text-5xl font-black font-mono tracking-tight ${plan.isPopular ? 'text-white' : 'text-slate-900'}`}>
+                        €{calculatedPrice}
+                      </span>
+                      <span className={`text-xs font-semibold ${plan.isPopular ? 'text-slate-400' : 'text-slate-400'}`}>
+                        {isBg ? '/ месец' : '/ month'}
+                      </span>
+                    </div>
+                    <p className={`text-xs mb-6 ${plan.isPopular ? 'text-slate-400' : 'text-slate-500'}`}>
+                      {plan.priceMonthly === 0
+                        ? (isBg ? 'Безплатно завинаги' : 'Free forever')
+                        : (isBg ? 'Сигурно PayPal таксуване · Отказ по всяко време' : 'Secure PayPal Billing · Cancel anytime')}
+                    </p>
+
+                    <div className={`border-t pt-6 mb-6 ${plan.isPopular ? 'border-white/10' : 'border-slate-100'}`}>
+                      <ul className="space-y-3 text-xs sm:text-[13px]">
+                        {plan.features.map((feat, i) => (
+                          <li
+                            key={i}
+                            className={`flex items-start gap-2.5 font-medium ${plan.isPopular ? 'text-slate-200' : 'text-slate-700'}`}
+                          >
+                            <span
+                              className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 mt-0.5 ${
+                                plan.isPopular ? 'bg-cyan-400/20 text-cyan-300' : 'bg-emerald-50 text-emerald-600'
+                              }`}
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                            </span>
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    className={`w-full py-3.5 rounded-2xl text-xs sm:text-sm font-bold transition-all shadow-sm cursor-pointer active:scale-[0.98] ${
+                      plan.isPopular
+                        ? 'bg-gradient-to-r from-cyan-400 to-teal-300 text-slate-950 hover:from-cyan-300 hover:to-teal-200 shadow-lg shadow-cyan-500/20'
+                        : 'bg-slate-900 hover:bg-slate-800 text-white'
+                    }`}
+                    onClick={() => handleUpgrade(plan)}
+                  >
+                    {plan.priceMonthly === 0
+                      ? (isBg ? 'Започни Безплатно' : 'Get Started Free')
+                      : (isBg ? `Избери ${plan.name} с PayPal` : `Choose ${plan.name} with PayPal`)}
+                  </button>
+                </div>
+              </Reveal>
             );
           })}
         </div>
+
+        {/* Trust strip */}
+        <Reveal delay={160}>
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            {[
+              {
+                Icon: Lock,
+                title: isBg ? 'Защитено плащане' : 'Protected Checkout',
+                desc: isBg ? 'Всички транзакции минават през PayPal с 256-битово криптиране.' : 'Every transaction is processed through encrypted PayPal gateways.',
+              },
+              {
+                Icon: ShieldCheck,
+                title: isBg ? 'Проверена значка' : 'Verified Badge',
+                desc: isBg ? 'Профилът ви получава значка за доверие след одит.' : 'Earn the trusted partner badge after compliance review.',
+              },
+              {
+                Icon: Zap,
+                title: isBg ? 'Неограничени оферти' : 'Unlimited Quote Replies',
+                desc: isBg ? 'Отговаряйте на всички подходящи запитвания без лимит.' : 'Respond to every matching customer request without caps.',
+              },
+            ].map((item, i) => (
+              <div
+                key={i}
+                className="flex items-start gap-3.5 p-5 rounded-2xl bg-white border border-slate-200/80 shadow-sm"
+              >
+                <IconOrb icon={item.Icon} tone={i === 0 ? 'cyan' : i === 1 ? 'emerald' : 'amber'} size="sm" animation="none" />
+                <div>
+                  <div className="text-sm font-bold text-slate-900">{item.title}</div>
+                  <div className="text-xs text-slate-500 leading-relaxed mt-0.5">{item.desc}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Reveal>
       </div>
     </div>
   );
 };
+
+/* =========================================================================
+   FAQ PAGE
+   ========================================================================= */
 
 export const FAQPage: React.FC = () => {
   const { language } = useTranslation();
@@ -636,29 +837,40 @@ export const FAQPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/60 py-12 pb-24">
-      <div className="container mx-auto px-4 max-w-5xl">
-        {/* Top Header */}
-        <div className="text-center max-w-3xl mx-auto mb-10">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-cyan-100 text-cyan-800 mb-3">
-            <HelpCircle className="w-3.5 h-3.5 text-cyan-600" />
-            <span>{isBg ? 'Помощен център' : 'Help & Knowledge Center'}</span>
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">
-            {isBg ? 'Често Задавани Въпроси' : 'Frequently Asked Questions'}
-          </h1>
-          <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
-            {isBg
-              ? 'Всичко, което трябва да знаете за резервирането, 20% капаро в ескроу, верификацията на изпълнители и сигурността в Eventor.'
-              : 'Everything you need to know about bookings, 20% escrow deposits, vendor verification, and peace of mind on Eventor.'}
-          </p>
-
-          {/* Interactive Search Bar */}
-          <div className="relative max-w-xl mx-auto mt-6">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+    <div className="min-h-screen bg-slate-50">
+      <PageHero
+        variant="dark"
+        size="lg"
+        align="center"
+        eyebrow={isBg ? 'Помощен център' : 'Help & Knowledge Center'}
+        eyebrowIcon={HelpCircle}
+        icon={HelpCircle}
+        tone="cyan"
+        iconAnimation="bounce"
+        title={
+          isBg ? (
+            <>
+              Често Задавани <span className="ep-text-gradient">Въпроси</span>
+            </>
+          ) : (
+            <>
+              Frequently Asked <span className="ep-text-gradient">Questions</span>
+            </>
+          )
+        }
+        description={
+          isBg
+            ? 'Всичко, което трябва да знаете за резервирането, 20% капаро в ескроу, верификацията на изпълнители и сигурността в Eventor.'
+            : 'Everything you need to know about bookings, 20% escrow deposits, vendor verification, and peace of mind on Eventor.'
+        }
+      >
+        {/* Interactive Search Bar */}
+        <div className="relative w-full max-w-xl mt-2">
+          <div className="relative flex items-center rounded-2xl bg-white/10 border border-white/15 backdrop-blur-md focus-within:border-cyan-300/70 focus-within:ring-4 focus-within:ring-cyan-400/15 transition-all">
+            <Search className="absolute left-4 w-5 h-5 text-cyan-300 pointer-events-none" />
             <input
               type="text"
-              className="w-full pl-12 pr-10 py-3.5 bg-white border border-slate-200/90 rounded-2xl text-sm font-medium text-slate-900 placeholder:text-slate-400 shadow-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition-all"
+              className="w-full pl-12 pr-11 py-3.5 bg-transparent rounded-2xl text-sm font-medium text-white placeholder:text-slate-400 outline-none"
               placeholder={isBg ? 'Търсете по ключова дума (напр. капаро, анулация, верификация)...' : 'Search by keyword (e.g., deposit, cancellation, refund)...'}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
@@ -667,7 +879,7 @@ export const FAQPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-300 hover:text-white cursor-pointer transition-colors"
                 title={isBg ? 'Изчисти търсенето' : 'Clear search'}
               >
                 <X className="w-4 h-4" />
@@ -675,29 +887,31 @@ export const FAQPage: React.FC = () => {
             )}
           </div>
         </div>
+      </PageHero>
 
+      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 -mt-10 pb-24">
         {/* Category Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-4 mb-8 justify-start sm:justify-center scrollbar-none">
-          {categories.map((cat) => {
-            const isActive = activeCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => {
-                  setActiveCategory(cat.id);
-                  setOpenIndex(null);
-                }}
-                className={`px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition-all cursor-pointer ${
-                  isActive
-                    ? 'bg-cyan-600 text-white shadow-sm shadow-cyan-600/20'
-                    : 'bg-white text-slate-600 hover:text-slate-900 border border-slate-200/80 hover:bg-slate-50'
-                }`}
-              >
-                {isBg ? cat.labelBg : cat.labelEn}
-              </button>
-            );
-          })}
+        <div className="ep-card p-3 sm:p-4 mb-8">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 justify-start sm:justify-center no-scrollbar">
+            {categories.map((cat) => {
+              const isActive = activeCategory === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveCategory(cat.id);
+                    setOpenIndex(null);
+                  }}
+                  className={`ep-pill-tab ${
+                    isActive ? 'ep-pill-tab-active' : 'ep-pill-tab-idle'
+                  }`}
+                >
+                  {isBg ? cat.labelBg : cat.labelEn}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Results Counter if search active */}
@@ -711,12 +925,14 @@ export const FAQPage: React.FC = () => {
 
         {/* FAQ Accordion List */}
         {filteredFaqs.length === 0 ? (
-          <div className="bg-white rounded-3xl p-12 text-center border border-slate-200/80 shadow-sm">
-            <HelpCircle className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <h3 className="text-base font-bold text-slate-800 mb-1">
+          <div className="ep-card p-12 text-center">
+            <div className="flex justify-center mb-4">
+              <IconOrb icon={HelpCircle} tone="slate" size="xl" animation="wiggle" />
+            </div>
+            <h3 className="text-lg font-extrabold text-slate-900 mb-1.5">
               {isBg ? 'Няма намерени отговори' : 'No matching questions found'}
             </h3>
-            <p className="text-xs text-slate-500 mb-4">
+            <p className="text-xs sm:text-sm text-slate-500 mb-6 max-w-md mx-auto">
               {isBg
                 ? 'Опитайте с друга ключова дума или се свържете директно с нашия екип.'
                 : 'Try adjusting your search terms or reach out directly to our support desk.'}
@@ -727,7 +943,7 @@ export const FAQPage: React.FC = () => {
                 setSearchQuery('');
                 setActiveCategory('all');
               }}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-cyan-600 bg-cyan-50 hover:bg-cyan-100 transition-colors cursor-pointer"
+              className="btn-primary-modern inline-flex items-center gap-2 px-5 py-2.5 !rounded-2xl text-xs font-bold cursor-pointer"
             >
               {isBg ? 'Покажи всички въпроси' : 'Show all questions'}
             </button>
@@ -744,10 +960,10 @@ export const FAQPage: React.FC = () => {
                 <div
                   key={faq.id}
                   id={`faq-${faq.id}`}
-                  className={`bg-white border rounded-2xl transition-all duration-200 overflow-hidden ${
+                  className={`bg-white border rounded-2xl transition-all duration-300 overflow-hidden scroll-mt-24 ${
                     isOpen
-                      ? 'border-cyan-500/70 shadow-md ring-2 ring-cyan-500/10'
-                      : 'border-slate-200/80 shadow-2xs hover:border-slate-300'
+                      ? 'border-cyan-400/70 shadow-xl shadow-cyan-600/10 ring-1 ring-cyan-500/10'
+                      : 'border-slate-200/80 shadow-sm hover:border-cyan-200 hover:shadow-md'
                   }`}
                 >
                   <button
@@ -756,51 +972,59 @@ export const FAQPage: React.FC = () => {
                     onClick={() => setOpenIndex(isOpen ? null : i)}
                   >
                     <div className="flex items-start gap-3">
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-slate-100 text-slate-600 shrink-0 mt-0.5">
+                      <span
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold uppercase tracking-wider shrink-0 mt-0.5 transition-colors ${
+                          isOpen
+                            ? 'bg-cyan-600 text-white'
+                            : 'bg-slate-100 text-slate-600'
+                        }`}
+                      >
                         {faq.badge}
                       </span>
                       <span className="leading-snug">{q}</span>
                     </div>
 
-                    <ChevronDown
-                      className={`w-5 h-5 text-slate-400 transition-transform duration-200 shrink-0 mt-0.5 ${
-                        isOpen ? 'rotate-180 text-cyan-600' : ''
+                    <span
+                      className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 transition-all duration-300 ${
+                        isOpen ? 'bg-cyan-600 text-white rotate-180' : 'bg-slate-100 text-slate-500'
                       }`}
-                    />
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </span>
                   </button>
 
                   {isOpen && (
-                    <div className="px-5 sm:px-6 pb-6 pt-1 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 bg-slate-50/40">
-                      <p className="mb-4">{a}</p>
+                    <div className="px-5 sm:px-6 pb-6 pt-4 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 bg-gradient-to-b from-slate-50/80 to-white">
+                      <p className="mb-5">{a}</p>
 
                       {/* Accordion Footer: Feedback & Copy Link */}
-                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-200/50 text-xs text-slate-400">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[11px] font-medium text-slate-500">
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-200/70 text-xs text-slate-400">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-[11px] font-semibold text-slate-500">
                             {isBg ? 'Полезен ли беше този отговор?' : 'Was this helpful?'}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleFeedback(faq.id, 'yes')}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
                               feedback === 'yes'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
-                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-300 shadow-xs'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50/60 hover:border-emerald-200'
                             }`}
                           >
-                            <ThumbsUp className="w-3 h-3 text-emerald-600" />
+                            <ThumbsUp className="w-3.5 h-3.5 text-emerald-600" />
                             <span>{isBg ? 'Да' : 'Yes'}</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleFeedback(faq.id, 'no')}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition-all cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-[11px] font-bold transition-all cursor-pointer ${
                               feedback === 'no'
-                                ? 'bg-amber-50 text-amber-700 border-amber-300'
-                                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                                ? 'bg-amber-50 text-amber-700 border-amber-300 shadow-xs'
+                                : 'bg-white text-slate-600 border-slate-200 hover:bg-amber-50/60 hover:border-amber-200'
                             }`}
                           >
-                            <ThumbsDown className="w-3 h-3 text-amber-600" />
+                            <ThumbsDown className="w-3.5 h-3.5 text-amber-600" />
                             <span>{isBg ? 'Не' : 'No'}</span>
                           </button>
                         </div>
@@ -808,10 +1032,10 @@ export const FAQPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleCopyLink(faq.id)}
-                          className="inline-flex items-center gap-1 text-[11px] text-slate-500 hover:text-cyan-600 transition-colors cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-semibold text-slate-500 hover:text-cyan-600 transition-colors cursor-pointer"
                           title={isBg ? 'Копирай линк' : 'Copy link'}
                         >
-                          <Copy className="w-3 h-3" />
+                          <Copy className="w-3.5 h-3.5" />
                           <span>{isBg ? 'Копирай линк' : 'Copy link'}</span>
                         </button>
                       </div>
@@ -824,120 +1048,285 @@ export const FAQPage: React.FC = () => {
         )}
 
         {/* Still Have Questions Bento Card */}
-        <div className="mt-14 bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-sm relative overflow-hidden">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-7">
-              <span className="text-xs font-extrabold text-cyan-600 uppercase tracking-wider block mb-1">
-                {isBg ? 'Персонално съдействие' : 'Direct Assistance'}
-              </span>
-              <h3 className="text-2xl font-black text-slate-900 tracking-tight mb-2">
-                {isBg ? 'Не намирате отговора на Вашия въпрос?' : 'Still have questions? We are here to help'}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed mb-6">
-                {isBg
-                  ? 'Нашият консиерж екип е на разположение да отговори на всяко запитване за организация, технически въпроси по плащанията или персонализирани пакети.'
-                  : 'Our concierge and customer support team is on standby to assist with event specs, payments, or customized vendor agreements.'}
-              </p>
+        <Reveal delay={100}>
+          <div className="mt-14 relative overflow-hidden rounded-3xl bg-slate-950 border border-slate-800 shadow-2xl shadow-slate-900/20 p-8 sm:p-10">
+            <div className="ep-hero-grid ep-hero-grid-dark" aria-hidden="true" />
+            <div className="ep-aurora top-[-8rem] right-[-4rem] w-80 h-80 bg-cyan-500/25" aria-hidden="true" />
+            <div className="ep-aurora bottom-[-10rem] left-[-4rem] w-72 h-72 bg-indigo-500/20" aria-hidden="true" />
 
-              <div className="flex flex-wrap gap-4 text-xs font-bold">
-                <a
-                  href="mailto:support@eventor.bg"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-50 text-cyan-800 hover:bg-cyan-100 border border-cyan-200 transition-colors"
-                >
-                  <Mail className="w-4 h-4 text-cyan-600" />
-                  <span>support@eventor.bg</span>
-                </a>
-                <a
-                  href="tel:+35924930123"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 text-slate-800 hover:bg-slate-200 border border-slate-200 transition-colors"
-                >
-                  <Phone className="w-4 h-4 text-slate-600" />
-                  <span>+359 2 493 0123</span>
-                </a>
+            <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7">
+                <div className="flex items-center gap-3 mb-4">
+                  <IconOrb icon={HeartHandshake} tone="cyan" size="md" animation="float" pulse />
+                  <span className="ep-chip !bg-white/10 !border-white/15 text-cyan-200">
+                    {isBg ? 'Персонално съдействие' : 'Direct Assistance'}
+                  </span>
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-3">
+                  {isBg ? (
+                    <>
+                      Не намирате отговора на Вашия въпрос?{' '}
+                      <span className="ep-text-gradient">Ние сме насреща.</span>
+                    </>
+                  ) : (
+                    <>
+                      Still have questions? <span className="ep-text-gradient">We are here to help</span>
+                    </>
+                  )}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-6 max-w-xl">
+                  {isBg
+                    ? 'Нашият консиерж екип е на разположение да отговори на всяко запитване за организация, технически въпроси по плащанията или персонализирани пакети.'
+                    : 'Our concierge and customer support team is on standby to assist with event specs, payments, or customized vendor agreements.'}
+                </p>
+
+                <div className="flex flex-wrap gap-3 text-xs font-bold">
+                  <a
+                    href="mailto:support@eventor.bg"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 text-white hover:bg-white/20 border border-white/15 backdrop-blur-md transition-colors"
+                  >
+                    <Mail className="w-4 h-4 text-cyan-300" />
+                    <span>support@eventor.bg</span>
+                  </a>
+                  <a
+                    href="tel:+35924930123"
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/5 text-slate-200 hover:bg-white/15 border border-white/10 transition-colors"
+                  >
+                    <Phone className="w-4 h-4 text-cyan-300" />
+                    <span>+359 2 493 0123</span>
+                  </a>
+                </div>
+
+                <div className="mt-5 inline-flex items-center gap-2 text-[11px] font-semibold text-slate-400">
+                  <Lock className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>
+                    {isBg
+                      ? 'Плащанията са защитени с 256-битово криптиране и PayPal Buyer Protection.'
+                      : 'Payments secured with 256-bit encryption and PayPal Buyer Protection.'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 ep-glass-dark rounded-2xl p-5">
+                <h4 className="font-bold text-white text-xs uppercase tracking-wider mb-4 flex items-center gap-2">
+                  <FileText className="w-4 h-4 text-cyan-300" />
+                  <span>{isBg ? 'Полезни правни връзки' : 'Related Legal Documents'}</span>
+                </h4>
+                <ul className="space-y-2 text-xs">
+                  {[
+                    { to: '/terms', label: isBg ? 'Общи условия за ползване' : 'Terms of Service' },
+                    { to: '/privacy', label: isBg ? 'Политика за поверителност (GDPR)' : 'Privacy Policy (GDPR)' },
+                    { to: '/cookies', label: isBg ? 'Политика за бисквитките' : 'Cookie Preferences' },
+                    { to: '/how-it-works', label: isBg ? 'Как работи платформата' : 'How It Works' },
+                  ].map((link) => (
+                    <li key={link.to}>
+                      <Link
+                        to={link.to}
+                        className="group flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 hover:border-cyan-400/30 text-slate-200 hover:text-cyan-200 font-semibold transition-all"
+                      >
+                        <span>{link.label}</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-cyan-300 transition-colors" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </div>
-
-            <div className="lg:col-span-5 bg-slate-50/80 rounded-2xl p-5 border border-slate-200/70">
-              <h4 className="font-bold text-slate-900 text-xs uppercase tracking-wider mb-3 flex items-center gap-1.5">
-                <FileText className="w-4 h-4 text-cyan-600" />
-                <span>{isBg ? 'Полезни правни връзки' : 'Related Legal Documents'}</span>
-              </h4>
-              <ul className="space-y-2.5 text-xs">
-                <li>
-                  <Link to="/terms" className="text-cyan-700 hover:underline font-semibold flex items-center justify-between">
-                    <span>{isBg ? 'Общи условия за ползване' : 'Terms of Service'}</span>
-                    <ChevronDown className="w-3.5 h-3.5 -rotate-90 text-slate-400" />
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/privacy" className="text-cyan-700 hover:underline font-semibold flex items-center justify-between">
-                    <span>{isBg ? 'Политика за поверителност (GDPR)' : 'Privacy Policy (GDPR)'}</span>
-                    <ChevronDown className="w-3.5 h-3.5 -rotate-90 text-slate-400" />
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/cookies" className="text-cyan-700 hover:underline font-semibold flex items-center justify-between">
-                    <span>{isBg ? 'Политика за бисквитките' : 'Cookie Preferences'}</span>
-                    <ChevronDown className="w-3.5 h-3.5 -rotate-90 text-slate-400" />
-                  </Link>
-                </li>
-                <li>
-                  <Link to="/how-it-works" className="text-cyan-700 hover:underline font-semibold flex items-center justify-between">
-                    <span>{isBg ? 'Как работи платформата' : 'How It Works'}</span>
-                    <ChevronDown className="w-3.5 h-3.5 -rotate-90 text-slate-400" />
-                  </Link>
-                </li>
-              </ul>
-            </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </div>
   );
 };
 
+/* =========================================================================
+   ABOUT PAGE
+   ========================================================================= */
+
 export const AboutPage: React.FC = () => {
   const { language } = useTranslation();
   const isBg = language === 'bg';
 
-  return (
-    <div className="min-h-screen bg-slate-50/60 py-12 pb-20">
-      <div className="container mx-auto px-4 max-w-5xl">
-        <div className="text-center max-w-3xl mx-auto mb-14">
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-cyan-100 text-cyan-800 mb-3">
-            <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
-            <span>{isBg ? 'За Eventor' : 'About Eventor'}</span>
-          </span>
-          <h1 className="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">
-            {isBg
-              ? 'Свързваме Незабравимите Моменти с Истински Майстори'
-              : 'Connecting Memorable Moments with Master Craftsmen'}
-          </h1>
-          <p className="text-slate-600 text-sm sm:text-base leading-relaxed max-w-2xl mx-auto">
-            {isBg
-              ? 'Създаден, за да премахне стреса и хаоса при планирането на събития, Eventor обединява проверени фотографи, класни локации, диджеи и кулинарни творци в една интуитивна платформа.'
-              : 'Founded to eliminate the chaos of planning celebrations, Eventor unites verified photographers, world-class venues, DJs, and culinary artists under one intuitive platform.'}
-          </p>
-        </div>
+  const stats = [
+    { num: '12,400+', lbl: isBg ? 'Организирани събития' : 'Events Planned', Icon: CalendarCheck, tone: 'cyan' as const },
+    { num: '1,640+', lbl: isBg ? 'Проверени изпълнители' : 'Verified Providers', Icon: ShieldCheck, tone: 'emerald' as const },
+    { num: '98.8%', lbl: isBg ? 'Доволни клиенти' : 'Satisfaction Score', Icon: Award, tone: 'amber' as const },
+    { num: '€2.4M+', lbl: isBg ? 'Координирани резервации' : 'Gross Bookings', Icon: TrendingUp, tone: 'violet' as const },
+  ];
 
+  const values = [
+    {
+      Icon: ShieldCheck,
+      tone: 'cyan' as const,
+      title: isBg ? 'Доверие без компромис' : 'Trust by Design',
+      desc: isBg
+        ? 'Всяка фирма преминава през проверка на ЕИК/БУЛСТАТ, сертификати и реално портфолио, преди да получи значката си за верификация.'
+        : 'Every provider is screened for company registration, certifications, and a genuine portfolio before earning the verified badge.',
+    },
+    {
+      Icon: HeartHandshake,
+      tone: 'emerald' as const,
+      title: isBg ? 'Човешко съдействие' : 'Human Concierge Care',
+      desc: isBg
+        ? 'Зад платформата стои екип, който помага при избор на доставчик, възникнал спор или спешна промяна в последния момент.'
+        : 'Behind the platform stands a real team ready to help with vendor selection, disputes, or last-minute changes.',
+    },
+    {
+      Icon: Users,
+      tone: 'violet' as const,
+      title: isBg ? 'Проверена общност' : 'A Verified Community',
+      desc: isBg
+        ? 'Свързваме организатори и професионалисти, които споделят едни и същи стандарти за качество и отношение към детайла.'
+        : 'We connect hosts and professionals who share the same standards for quality, reliability, and attention to detail.',
+    },
+    {
+      Icon: Lock,
+      tone: 'amber' as const,
+      title: isBg ? 'Защитени плащания' : 'Protected Payments',
+      desc: isBg
+        ? '20% капаро през PayPal ескроу пази двете страни до самото събитие, а останалата част се урежда директно с изпълнителя.'
+        : 'A 20% PayPal escrow deposit protects both sides until the event, while the balance is settled directly with the vendor.',
+    },
+  ];
+
+  return (
+    <div className="min-h-screen bg-slate-50">
+      <PageHero
+        variant="dark"
+        size="lg"
+        align="center"
+        eyebrow={isBg ? 'За Eventor' : 'About Eventor'}
+        eyebrowIcon={Sparkles}
+        icon={Sparkles}
+        tone="teal"
+        iconAnimation="float"
+        title={
+          isBg ? (
+            <>
+              Свързваме Незабравимите Моменти с{' '}
+              <span className="ep-text-gradient">Истински Майстори</span>
+            </>
+          ) : (
+            <>
+              Connecting Memorable Moments with{' '}
+              <span className="ep-text-gradient">Master Craftsmen</span>
+            </>
+          )
+        }
+        description={
+          isBg
+            ? 'Създаден, за да премахне стреса и хаоса при планирането на събития, Eventor обединява проверени фотографи, класни локации, диджеи и кулинарни творци в една интуитивна платформа.'
+            : 'Founded to eliminate the chaos of planning celebrations, Eventor unites verified photographers, world-class venues, DJs, and culinary artists under one intuitive platform.'
+        }
+      />
+
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 pb-24">
         {/* 4 Stat Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 mb-12">
-          {[
-            { num: '12,400+', lbl: isBg ? 'Организирани събития' : 'Events Planned', Icon: CalendarCheck, color: 'text-cyan-600' },
-            { num: '1,640+', lbl: isBg ? 'Проверени изпълнители' : 'Verified Providers', Icon: ShieldCheck, color: 'text-emerald-600' },
-            { num: '98.8%', lbl: isBg ? 'Доволни клиенти' : 'Satisfaction Score', Icon: Award, color: 'text-amber-500' },
-            { num: '€2.4M+', lbl: isBg ? 'Координирани резервации' : 'Gross Bookings', Icon: TrendingUp, color: 'text-purple-600' },
-          ].map((stat, idx) => {
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-14">
+          {stats.map((stat, idx) => {
             const StatIcon = stat.Icon;
             return (
-              <div key={idx} className="p-6 bg-white rounded-3xl border border-slate-200/80 text-center shadow-sm">
-                <StatIcon className={`w-6 h-6 mx-auto mb-2 ${stat.color}`} />
-                <div className={`text-2xl sm:text-3xl font-black font-mono mb-1 ${stat.color}`}>{stat.num}</div>
-                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">{stat.lbl}</div>
-              </div>
+              <Reveal key={stat.lbl} delay={idx * 80}>
+                <div className="ep-card ep-card-sheen p-5 sm:p-7 text-center h-full">
+                  <div className="flex justify-center mb-3">
+                    <IconOrb icon={StatIcon} tone={stat.tone} size="md" animation="float" />
+                  </div>
+                  <div className="text-2xl sm:text-4xl font-black font-mono tracking-tight text-slate-900 mb-1">
+                    {stat.num}
+                  </div>
+                  <div className="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wider">
+                    {stat.lbl}
+                  </div>
+                </div>
+              </Reveal>
             );
           })}
         </div>
+
+        {/* Mission / Values */}
+        <Reveal>
+          <section className="mb-14">
+            <SectionHeading
+              align="center"
+              eyebrow={isBg ? 'Нашата мисия' : 'Our Mission'}
+              icon={HeartHandshake}
+              tone="cyan"
+              title={
+                isBg ? (
+                  <>
+                    Защо съществува <span className="ep-text-gradient">Eventor</span>
+                  </>
+                ) : (
+                  <>
+                    Why <span className="ep-text-gradient">Eventor</span> Exists
+                  </>
+                )
+              }
+              description={
+                isBg
+                  ? 'Вярваме, че организацията на събитие трябва да носи радост, а не тревоги. Затова изградихме прозрачна екосистема от проверени професионалисти, сигурни плащания и интуитивни инструменти.'
+                  : 'We believe planning a celebration should bring joy, not stress. That is why we built a transparent ecosystem of verified professionals, secure payments, and intuitive planning tools.'
+              }
+              className="mb-10"
+            />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              {values.map((v, idx) => {
+                const ValueIcon = v.Icon;
+                return (
+                  <Reveal key={v.title} delay={idx * 80}>
+                    <div className="ep-card p-6 sm:p-7 h-full flex items-start gap-4">
+                      <IconOrb icon={ValueIcon} tone={v.tone} size="lg" animation="hover" />
+                      <div>
+                        <h3 className="font-extrabold text-slate-900 text-base sm:text-lg mb-1.5 tracking-tight">
+                          {v.title}
+                        </h3>
+                        <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">{v.desc}</p>
+                      </div>
+                    </div>
+                  </Reveal>
+                );
+              })}
+            </div>
+          </section>
+        </Reveal>
+
+        {/* CTA */}
+        <Reveal delay={120}>
+          <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-[#0A192F] to-cyan-950 border border-slate-800 p-8 sm:p-12 text-center">
+            <div className="ep-hero-grid ep-hero-grid-dark" aria-hidden="true" />
+            <div className="ep-aurora top-[-6rem] left-1/4 w-72 h-72 bg-cyan-500/20" aria-hidden="true" />
+            <div className="relative">
+              <div className="flex justify-center mb-4">
+                <IconOrb icon={Sparkles} tone="cyan" size="lg" animation="float" pulse />
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-3">
+                {isBg ? 'Готови ли сте за следващото си събитие?' : 'Ready for your next celebration?'}
+              </h2>
+              <p className="text-slate-300 text-xs sm:text-sm max-w-xl mx-auto mb-7 leading-relaxed">
+                {isBg
+                  ? 'Разгледайте как работи платформата или отговорете на няколко въпроса, за да откриете правилните професионалисти.'
+                  : 'See how the platform works or answer a few quick questions to discover the right professionals.'}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <Link
+                  to="/events/new"
+                  className="btn-primary-modern inline-flex items-center gap-2 px-6 py-3 !rounded-2xl text-sm font-bold"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>{isBg ? 'Започнете планирането' : 'Start Planning'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/how-it-works"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold text-white bg-white/10 hover:bg-white/20 border border-white/15 transition-colors"
+                >
+                  <span>{isBg ? 'Как работи' : 'How It Works'}</span>
+                </Link>
+              </div>
+            </div>
+          </div>
+        </Reveal>
       </div>
     </div>
   );

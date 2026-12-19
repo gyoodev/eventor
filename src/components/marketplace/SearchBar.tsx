@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, MapPin, Calendar, Coins, ArrowRight, Sparkles } from 'lucide-react';
+import { Search, MapPin, Calendar, Coins, Sparkles, ArrowRight } from 'lucide-react';
 import { storage } from '../../services/storageService';
 import { useTranslation } from '../../i18n/LanguageContext';
 import { CitySelect } from '../common/CitySelect';
+import { AnimatedIcon } from '../ui/AnimatedIcon';
 
 interface SearchBarProps {
   initialCategory?: string;
@@ -45,6 +46,7 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   showTrendingTags = true,
 }) => {
   const { language } = useTranslation();
+  const fieldId = React.useId();
   const [category, setCategory] = useState(initialCategory);
   const [city, setCity] = useState(initialCity);
   const [date, setDate] = useState(initialDate);
@@ -74,28 +76,32 @@ export const SearchBar: React.FC<SearchBarProps> = ({
     { label: language === 'bg' ? 'Декорация и цветя' : 'Decor & Flowers', cat: 'Decor & Flowers' },
   ];
 
+  const labelClass = 'block text-[10px] font-extrabold uppercase tracking-[0.12em] text-slate-400 mb-0.5 truncate';
+  const fieldClass = 'w-full bg-transparent border-0 p-0 text-sm font-bold text-slate-800 focus:outline-none focus:ring-0 cursor-pointer truncate';
+
   return (
     <div className="w-full max-w-5xl mx-auto">
       {/* Main Command-Bar Search Container */}
       <form
         onSubmit={handleExecuteSearch}
-        className={`bg-white/95 backdrop-blur-xl border border-slate-200/90 rounded-3xl sm:rounded-full p-2.5 sm:p-2 shadow-xl shadow-slate-200/50 hover:border-slate-300 transition-all ${
-          compact ? 'py-1.5' : ''
+        className={`ep-glass group relative rounded-[2rem] p-2.5 sm:p-2.5 shadow-2xl shadow-cyan-950/10 ring-1 ring-white/70 focus-within:ring-2 focus-within:ring-cyan-400/50 focus-within:shadow-cyan-500/15 transition-all duration-300 ${
+          compact ? '!py-1.5' : ''
         }`}
       >
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 items-center divide-y sm:divide-y-0 lg:divide-x divide-slate-100 gap-1 sm:gap-0">
-          {/* 1. Category Selector (4 cols on lg) */}
-          <div className="lg:col-span-3.5 px-4 py-2 sm:py-1">
-            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">
-              {language === 'bg' ? 'Какво търсите?' : 'What are you looking for?'}
-            </label>
-            <div className="flex items-center gap-2">
-              <Search className="w-4 h-4 text-cyan-600 shrink-0" />
-              <select
-                className="w-full bg-transparent border-0 p-0 text-sm font-bold text-slate-800 focus:outline-none focus:ring-0 cursor-pointer"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
+        {/* Soft top highlight */}
+        <div className="absolute -top-px left-10 right-10 h-px bg-gradient-to-r from-transparent via-white to-transparent pointer-events-none" />
+
+        <div className="grid grid-cols-1 lg:grid-cols-[1.35fr_1.2fr_1fr_1.15fr_auto] items-center gap-1 lg:gap-0">
+          {/* 1. Category Selector */}
+          <div className="group/field flex items-center gap-3 px-4 py-2.5 lg:py-2 rounded-2xl hover:bg-white/60 transition-colors">
+            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-50 to-teal-50 border border-cyan-100 text-cyan-600 flex items-center justify-center shrink-0">
+              <AnimatedIcon icon={Search} size="sm" animation="hover" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <label htmlFor={`${fieldId}-category`} className={labelClass}>
+                {language === 'bg' ? 'Услуга' : 'Service'}
+              </label>
+              <select id={`${fieldId}-category`} className={fieldClass} value={category} onChange={(e) => setCategory(e.target.value)}>
                 <option value="">{language === 'bg' ? 'Всички категории' : 'All Categories'}</option>
                 {categories.map((c) => (
                   <option key={c.id} value={c.name}>
@@ -106,15 +112,16 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             </div>
           </div>
 
-          {/* 2. City Selector (3 cols on lg) */}
-          <div className="lg:col-span-3 px-4 py-2 sm:py-1">
-            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">
-              {language === 'bg' ? 'Град / Локация' : 'Location'}
-            </label>
-            <div className="flex items-center gap-2">
-              <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
+          {/* 2. City Selector */}
+          <div className="group/field flex items-center gap-3 px-4 py-2.5 lg:py-2 rounded-2xl hover:bg-white/60 transition-colors lg:border-l lg:border-slate-200/60">
+            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-50 to-orange-50 border border-rose-100 text-rose-500 flex items-center justify-center shrink-0">
+              <AnimatedIcon icon={MapPin} size="sm" animation="hover" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <label htmlFor={`${fieldId}-city`} className={labelClass}>{language === 'bg' ? 'Град' : 'Location'}</label>
               <CitySelect
-                className="w-full bg-transparent border-0 p-0 text-sm font-bold text-slate-800 focus:outline-none focus:ring-0 cursor-pointer"
+                id={`${fieldId}-city`}
+                className={fieldClass}
                 value={city}
                 onChange={(val) => setCity(val)}
                 language={language}
@@ -124,50 +131,42 @@ export const SearchBar: React.FC<SearchBarProps> = ({
             </div>
           </div>
 
-          {/* 3. Event Date (2.5 cols on lg) */}
-          <div className="lg:col-span-2.5 px-4 py-2 sm:py-1">
-            <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5">
-              {language === 'bg' ? 'Дата на събитието' : 'Event Date'}
-            </label>
-            <div className="flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-indigo-500 shrink-0" />
-              <input
-                type="date"
-                className="w-full bg-transparent border-0 p-0 text-sm font-bold text-slate-800 focus:outline-none focus:ring-0 cursor-pointer"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
+          {/* 3. Event Date */}
+          <div className="group/field flex items-center gap-3 px-4 py-2.5 lg:py-2 rounded-2xl hover:bg-white/60 transition-colors lg:border-l lg:border-slate-200/60">
+            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-50 to-violet-50 border border-indigo-100 text-indigo-500 flex items-center justify-center shrink-0">
+              <AnimatedIcon icon={Calendar} size="sm" animation="hover" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <label htmlFor={`${fieldId}-date`} className={labelClass}>{language === 'bg' ? 'Дата' : 'Event Date'}</label>
+              <input id={`${fieldId}-date`} type="date" className={fieldClass} value={date} onChange={(e) => setDate(e.target.value)} />
             </div>
           </div>
 
-          {/* 4. Budget & Search Submit (3 cols on lg) */}
-          <div className="lg:col-span-3 px-3 py-2 sm:py-1 flex items-center justify-between gap-2">
-            <div className="flex-1 min-w-0 pr-1">
-              <label className="block text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-0.5 truncate">
-                {language === 'bg' ? 'Ориентировъчен бюджет' : 'Budget'}
-              </label>
-              <div className="flex items-center gap-1.5">
-                <Coins className="w-4 h-4 text-emerald-600 shrink-0" />
-                <select
-                  className="w-full bg-transparent border-0 p-0 text-sm font-bold text-slate-800 focus:outline-none focus:ring-0 cursor-pointer truncate"
-                  value={budget}
-                  onChange={(e) => setBudget(e.target.value)}
-                >
-                  <option value="">{language === 'bg' ? 'Всеки бюджет' : 'Any Budget'}</option>
-                  <option value="0-500">{language === 'bg' ? 'Под 500 €' : 'Under €500'}</option>
-                  <option value="500-1000">{language === 'bg' ? '500 – 1 000 €' : '€500 – €1,000'}</option>
-                  <option value="1000-2000">{language === 'bg' ? '1 000 – 2 000 €' : '€1,000 – €2,000'}</option>
-                  <option value="2000+">{language === 'bg' ? 'Над 2 000 €' : '€2,000+'}</option>
-                </select>
-              </div>
+          {/* 4. Budget */}
+          <div className="group/field flex items-center gap-3 px-4 py-2.5 lg:py-2 rounded-2xl hover:bg-white/60 transition-colors lg:border-l lg:border-slate-200/60">
+            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">
+              <AnimatedIcon icon={Coins} size="sm" animation="hover" />
+            </span>
+            <div className="flex-1 min-w-0">
+              <label htmlFor={`${fieldId}-budget`} className={labelClass}>{language === 'bg' ? 'Бюджет' : 'Budget'}</label>
+              <select id={`${fieldId}-budget`} className={fieldClass} value={budget} onChange={(e) => setBudget(e.target.value)}>
+                <option value="">{language === 'bg' ? 'Всеки бюджет' : 'Any Budget'}</option>
+                <option value="0-500">{language === 'bg' ? 'Под 500 €' : 'Under €500'}</option>
+                <option value="500-1000">{language === 'bg' ? '500 – 1 000 €' : '€500 – €1,000'}</option>
+                <option value="1000-2000">{language === 'bg' ? '1 000 – 2 000 €' : '€1,000 – €2,000'}</option>
+                <option value="2000+">{language === 'bg' ? 'Над 2 000 €' : '€2,000+'}</option>
+              </select>
             </div>
+          </div>
 
+          {/* 5. Submit */}
+          <div className="p-1.5 lg:pl-2">
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full font-bold text-sm text-white bg-gradient-to-r from-cyan-600 to-teal-500 hover:from-cyan-500 hover:to-teal-400 active:scale-[0.98] transition-all shadow-md shadow-cyan-600/30 shrink-0 cursor-pointer"
+              className="btn-primary-modern w-full lg:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 lg:py-4 lg:px-6 rounded-2xl font-extrabold text-sm shrink-0 cursor-pointer"
             >
-              <Search className="w-4 h-4" />
-              <span className="hidden sm:inline">{language === 'bg' ? 'Търси' : 'Search'}</span>
+              <AnimatedIcon icon={Search} size="sm" animation="hover" />
+              <span className="lg:sr-only xl:not-sr-only">{language === 'bg' ? 'Търси' : 'Search'}</span>
             </button>
           </div>
         </div>
@@ -175,9 +174,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
 
       {/* Trending Quick Search Tags */}
       {showTrendingTags && (
-        <div className="flex items-center gap-2 mt-3 px-2 flex-wrap text-xs">
-          <span className="flex items-center gap-1 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
-            <Sparkles className="w-3 h-3 text-cyan-600" />
+        <div className="flex items-center gap-2 mt-3.5 px-2 flex-wrap text-xs">
+          <span className="flex items-center gap-1.5 text-slate-500 font-extrabold uppercase tracking-wider text-[10px]">
+            <AnimatedIcon icon={Sparkles} size="xs" animation="glow" className="text-cyan-600" />
             {language === 'bg' ? 'Популярни:' : 'Trending:'}
           </span>
           {trendingTags.map((tag) => (
@@ -188,9 +187,10 @@ export const SearchBar: React.FC<SearchBarProps> = ({
                 setCategory(tag.cat);
                 navigate(`/businesses?category=${encodeURIComponent(tag.cat)}`);
               }}
-              className="px-3 py-1 rounded-full bg-white/70 hover:bg-white text-slate-600 hover:text-cyan-700 border border-slate-200/80 font-medium transition-all shadow-xs"
+              className="group inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white/80 hover:bg-cyan-50 text-slate-600 hover:text-cyan-800 border border-slate-200/80 hover:border-cyan-300 font-semibold transition-all shadow-xs hover:-translate-y-0.5 cursor-pointer"
             >
-              {tag.label}
+              <span>{tag.label}</span>
+              <ArrowRight className="w-3 h-3 opacity-0 -ml-2 group-hover:opacity-100 group-hover:ml-0 transition-all" />
             </button>
           ))}
         </div>

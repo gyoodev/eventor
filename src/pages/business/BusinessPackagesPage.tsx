@@ -204,7 +204,7 @@ export const BusinessPackagesPage: React.FC = () => {
           {packages.map((pkg) => (
             <div
               key={pkg.id}
-              className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm flex flex-col justify-between hover:border-cyan-500/30 transition-all"
+              className="ep-gradient-border ep-lift rounded-3xl p-6 sm:p-7 flex flex-col justify-between"
             >
               <div>
                 <div className="flex justify-between items-start gap-3 mb-2">

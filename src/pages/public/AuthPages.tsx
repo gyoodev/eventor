@@ -20,6 +20,27 @@ import { useTranslation } from '../../i18n/LanguageContext';
 import { Role } from '../../types';
 import { CitySelect } from '../../components/common/CitySelect';
 import { EventorLogo } from '../../components/common/EventorLogo';
+import { IconOrb } from '../../components/ui/AnimatedIcon';
+
+function AuthVisual() {
+  const { isBg } = useTranslation();
+  return (
+    <aside className="relative hidden lg:flex flex-col justify-end w-[26rem] min-h-[32rem] p-10 rounded-[2rem] overflow-hidden bg-slate-950 text-white shadow-xl">
+      <img src="/celebration.jpg" alt="" className="absolute inset-0 w-full h-full object-cover opacity-85" />
+      <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/45 to-transparent" />
+      <div className="relative">
+        <IconOrb icon={Sparkles} tone="teal" size="lg" />
+        <p className="mt-5 text-4xl font-black tracking-tight leading-tight">
+          {isBg ? 'От първата идея до последния танц.' : 'From the first idea to the last dance.'}
+        </p>
+        <div className="ep-flow-line my-6" />
+        <p className="text-sm leading-relaxed text-slate-200">
+          {isBg ? 'Вашите събития, оферти и резервации са на едно място.' : 'Your events, quotes and bookings, all in one place.'}
+        </p>
+      </div>
+    </aside>
+  );
+}
 
 const GoogleIcon: React.FC<{ size?: number }> = ({ size = 20 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" style={{ display: 'block', flexShrink: 0 }}>
@@ -150,7 +171,8 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center bg-slate-50 py-12 px-4">
+    <div className="ep-auth">
+      <AuthVisual />
       <div className="w-full max-w-md bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-xl shadow-slate-200/40">
         <div className="text-center mb-8">
           <div className="flex justify-center mb-4">
@@ -359,7 +381,8 @@ export const RegisterPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center bg-slate-50 py-12 px-4">
+    <div className="ep-auth">
+      <AuthVisual />
       <div className="w-full max-w-lg bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-xl shadow-slate-200/40">
         <div className="text-center mb-6">
           <div className="flex justify-center mb-4">
@@ -618,7 +641,8 @@ export const ForgotPasswordPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[85vh] flex items-center justify-center bg-slate-50 py-12 px-4">
+    <div className="ep-auth">
+      <AuthVisual />
       <div className="w-full max-w-md bg-white rounded-3xl p-8 sm:p-10 border border-slate-200/80 shadow-xl shadow-slate-200/40 text-center">
         <div className="flex justify-center mb-4">
           <EventorLogo size="lg" clickable={true} />

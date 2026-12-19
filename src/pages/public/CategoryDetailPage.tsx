@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { storage } from '../../services/storageService';
 import { BusinessCard } from '../../components/marketplace/BusinessCard';
 import { RequestQuoteModal } from '../../components/marketplace/RequestQuoteModal';
@@ -21,10 +21,14 @@ import {
   Utensils,
   Flower2,
   Layers,
-  ChevronRight,
   ShieldCheck,
   Star,
+  Quote,
+  BadgeCheck,
 } from 'lucide-react';
+import { PageHero, SectionHeading } from '../../components/ui/PageHero';
+import { AnimatedIcon, IconOrb, type OrbTone } from '../../components/ui/AnimatedIcon';
+import { Reveal } from '../../components/ui/Reveal';
 
 const getCategoryDisplayName = (name: string, lang: string) => {
   if (lang !== 'bg') return name;
@@ -64,6 +68,27 @@ const getCategoryIcon = (slug?: string) => {
       return Flower2;
     default:
       return Layers;
+  }
+};
+
+const getCategoryTone = (slug?: string): OrbTone => {
+  switch (slug) {
+    case 'photography':
+      return 'cyan';
+    case 'videography':
+      return 'indigo';
+    case 'music-djs':
+    case 'djs-music':
+      return 'violet';
+    case 'catering':
+      return 'amber';
+    case 'venues':
+      return 'teal';
+    case 'decor-flowers':
+    case 'decoration':
+      return 'rose';
+    default:
+      return 'teal';
   }
 };
 
@@ -108,8 +133,9 @@ export const CategoryDetailPage: React.FC = () => {
 
   const categoryNameDisplay = category ? getCategoryDisplayName(category.name, language) : '';
   const CategoryIcon = getCategoryIcon(category?.slug);
+  const tone = getCategoryTone(category?.slug);
 
-  const categoryFAQs = language === 'bg' ? [
+  const categoryFAQs = isBg ? [
     {
       q: `Колко по-рано е препоръчително да резервирам ${categoryNameDisplay.toLowerCase()}?`,
       a: `За натоварения летен сватбен сезон (май – септември), повечето младоженци и организатори резервират 6 до 12 месеца предварително. Ранната резервация гарантира сигурност за вашата дата.`,
@@ -137,6 +163,11 @@ export const CategoryDetailPage: React.FC = () => {
     },
   ];
 
+  const avgRating =
+    filteredBusinesses.length > 0
+      ? (filteredBusinesses.reduce((sum, b) => sum + b.rating, 0) / filteredBusinesses.length).toFixed(2)
+      : '—';
+
   return (
     <div className="min-h-screen bg-slate-50/60 pb-16">
       <RequestQuoteModal
@@ -146,199 +177,246 @@ export const CategoryDetailPage: React.FC = () => {
       />
 
       {/* Category Hero */}
-      <section className="relative text-white py-12 sm:py-16 overflow-hidden bg-slate-900 border-b border-slate-800">
-        {category?.image && (
-          <img
-            src={category.image}
-            alt={categoryNameDisplay}
-            className="absolute inset-0 w-full h-full object-cover opacity-25"
-          />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/80 to-slate-900/60" />
+      <PageHero
+        variant="dark"
+        size="lg"
+        image={category?.image}
+        icon={CategoryIcon}
+        tone={tone}
+        eyebrow={isBg ? 'Категория услуги' : 'Service Category'}
+        eyebrowIcon={Sparkles}
+        breadcrumbs={[
+          { label: isBg ? 'Начало' : 'Home', to: '/' },
+          { label: isBg ? 'Категории' : 'Categories', to: '/businesses' },
+          { label: categoryNameDisplay },
+        ]}
+        title={categoryNameDisplay}
+        description={category?.description}
+        actions={
+          <>
+            <button
+              type="button"
+              className="btn-primary-modern inline-flex items-center gap-2 text-xs sm:text-sm py-3.5 px-6 rounded-2xl font-extrabold cursor-pointer"
+              onClick={() => setIsQuoteOpen(true)}
+            >
+              <AnimatedIcon icon={Send} size="sm" animation="hover" />
+              <span>
+                {isBg
+                  ? `Запитване за оферта в ${categoryNameDisplay}`
+                  : `Request Quotes in ${category?.name || 'Category'}`}
+              </span>
+            </button>
 
-        <div className="container mx-auto px-4 max-w-7xl relative z-10">
-          <div className="max-w-3xl">
-            {/* Breadcrumbs */}
-            <div className="flex items-center gap-2 mb-4 text-xs font-semibold text-cyan-400">
-              <Link to="/businesses" className="hover:text-cyan-300 transition-colors">
-                {language === 'bg' ? 'Категории' : 'Categories'}
-              </Link>
-              <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
-              <span className="text-white font-bold">{categoryNameDisplay}</span>
+            <div className="w-full sm:w-64">
+              <CitySelect
+                className="w-full rounded-2xl border border-white/15 bg-white/10 backdrop-blur-md text-white px-4 py-3 text-xs sm:text-sm font-semibold focus:border-cyan-400 focus:ring-2 focus:ring-cyan-400/25 outline-none transition-all"
+                value={selectedCity}
+                onChange={(val) => setSelectedCity(val)}
+                language={language}
+                includeAllOption={true}
+                allOptionLabel={isBg ? 'Всички градове' : 'All Locations'}
+              />
             </div>
-
-            <div className="flex items-center gap-4 mb-4">
-              <div className="w-14 h-14 rounded-2xl bg-cyan-600/30 border border-cyan-500/40 text-cyan-300 flex items-center justify-center backdrop-blur-md shrink-0 shadow-lg">
-                <CategoryIcon className="w-7 h-7" />
-              </div>
-              <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight">
-                {categoryNameDisplay}
-              </h1>
+          </>
+        }
+        aside={
+          <div className="ep-glass-dark rounded-3xl p-5 w-full lg:w-64 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                {isBg ? 'Изпълнители' : 'Providers'}
+              </span>
+              <AnimatedIcon icon={BadgeCheck} size="sm" animation="glow" className="text-cyan-300" />
             </div>
-
-            <p className="text-slate-300 text-sm sm:text-base leading-relaxed mb-8 max-w-2xl">
-              {category?.description}
-            </p>
-
-            {/* Quick Action Bar */}
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                className="btn-primary-modern text-xs sm:text-sm py-2.5 px-6 shadow-md"
-                onClick={() => setIsQuoteOpen(true)}
-              >
-                <Send className="w-4 h-4 mr-2" />
-                <span>
-                  {language === 'bg'
-                    ? `Запитване за оферта в ${categoryNameDisplay}`
-                    : `Request Quotes in ${category?.name || 'Category'}`}
-                </span>
-              </button>
-
-              <div className="w-64">
-                <CitySelect
-                  className="w-full rounded-2xl border border-slate-700 bg-slate-900/90 text-white px-4 py-2.5 text-xs sm:text-sm font-semibold focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/20 outline-none transition-all shadow-inner"
-                  value={selectedCity}
-                  onChange={(val) => setSelectedCity(val)}
-                  language={language}
-                  includeAllOption={true}
-                  allOptionLabel={language === 'bg' ? 'Всички градове' : 'All Locations'}
-                />
-              </div>
+            <div className="text-3xl font-black text-white font-mono">
+              {filteredBusinesses.length}
+            </div>
+            <div className="ep-flow-line opacity-80" />
+            <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+              <span className="flex items-center gap-1.5">
+                <Star className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+                {isBg ? 'Среден рейтинг' : 'Avg. rating'}
+              </span>
+              <span className="text-white font-mono">{avgRating}</span>
+            </div>
+            <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+              <span className="flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+                {isBg ? 'Ескроу защита' : 'Escrow protection'}
+              </span>
+              <span className="text-emerald-300">100%</span>
             </div>
           </div>
-        </div>
-      </section>
+        }
+      />
 
       {/* Providers Section */}
-      <section className="py-10">
+      <section className="py-12">
         <div className="container mx-auto px-4 max-w-7xl">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-                {language === 'bg' ? 'Най-високо оценени в' : 'Top Rated'} {categoryNameDisplay}{' '}
-                {selectedCity && `${language === 'bg' ? 'в' : 'in'} ${getCityDisplayName(selectedCity, language)}`}
-              </h2>
-              <p className="text-xs text-slate-500 mt-1">
-                {language === 'bg'
-                  ? `${filteredBusinesses.length} проверени изпълнители с възможност за резервация`
-                  : `${filteredBusinesses.length} verified businesses available for bookings`}
-              </p>
-            </div>
-          </div>
+          <Reveal>
+            <SectionHeading
+              eyebrow={isBg ? 'Топ избор' : 'Top Picks'}
+              icon={Star}
+              tone="amber"
+              title={
+                <>
+                  {isBg ? 'Най-високо оценени в' : 'Top Rated'} {categoryNameDisplay}{' '}
+                  {selectedCity && (
+                    <span className="ep-text-gradient">
+                      {isBg ? 'в' : 'in'} {getCityDisplayName(selectedCity, language)}
+                    </span>
+                  )}
+                </>
+              }
+              description={
+                isBg
+                  ? `Намерени профили: ${filteredBusinesses.length}`
+                  : `Matching providers: ${filteredBusinesses.length}`
+              }
+              className="mb-8"
+            />
+          </Reveal>
 
           {filteredBusinesses.length === 0 ? (
-            <div className="text-center py-16 px-4 bg-white rounded-3xl border border-slate-200/80 shadow-sm max-w-2xl mx-auto mb-12">
-              <div className="w-16 h-16 rounded-3xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
-                <MapPin className="w-8 h-8" />
+            <div className="relative text-center py-16 px-4 bg-white rounded-[2rem] border border-slate-200/80 shadow-sm max-w-2xl mx-auto mb-12 overflow-hidden">
+              <div className="ep-mesh absolute inset-0 opacity-60" aria-hidden="true" />
+              <div className="relative">
+                <div className="flex justify-center mb-5">
+                  <IconOrb icon={MapPin} tone="rose" size="xl" animation="float" pulse />
+                </div>
+                <h3 className="font-black text-slate-900 text-lg mb-2">
+                  {isBg ? 'Няма намерени изпълнители за този град' : 'No providers found for this specific city'}
+                </h3>
+                <p className="text-sm text-slate-500 max-w-md mx-auto mb-6 leading-relaxed">
+                  {isBg
+                    ? 'Опитайте да превключите към "Всички градове" или изпратете отворено запитване към всички проверени агенции.'
+                    : 'Try switching back to "All Locations" or submit a custom quote request.'}
+                </p>
+                <button
+                  type="button"
+                  className="btn-primary-modern text-xs py-3 px-6 rounded-2xl font-extrabold cursor-pointer"
+                  onClick={() => setSelectedCity('')}
+                >
+                  {isBg ? 'Виж всички градове' : 'View All Locations'}
+                </button>
               </div>
-              <h3 className="font-bold text-slate-900 text-base mb-1">
-                {language === 'bg' ? 'Няма намерени изпълнители за този град' : 'No providers found for this specific city'}
-              </h3>
-              <p className="text-xs text-slate-500 max-w-md mx-auto mb-5 leading-relaxed">
-                {language === 'bg'
-                  ? 'Опитайте да превключите към "Всички градове" или изпратете отворено запитване към всички проверени агенции.'
-                  : 'Try switching back to "All Locations" or submit a custom quote request.'}
-              </p>
-              <button
-                type="button"
-                className="btn-primary-modern text-xs py-2 px-5 shadow-sm"
-                onClick={() => setSelectedCity('')}
-              >
-                {language === 'bg' ? 'Виж всички градове' : 'View All Locations'}
-              </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-12">
-              {filteredBusinesses.map((biz) => (
-                <BusinessCard key={biz.id} business={biz} />
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 lg:gap-6 mb-14">
+              {filteredBusinesses.map((biz, idx) => (
+                <Reveal key={biz.id} delay={Math.min(idx, 5) * 60} className="h-full">
+                  <BusinessCard business={biz} />
+                </Reveal>
               ))}
             </div>
           )}
 
           {/* Verified Customer Reviews */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm mb-10">
-            <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
-              <Star className="w-5 h-5 text-amber-500 fill-amber-500" />
-              <span>{language === 'bg' ? 'Скорошни проверени клиентски отзиви' : 'Recent Verified Customer Reviews'}</span>
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {reviews.slice(0, 2).map((rev) => (
-                <div
-                  key={rev.id}
-                  className="p-5 rounded-2xl bg-slate-50/80 border border-slate-200/60 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex justify-between items-center mb-3">
-                      <div className="flex items-center gap-3">
-                        <img
-                          src={rev.customerAvatar}
-                          alt={rev.customerName}
-                          className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-xs"
-                        />
-                        <div>
-                          <span className="font-bold text-slate-900 text-xs block">{rev.customerName}</span>
-                          <span className="text-[11px] text-slate-400">{rev.eventTitle}</span>
+          <Reveal>
+            <div className="ep-card p-6 sm:p-8 mb-10">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-7">
+                <h3 className="text-lg sm:text-xl font-black text-slate-900 flex items-center gap-3">
+                  <IconOrb icon={Star} tone="amber" size="md" animation="pop" />
+                  <span>{isBg ? 'Скорошни проверени клиентски отзиви' : 'Recent Verified Customer Reviews'}</span>
+                </h3>
+                <span className="ep-chip text-emerald-700 self-start sm:self-auto">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                  {isBg ? 'Реални резервации' : 'Verified bookings'}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                {reviews.slice(0, 2).map((rev) => (
+                  <div
+                    key={rev.id}
+                    className="relative p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-slate-50 to-cyan-50/40 border border-slate-200/70 flex flex-col justify-between hover:border-cyan-200 hover:shadow-lg hover:shadow-cyan-900/5 transition-all"
+                  >
+                    <Quote className="absolute top-5 right-5 w-8 h-8 text-cyan-100" aria-hidden="true" />
+                    <div>
+                      <div className="flex justify-between items-center mb-4 gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <img
+                            src={rev.customerAvatar}
+                            alt={rev.customerName}
+                            className="w-10 h-10 rounded-full object-cover ring-2 ring-white shadow-sm shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <span className="font-bold text-slate-900 text-xs block truncate">{rev.customerName}</span>
+                            <span className="text-[11px] text-slate-500 block truncate">{rev.eventTitle}</span>
+                          </div>
+                        </div>
+                        <div className="shrink-0">
+                          <RatingStars rating={rev.rating.overall} size="sm" />
                         </div>
                       </div>
-                      <RatingStars rating={rev.rating.overall} size="sm" />
+                      <p className="text-slate-600 text-sm italic leading-relaxed mb-4 relative">"{rev.comment}"</p>
                     </div>
-                    <p className="text-slate-600 text-xs italic leading-relaxed mb-4">"{rev.comment}"</p>
-                  </div>
 
-                  {rev.businessReply && (
-                    <div className="p-3 rounded-xl bg-white border border-slate-200/70 text-xs">
-                      <span className="font-bold text-cyan-700 block mb-0.5">
-                        {language === 'bg' ? 'Отговор от изпълнителя:' : 'Business Response:'}
-                      </span>
-                      <span className="text-slate-500">{rev.businessReply.comment}</span>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* FAQs Accordion */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
-            <h3 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
-              <HelpCircle className="w-5 h-5 text-cyan-600" />
-              <span>
-                {language === 'bg'
-                  ? `Често задавани въпроси за ${categoryNameDisplay}`
-                  : `Frequently Asked Questions about ${category?.name || 'Category'}`}
-              </span>
-            </h3>
-            <div className="space-y-3">
-              {categoryFAQs.map((faq, index) => {
-                const isOpen = openFaq === index;
-                return (
-                  <div
-                    key={index}
-                    className="border border-slate-200/70 rounded-2xl overflow-hidden transition-colors"
-                  >
-                    <button
-                      type="button"
-                      className="w-full p-4 text-left font-bold text-slate-900 text-sm flex items-center justify-between gap-3 bg-white hover:bg-slate-50 transition-colors cursor-pointer"
-                      onClick={() => setOpenFaq(isOpen ? null : index)}
-                    >
-                      <span>{faq.q}</span>
-                      <ChevronDown
-                        className={`w-4 h-4 text-slate-400 transition-transform duration-200 shrink-0 ${
-                          isOpen ? 'rotate-180 text-cyan-600' : ''
-                        }`}
-                      />
-                    </button>
-                    {isOpen && (
-                      <div className="p-4 pt-1 bg-slate-50/60 border-t border-slate-100 text-xs text-slate-600 leading-relaxed">
-                        {faq.a}
+                    {rev.businessReply && (
+                      <div className="p-3.5 rounded-2xl bg-white border border-slate-200/70 text-xs">
+                        <span className="font-bold text-cyan-700 block mb-0.5">
+                          {isBg ? 'Отговор от изпълнителя:' : 'Business Response:'}
+                        </span>
+                        <span className="text-slate-500">{rev.businessReply.comment}</span>
                       </div>
                     )}
                   </div>
-                );
-              })}
+                ))}
+              </div>
             </div>
-          </div>
+          </Reveal>
+
+          {/* FAQs Accordion */}
+          <Reveal>
+            <div className="ep-card p-6 sm:p-8">
+              <h3 className="text-lg sm:text-xl font-black text-slate-900 mb-7 flex items-center gap-3">
+                <IconOrb icon={HelpCircle} tone="cyan" size="md" animation="float" />
+                <span>
+                  {isBg
+                    ? `Често задавани въпроси за ${categoryNameDisplay}`
+                    : `Frequently Asked Questions about ${category?.name || 'Category'}`}
+                </span>
+              </h3>
+              <div className="space-y-3">
+                {categoryFAQs.map((faq, index) => {
+                  const isOpen = openFaq === index;
+                  return (
+                    <div
+                      key={index}
+                      className={`border rounded-2xl overflow-hidden transition-all duration-300 ${
+                        isOpen
+                          ? 'border-cyan-300/80 shadow-md shadow-cyan-900/5 bg-white'
+                          : 'border-slate-200/70 hover:border-slate-300'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        className="w-full p-4 sm:p-5 text-left font-bold text-slate-900 text-sm flex items-center justify-between gap-3 bg-white hover:bg-slate-50/70 transition-colors cursor-pointer"
+                        onClick={() => setOpenFaq(isOpen ? null : index)}
+                      >
+                        <span className="flex items-center gap-3">
+                          <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-[10px] font-black shrink-0 transition-colors ${
+                            isOpen ? 'bg-cyan-600 text-white' : 'bg-slate-100 text-slate-500'
+                          }`}>
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
+                          <span>{faq.q}</span>
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-300 shrink-0 ${
+                            isOpen ? 'rotate-180 text-cyan-600' : 'text-slate-400'
+                          }`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <div className="px-4 sm:px-5 pb-5 pt-1 bg-gradient-to-b from-slate-50/80 to-white border-t border-slate-100 text-sm text-slate-600 leading-relaxed pl-[3.75rem]">
+                          {faq.a}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </Reveal>
         </div>
       </section>
     </div>

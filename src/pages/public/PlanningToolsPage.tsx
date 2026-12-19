@@ -185,6 +185,9 @@ export const PlanningToolsPage: React.FC = () => {
       <div className="container mx-auto px-4 max-w-7xl">
         {/* Luxury Hero Banner */}
         <div className="rounded-3xl p-6 sm:p-10 mb-8 text-white relative overflow-hidden bg-gradient-to-r from-slate-900 via-cyan-950 to-slate-900 shadow-xl border border-slate-800">
+          <div className="ep-hero-grid ep-hero-grid-dark" />
+          <div className="ep-aurora bg-indigo-400/30 w-96 h-72 -right-20 -top-20" />
+          <div className="ep-flow-line absolute bottom-0 inset-x-0" />
           <div
             className="absolute inset-0 opacity-20 pointer-events-none"
             style={{

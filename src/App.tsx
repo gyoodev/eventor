@@ -9,6 +9,8 @@ import { AnnouncementBar } from './components/common/AnnouncementBar';
 import { BusinessProtectedRoute } from './components/business/BusinessProtectedRoute';
 import { AdminProtectedRoute } from './components/admin/AdminProtectedRoute';
 import { IconOrb } from './components/ui/AnimatedIcon';
+import { CustomerNav } from './components/ui/CustomerNav';
+import { MotionConfig } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 
 // ─── Eager-loaded (always needed immediately) ────────────────────────────────
@@ -116,10 +118,14 @@ const ScrollToTop: React.FC = () => {
 // ─── Route transition wrapper (soft fade-up between pages) ───────────────────
 const RouteTransition: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { pathname } = useLocation();
+  if (pathname.startsWith('/admin')) return <div key={pathname} className="page-enter">{children}</div>;
   return (
-    <div key={pathname} className="page-enter">
-      {children}
-    </div>
+    <MotionConfig reducedMotion="user">
+      <div key={pathname} className="page-enter ep-site">
+        <CustomerNav pathname={pathname} />
+        {children}
+      </div>
+    </MotionConfig>
   );
 };
 

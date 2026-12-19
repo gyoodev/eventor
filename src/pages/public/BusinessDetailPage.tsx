@@ -263,13 +263,14 @@ export const BusinessDetailPage: React.FC = () => {
       {/* ========================================================================= */}
       {/* 1. COVER PHOTO BANNER & QUICK ACTIONS                                     */}
       {/* ========================================================================= */}
-      <div className="relative h-72 sm:h-96 w-full bg-slate-900 overflow-hidden">
+      <div className="relative h-96 sm:h-[26rem] w-full bg-slate-900 overflow-hidden">
         <img
           src={business.coverImage}
           alt={business.name}
           className="w-full h-full object-cover opacity-80"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/30 to-black/40" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/25 to-black/35" />
+        <div className="ep-flow-line absolute inset-x-0 bottom-0" />
 
         {/* Top Floating Nav */}
         <div className="absolute top-6 left-0 right-0 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between z-10">
@@ -298,7 +299,7 @@ export const BusinessDetailPage: React.FC = () => {
               }`}
               title="Save to favorites"
             >
-              <Heart className={`w-4 h-4 ${isFavorite ? 'fill-white' : ''}`} />
+              <Heart className={`w-4 h-4 ${isFavorite ? 'ep-icon-pop fill-white' : ''}`} />
             </button>
           </div>
         </div>
@@ -322,10 +323,10 @@ export const BusinessDetailPage: React.FC = () => {
                 {business.name}
               </h1>
               <p className="flex items-center gap-1.5 text-xs sm:text-sm text-slate-300 mt-1">
-                <MapPin className="w-4 h-4 text-rose-400" />
-                <span>{business.city}, България</span>
+                <MapPin className="ep-icon-float w-4 h-4 text-rose-400" />
+                <span>{business.city}, {language === 'bg' ? 'България' : 'Bulgaria'}</span>
                 <span>·</span>
-                <span>{business.serviceRadiusKm} км радиус</span>
+                <span>{business.serviceRadiusKm} {language === 'bg' ? 'км радиус' : 'km radius'}</span>
               </p>
             </div>
           </div>
@@ -338,9 +339,9 @@ export const BusinessDetailPage: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Main Left Column (8 cols) */}
-          <div className="lg:col-span-8 space-y-6">
+          <div className="min-w-0 lg:col-span-8 space-y-6">
             {/* Pill Navigation Tabs */}
-            <div className="bg-white p-2 rounded-2xl border border-slate-200/80 shadow-xs flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <div className="ep-glass p-2 rounded-3xl flex items-center gap-2 overflow-x-auto">
               {[
                 { id: 'overview', label: language === 'bg' ? 'Общ преглед' : 'Overview' },
                 { id: 'packages', label: language === 'bg' ? 'Пакети & Цени' : 'Packages & Pricing' },
@@ -352,10 +353,11 @@ export const BusinessDetailPage: React.FC = () => {
                   key={tab.id}
                   type="button"
                   onClick={() => setActiveTab(tab.id as any)}
-                  className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
+                  aria-pressed={activeTab === tab.id}
+                  className={`ep-pill-tab ${
                     activeTab === tab.id
-                      ? 'bg-cyan-600 text-white shadow-md shadow-cyan-600/20'
-                      : 'text-slate-600 hover:bg-slate-100'
+                      ? 'ep-pill-tab-active'
+                      : 'ep-pill-tab-idle'
                   }`}
                 >
                   {tab.label}

@@ -256,7 +256,7 @@ export const HowToUseAppPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-slate-50/70 py-12 pb-20">
       <div className="container mx-auto px-4 max-w-7xl">
-        <div className="text-center max-w-3xl mx-auto mb-14">
+        <div className="ep-panel-heading text-center max-w-5xl mx-auto mb-10">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-cyan-100 text-cyan-800 mb-3">
             <Sparkles className="w-3.5 h-3.5 text-cyan-600" />
             <span>{isBg ? 'Как да използваме приложението' : 'How to Use the App'}</span>

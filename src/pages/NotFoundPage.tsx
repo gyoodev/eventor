@@ -76,7 +76,7 @@ export const NotFoundPage: React.FC = () => {
         {/* Main 404 Hero Card */}
         <div className="bg-white border border-slate-200/90 rounded-3xl p-8 sm:p-12 shadow-xl shadow-slate-200/50 text-center relative overflow-hidden">
           {/* Subtle top geometric line */}
-          <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-cyan-500 via-teal-400 to-indigo-500" />
+          <div className="ep-flow-line absolute top-0 inset-x-0" />
 
           {/* Top Pill */}
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-50 border border-cyan-200/80 text-cyan-800 text-xs font-bold tracking-wide uppercase mb-6">
@@ -91,7 +91,7 @@ export const NotFoundPage: React.FC = () => {
             </div>
             {/* Center Floating Icon Badge */}
             <div className="inline-flex items-center justify-center p-3 rounded-2xl bg-gradient-to-tr from-slate-900 to-slate-800 text-white shadow-xl shadow-cyan-500/20 -mt-6 sm:-mt-8 border border-slate-700/80">
-              <PartyPopper className="w-6 h-6 sm:w-8 sm:h-8 text-cyan-400" />
+              <PartyPopper className="ep-icon-wiggle w-6 h-6 sm:w-8 sm:h-8 text-cyan-400" />
             </div>
           </div>
 

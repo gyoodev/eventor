@@ -222,7 +222,7 @@ export const MyRequestsPage: React.FC = () => {
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-          className="relative rounded-3xl p-6 md:p-8 bg-white/90 backdrop-blur-xl border border-slate-200/80 shadow-sm shadow-slate-200/50 mb-6 overflow-hidden"
+          className="ep-panel-heading mb-6 overflow-hidden"
         >
           {/* Subtle Ambient Background Light */}
           <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-secondary/10 blur-3xl pointer-events-none"></div>

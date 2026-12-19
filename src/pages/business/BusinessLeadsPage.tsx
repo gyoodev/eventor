@@ -112,7 +112,7 @@ export const BusinessLeadsPage: React.FC = () => {
       <div className="space-y-6">
 
         {/* Filters Bar */}
-        <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-sm">
+        <div className="ep-glass rounded-3xl p-4 sm:p-5">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
             <div className="md:col-span-5 relative">
               <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />

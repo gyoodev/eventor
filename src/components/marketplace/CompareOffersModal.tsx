@@ -33,12 +33,14 @@ export const CompareOffersModal: React.FC<CompareOffersModalProps> = ({
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="relative w-full max-w-5xl my-8 bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden"
+          className="relative w-full max-w-5xl my-auto bg-white rounded-3xl shadow-2xl border border-slate-100 overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <div className="p-6 md:p-8 bg-gradient-to-r from-slate-900 via-sky-950 to-slate-900 text-white flex items-start justify-between relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
+            <div className="ep-hero-grid ep-hero-grid-dark" />
+            <div className="ep-aurora top-0 right-0 w-80 h-80 bg-indigo-400/30" />
+            <div className="ep-flow-line absolute bottom-0 inset-x-0" />
             <div className="relative z-10">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30 text-xs font-bold tracking-wide uppercase mb-3">
                 <Sparkles className="w-3.5 h-3.5" />

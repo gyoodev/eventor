@@ -558,7 +558,7 @@ export const EventWorkspacePage: React.FC = () => {
 
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Workspace Top Header */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm">
+        <div className="ep-panel-heading">
           <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-6">
             <div>
               {/* Breadcrumbs & Event Switcher */}

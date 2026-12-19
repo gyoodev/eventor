@@ -259,11 +259,11 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 20 }}
           transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-2xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80"
+          className="w-full max-w-2xl max-h-[92dvh] flex flex-col bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Header with Progress */}
-          <div className="bg-gradient-to-r from-slate-50 to-slate-100/50 border-b border-slate-200/80 p-5">
+          <div className="ep-mesh shrink-0 border-b border-slate-200/80 p-5">
             <div className="flex justify-between items-center mb-3">
               <div className="flex items-center gap-2.5">
                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-extrabold bg-cyan-600 text-white">
@@ -293,7 +293,7 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
           </div>
 
           {/* Step Body */}
-          <div className="p-6 sm:p-8" style={{ minHeight: '380px' }}>
+          <div key={step} className="overflow-y-auto p-5 sm:p-8">
 
             {/* Step 1: Event Type */}
             {step === 1 && (
@@ -306,12 +306,12 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
                     ? 'Изберете тип събитие, за да получите персонализирани задачи и препоръки.'
                     : 'Choose an event category to receive customized tasks and service recommendations.'}
                 </p>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid sm:grid-cols-2 gap-3">
                   {eventTypes.map((item) => {
                     const Icon = item.icon;
                     const selected = eventType === item.type;
                     return (
-                      <div
+                      <button type="button" aria-pressed={selected}
                         key={item.type}
                         className={`p-3.5 rounded-2xl border-2 text-left cursor-pointer transition-all ${selected
                           ? `${item.border} ${item.bg} shadow-sm`
@@ -324,14 +324,14 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
                       >
                         <div className="flex items-center gap-3">
                           <div className={`w-10 h-10 rounded-xl flex items-center justify-center bg-gradient-to-br ${item.color} shadow-sm shrink-0`}>
-                            <Icon className="w-5 h-5 text-white" />
+                            <Icon className={`w-5 h-5 text-white ${selected ? 'ep-icon-float' : ''}`} />
                           </div>
                           <div className="min-w-0">
                             <div className={`font-bold text-sm ${selected ? item.text : 'text-slate-900'}`}>{item.label}</div>
                             <div className="text-[11px] text-slate-500 leading-tight truncate">{item.desc}</div>
                           </div>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -520,15 +520,15 @@ export const EventWizardModal: React.FC<EventWizardModalProps> = ({ isOpen, onCl
                     const selected = selectedServices.includes(c.name);
                     const displayName = isBg ? (CATEGORY_BG[c.name] || c.name) : c.name;
                     return (
-                      <div
+                      <button type="button" aria-pressed={selected}
                         key={c.id}
                         className={`p-2.5 rounded-xl border-2 flex items-center gap-2 cursor-pointer transition-all ${selected ? 'border-cyan-500 bg-cyan-600 text-white shadow-sm' : 'border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-white'
                           }`}
                         onClick={() => toggleService(c.name)}
                       >
-                        <i className={`bi ${c.icon} text-sm`} />
-                        <span className="text-xs font-semibold truncate">{displayName}</span>
-                      </div>
+                        {selected ? <Check className="ep-icon-pop w-4 h-4 shrink-0" /> : <Sparkles className="w-4 h-4 shrink-0" />}
+                        <span className="text-xs text-left font-semibold">{displayName}</span>
+                      </button>
                     );
                   })}
                 </div>

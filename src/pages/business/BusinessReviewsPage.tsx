@@ -129,7 +129,7 @@ export const BusinessReviewsPage: React.FC = () => {
     >
       <div className="space-y-6">
         {/* Rating Scorecard Overview */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start [&>*]:min-w-0">
           {/* Main Score Box */}
           <div className="md:col-span-4 bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-6 sm:p-7 shadow-md flex flex-col justify-between relative overflow-hidden">
             <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-2xl pointer-events-none" />

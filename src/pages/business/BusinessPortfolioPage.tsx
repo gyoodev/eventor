@@ -170,18 +170,18 @@ export const BusinessPortfolioPage: React.FC = () => {
         )}
 
         {/* Portfolio Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           {portfolio.map((item) => (
             <div
               key={item.id}
-              className="group relative h-64 rounded-3xl overflow-hidden shadow-sm bg-slate-900 border border-slate-200/80"
+              className="group ep-img-zoom relative h-64 first:sm:col-span-2 rounded-3xl overflow-hidden shadow-sm bg-slate-900 border border-slate-200/80"
             >
               <img
                 src={item.url}
                 alt={item.caption}
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 p-5 flex flex-col justify-end">
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent p-5 flex flex-col justify-end">
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-cyan-500 text-white w-fit mb-1.5">
                   {item.category}
                 </span>

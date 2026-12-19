@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { ChevronLeft, ChevronRight, CalendarCheck, Ban } from 'lucide-react';
 import { Booking } from '../../types';
 import { storage } from '../../services/storageService';
 import { useToast } from '../common/ToastContext';
@@ -77,26 +78,26 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
   };
 
   return (
-    <div className="bg-white rounded-4 p-4 border border-light shadow-sm">
+    <div className="rounded-3xl bg-white border border-slate-200 shadow-sm p-3 sm:p-6">
       {/* Header & Controls */}
-      <div className="d-flex flex-column flex-sm-row justify-content-between align-items-center mb-4 gap-3">
+      <div className="flex flex-col xl:flex-row justify-between xl:items-center mb-5 gap-4">
         <div>
-          <h4 className="fw-bold text-dark mb-1">
+          <h4 aria-live="polite" className="text-xl font-black text-slate-900 mb-1">
             {monthNames[currentMonth]} {currentYear}
           </h4>
-          <p className="text-muted small mb-0">
+          <p className="text-slate-600 text-sm">
             {isBg
               ? 'Кликнете върху свободна дата, за да я блокирате или освободите. Потвърдените резервации са маркирани.'
               : 'Click any open date to toggle Blocked / Available status. Confirmed bookings are highlighted.'}
           </p>
         </div>
 
-        <div className="d-flex align-items-center gap-2">
-          <button className="btn btn-outline-secondary btn-sm rounded-circle p-2" onClick={handlePrevMonth}>
-            <i className="bi bi-chevron-left"></i>
+        <div className="flex items-center justify-between gap-2 shrink-0">
+          <button aria-label={isBg ? 'Предишен месец' : 'Previous month'} className="rounded-xl bg-slate-100 hover:bg-cyan-100 p-2" onClick={handlePrevMonth}>
+            <ChevronLeft size={18} />
           </button>
           <button
-            className="btn btn-light btn-sm rounded-pill px-3 fw-semibold"
+            className="ep-pill-tab ep-pill-tab-idle"
             onClick={() => {
               setCurrentYear(2027);
               setCurrentMonth(5); // June 2027 (Maria's wedding)
@@ -104,30 +105,30 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
           >
             {isBg ? 'Целева дата (Юни 2027)' : 'Target (June 2027)'}
           </button>
-          <button className="btn btn-outline-secondary btn-sm rounded-circle p-2" onClick={handleNextMonth}>
-            <i className="bi bi-chevron-right"></i>
+          <button aria-label={isBg ? 'Следващ месец' : 'Next month'} className="rounded-xl bg-slate-100 hover:bg-cyan-100 p-2" onClick={handleNextMonth}>
+            <ChevronRight size={18} />
           </button>
         </div>
       </div>
 
       {/* Legend */}
-      <div className="d-flex flex-wrap gap-3 mb-3 p-2 bg-light rounded-3 small">
-        <div className="d-flex align-items-center gap-1.5">
-          <span className="rounded-circle bg-success d-inline-block" style={{ width: 10, height: 10 }}></span>
+      <div className="flex flex-wrap gap-3 mb-4 p-3 bg-slate-50 rounded-2xl text-xs font-semibold">
+        <div className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full bg-emerald-500" />
           <span className="text-dark">{isBg ? 'Потвърдена резервация' : 'Confirmed Booking'}</span>
         </div>
-        <div className="d-flex align-items-center gap-1.5">
-          <span className="rounded-circle bg-danger d-inline-block" style={{ width: 10, height: 10 }}></span>
+        <div className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full bg-rose-500" />
           <span className="text-dark">{isBg ? 'Блокирана дата (Недостъпна)' : 'Blocked Date (Unavailable)'}</span>
         </div>
-        <div className="d-flex align-items-center gap-1.5">
-          <span className="rounded-circle bg-light border border-secondary d-inline-block" style={{ width: 10, height: 10 }}></span>
+        <div className="flex items-center gap-1.5">
+          <span className="size-2.5 rounded-full border border-slate-400" />
           <span className="text-muted">{isBg ? 'Свободна дата' : 'Available Date'}</span>
         </div>
       </div>
 
       {/* Weekday headers */}
-      <div className="row g-1 text-center fw-bold text-muted small text-uppercase mb-2">
+      <div className="grid grid-cols-7 gap-1 text-center font-bold text-slate-500 text-[11px] uppercase mb-2">
         {(isBg
           ? ['Пон', 'Вто', 'Сря', 'Чет', 'Пет', 'Съб', 'Нед']
           : ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -139,10 +140,10 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
       </div>
 
       {/* Days grid */}
-      <div className="row g-1">
+      <div key={`${currentYear}-${currentMonth}`} className="grid grid-cols-7 gap-1 sm:gap-2">
         {/* Leading blanks */}
         {[...Array(startOffset)].map((_, i) => (
-          <div key={`blank-${i}`} className="col p-2 bg-light rounded-2 opacity-25" style={{ minHeight: '80px' }}></div>
+          <div key={`blank-${i}`} className="bg-slate-50 rounded-xl" />
         ))}
 
         {/* Days */}
@@ -153,51 +154,30 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ businessId, bookings
           const isBlocked = blockedDates.includes(dateStr);
 
           return (
-            <div
+            <button
               key={day}
-              className="col p-1"
-              style={{ minHeight: '80px', flex: '0 0 14.2857%' }}
-            >
-              <div
-                className={`h-100 p-2 rounded-3 border d-flex flex-column justify-content-between transition-all cursor-pointer ${
+              type="button"
+              aria-label={`${dateStr} ${bookingOnDate?.eventTitle || ''}`}
+              disabled={!!bookingOnDate}
+              aria-pressed={isBlocked}
+              title={bookingOnDate?.eventTitle || dateStr}
+              className={`min-w-0 min-h-12 sm:min-h-20 p-1 sm:p-2 rounded-xl border flex flex-col items-center justify-between text-xs font-bold transition-colors ${
                   bookingOnDate
-                    ? 'border-success bg-success bg-opacity-10 shadow-xs'
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
                     : isBlocked
-                    ? 'border-danger bg-danger bg-opacity-10'
-                    : 'border-light-subtle bg-white hover-shadow'
+                    ? 'border-rose-200 bg-rose-50 text-rose-800'
+                    : 'border-slate-200 bg-white hover:bg-cyan-50 hover:border-cyan-400'
                 }`}
-                style={{ cursor: 'pointer' }}
                 onClick={() => !bookingOnDate && toggleBlockDate(dateStr)}
-              >
-                <div className="d-flex justify-content-between align-items-center">
-                  <span className={`fw-bold small ${bookingOnDate ? 'text-success' : isBlocked ? 'text-danger' : 'text-dark'}`}>
-                    {day}
-                  </span>
-                  {bookingOnDate && (
-                    <i className="bi bi-check-circle-fill text-success fs-7" title={isBg ? 'Потвърдено събитие' : 'Confirmed Event'}></i>
-                  )}
-                  {isBlocked && (
-                    <i className="bi bi-slash-circle-fill text-danger fs-7" title={isBg ? 'Блокирано от изпълнителя' : 'Blocked by Business'}></i>
-                  )}
-                </div>
-
-                {bookingOnDate && (
-                  <div className="mt-1">
-                    <span className="badge bg-success text-white w-100 text-truncate small" style={{ fontSize: '0.65rem' }}>
-                      {bookingOnDate.eventTitle}
-                    </span>
-                  </div>
-                )}
-
-                {isBlocked && !bookingOnDate && (
-                  <div className="mt-1">
-                    <span className="badge bg-danger text-white w-100 text-truncate small" style={{ fontSize: '0.65rem' }}>
-                      {isBg ? 'Заето' : 'Blocked'}
-                    </span>
-                  </div>
-                )}
-              </div>
-            </div>
+            >
+              {day}
+              {bookingOnDate ? <CalendarCheck size={15} /> : isBlocked && <Ban size={15} className="ep-icon-pop" />}
+              {(bookingOnDate || isBlocked) && (
+                <span className="hidden sm:block w-full truncate text-[10px]">
+                  {bookingOnDate?.eventTitle || (isBg ? 'Заето' : 'Blocked')}
+                </span>
+              )}
+            </button>
           );
         })}
       </div>

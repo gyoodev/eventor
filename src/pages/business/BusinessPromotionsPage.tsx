@@ -217,7 +217,7 @@ export const BusinessPromotionsPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 motion-safe:md:[&>*:hover]:-translate-y-1">
             {boostPlans.map((plan) => {
               const isSelected = selectedPlacement === plan.id;
               const origPrice = durationDays === 14 ? plan.price14 : plan.price30;

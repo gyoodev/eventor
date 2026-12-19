@@ -97,6 +97,9 @@ export const BecomeVerifiedPartnerPage: React.FC = () => {
         {/* 1. HERO BANNER                                                            */}
         {/* ========================================================================= */}
         <div className="rounded-3xl p-8 sm:p-14 text-white text-center relative overflow-hidden bg-gradient-to-br from-slate-950 via-[#0A192F] to-cyan-950 border border-slate-800 shadow-2xl">
+          <div className="ep-hero-grid ep-hero-grid-dark" />
+          <div className="ep-aurora bg-teal-400/25 w-96 h-72 -left-20 -top-20" />
+          <div className="ep-flow-line absolute bottom-0 inset-x-0" />
           {/* Ambient Glow */}
           <div className="absolute -top-24 -left-24 w-96 h-96 bg-cyan-500/20 blur-[100px] rounded-full pointer-events-none" />
           <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-teal-500/15 blur-[100px] rounded-full pointer-events-none" />
@@ -176,7 +179,7 @@ export const BecomeVerifiedPartnerPage: React.FC = () => {
           ].map((item, idx) => (
             <div
               key={idx}
-              className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-sm text-center flex flex-col items-center hover:border-slate-300 transition"
+              className="ep-card ep-card-sheen p-6 sm:p-8 text-center flex flex-col items-center"
             >
               <div
                 className={`w-14 h-14 rounded-2xl bg-gradient-to-tr ${item.color} flex items-center justify-center text-white mb-4 shadow-md`}

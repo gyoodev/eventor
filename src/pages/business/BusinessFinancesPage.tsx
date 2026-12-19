@@ -233,7 +233,7 @@ export const BusinessFinancesPage: React.FC = () => {
 
       <div className="space-y-6">
         {/* 4 Financial KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="ep-metrics">
           {/* Card 1: Total Gross */}
           <div className="bg-white p-5 sm:p-6 rounded-3xl border border-slate-200/80 shadow-xs">
             <div className="flex items-center justify-between mb-2">
