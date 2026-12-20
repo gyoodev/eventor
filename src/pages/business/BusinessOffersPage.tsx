@@ -1,16 +1,19 @@
 import {Link} from 'react-router-dom';
 import {BusinessLayout} from '../../components/business/BusinessLayout';
+import {MarketNotice} from '../../components/business/MarketNotice';
 import {day,displayDate,eventName,useMarket} from '../../components/business/useMarket';
 import {useTranslation} from '../../i18n/LanguageContext';
 import {getCityDisplayName} from '../../data/bulgariaLocations';
 
 export function BusinessOffersPage(){
-  const {offers,error,loading}=useMarket(false);
+  const market=useMarket(false);
+  const {offers,sent,signedOut}=market;
   const {isBg:bg,language}=useTranslation();
   const names={Pending:'Изпратена',Accepted:'Приета',Declined:'Отказана',Expired:'Изтекла'};
   return <BusinessLayout actions={<Link to="/business/leads" className="vp-action">{bg?'Намери събитие':'Find an event'}</Link>}>
     <div className="grid gap-3">
-      {error?<p role="alert">{bg?'Неуспешно зареждане.':'Could not load offers.'}</p>:loading?'…':!offers.length?
+      <MarketNotice market={market}/>
+      {signedOut||sent.error?null:sent.loading?'…':!offers.length?
         <p className="vp-card">{bg?'Все още няма изпратени оферти.':'No offers sent yet.'}</p>:offers.map(o=>{
           const status=o.status==='Pending'&&o.validUntil.slice(0,10)<day()?'Expired':o.status;
           return <details key={o.id} className="vp-card">

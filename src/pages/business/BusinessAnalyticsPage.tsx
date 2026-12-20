@@ -1,10 +1,13 @@
 import {useState} from 'react';
 import {BusinessLayout} from '../../components/business/BusinessLayout';
+import {MarketNotice} from '../../components/business/MarketNotice';
 import {day,useMarket} from '../../components/business/useMarket';
 import {useTranslation} from '../../i18n/LanguageContext';
 
 export function BusinessAnalyticsPage(){
-  const {offers,bookings,error,loading}=useMarket(false);
+  const market=useMarket(false);
+  const {offers,bookings}=market;
+  const unavailable=market.sent.loading||market.sent.error;
   const {isBg:bg}=useTranslation();
   const [period,setPeriod]=useState('30');
   const start=period==='year'?day().slice(0,4)+'-01-01':day(new Date(Date.now()-(Number(period)-1)*86400000));
@@ -12,8 +15,8 @@ export function BusinessAnalyticsPage(){
   const accepted=sent.filter(o=>o.status==='Accepted');
   const reserved=bookings.filter(b=>b.createdAt>=start&&b.status!=='CANCELLED');
   const metrics=[
-    [bg?'Изпратени оферти':'Sent offers',sent.length],
-    [bg?'Приети оферти':'Accepted offers',accepted.length],
+    [bg?'Изпратени оферти':'Sent offers',unavailable?'—':sent.length],
+    [bg?'Приети оферти':'Accepted offers',unavailable?'—':accepted.length],
     [bg?'Успеваемост':'Acceptance rate',sent.length?`${Math.round(100*accepted.length/sent.length)}%`:'—'],
     [bg?'Резервации':'Bookings',reserved.length],
   ];
@@ -25,7 +28,7 @@ export function BusinessAnalyticsPage(){
   return <BusinessLayout actions={<select className="vp-field" aria-label={bg?'Период':'Period'} value={period} onChange={e=>setPeriod(e.target.value)}>
     <option value="30">{bg?'30 дни':'30 days'}</option><option value="90">{bg?'90 дни':'90 days'}</option><option value="year">{bg?'Тази година':'This year'}</option>
   </select>}>
-    {error?<p role="alert">{bg?'Неуспешно зареждане.':'Could not load data.'}</p>:loading?'…':<>
+    <MarketNotice market={market}/>
       <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-5">{metrics.map(([title,value])=><div key={title} className="vp-card text-sm">{title}<strong className="block text-3xl mt-2">{value}</strong></div>)}</div>
       <section className="vp-card space-y-5">
         <div className="flex flex-wrap gap-3 justify-between"><h2 className="font-bold">{bg?'Стойност на резервациите по месец на заявяване':'Booking value by month created'}</h2>
@@ -36,6 +39,5 @@ export function BusinessAnalyticsPage(){
           <div className="bg-teal-600 rounded-full h-2" style={{width:`${m.total/Math.max(1,...months.map(x=>x.total))*100}%`}}/>
         </div>)}
       </section>
-    </>}
   </BusinessLayout>
 }

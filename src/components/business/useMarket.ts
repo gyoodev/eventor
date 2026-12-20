@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {collection,onSnapshot,query,where} from 'firebase/firestore';
-import {db} from '../../services/firebase';
+import {onIdTokenChanged} from 'firebase/auth';
+import {auth,db} from '../../services/firebase';
 import {storage} from '../../services/storageService';
 import type {BusinessOffer} from '../../types';
 
@@ -13,15 +14,20 @@ export const eventName=(type:string,bg:boolean)=>bg?types[type]||type:type;
 export const day=(date=new Date())=>date.toLocaleDateString('sv-SE',{timeZone:'Europe/Sofia'});
 export const displayDate=(date:string,bg:boolean)=>new Date(date.slice(0,10)+'T12:00:00').toLocaleDateString(bg?'bg-BG':'en-GB',{day:'numeric',month:'short',year:'numeric'});
 
-function useStream<T>(name:string,field:string,id:string,enabled=true){
-  const [state,set]=useState<{id:string;items:T[];error:boolean}>();
+function useStream<T>(name:string,field:string,id:string,session:string,enabled=true){
+  const key=JSON.stringify([session,id]);
+  const [state,set]=useState<{key:string;items:T[];error?:string}>();
   useEffect(()=>{
-    if(!enabled)return;
+    if(!enabled||!session)return;
     return onSnapshot(query(collection(db,name),where(field,'==',id)),snap=>{
-      set({id,items:snap.docs.map(d=>({...d.data(),id:d.id} as T)),error:false});
-    },()=>set({id,items:[],error:true}));
-  },[name,field,id,enabled]);
-  return {items:state?.id===id?state.items:[],loading:enabled&&state?.id!==id,error:state?.error};
+      set({key,items:snap.docs.map(d=>({...d.data(),id:d.id} as T))});
+    },err=>{
+      console.warn('Business panel:',name,field,id?'business':'shared',err.code);
+      set({key,items:[],error:err.code||'unknown'});
+    });
+  },[name,field,id,enabled,session,key]);
+  const current=enabled&&state?.key===key?state:undefined;
+  return {items:current?.items??[],loading:enabled&&!current,error:current?.error};
 }
 
 export function useMarket(withEvents=true){
@@ -33,9 +39,19 @@ export function useMarket(withEvents=true){
     return ()=>{stop();clearInterval(timer)};
   },[]);
   const biz=storage.getActiveBusiness();
-  const shared=useStream<Lead>('opportunities','targetBusinessId','',withEvents);
-  const direct=useStream<Lead>('opportunities','targetBusinessId',biz.id,withEvents);
-  const sent=useStream<BusinessOffer>('offers','businessId',biz.id);
+  const uid=storage.getCurrentUser()?.id;
+  // The cached profile can render before Firebase has restored its session.
+  // A denied listener terminates, so subscribe anew when auth changes or on retry.
+  const [identity,setIdentity]=useState<{uid?:string;version:number}>();
+  const [attempt,setAttempt]=useState(0);
+  useEffect(()=>onIdTokenChanged(auth,user=>{
+    setIdentity(prev=>({uid:user?.uid,version:(prev?.version??0)+1}));
+  }),[]);
+  const signedOut=!!identity&&(!uid||identity.uid!==uid);
+  const session=identity&&!signedOut?`${uid}:${identity.version}:${attempt}`:'';
+  const shared=useStream<Lead>('opportunities','targetBusinessId','',session,withEvents);
+  const direct=useStream<Lead>('opportunities','targetBusinessId',biz.id,session,withEvents);
+  const sent=useStream<BusinessOffer>('offers','businessId',biz.id,session);
   const categories=storage.getCategories();
   const find=(value:string)=>categories.find(c=>[c.id,c.name,c.nameBg,c.nameEn,c.slug].some(s=>s&&s.toLowerCase()===value.toLowerCase()));
   const own=find(biz.categoryId)||find(biz.categoryName);
@@ -53,5 +69,6 @@ export function useMarket(withEvents=true){
     busy:!!biz.blockedDates?.includes(r.date)||upcoming.some(b=>b.eventDate===r.date),
     sent:offers.some(o=>o.opportunityId===r.id||(r.source==='requests'&&o.requestId===r.sourceId)),
   }));
-  return {biz,rows,offers,bookings,upcoming,label,loading:[shared,direct,sent].some(s=>s.loading),error:[shared,direct,sent].some(s=>s.error)};
+  return {biz,rows,offers,bookings,upcoming,label,shared,direct,sent,signedOut,
+    retry:()=>setAttempt(n=>n+1)};
 }
