@@ -59,6 +59,7 @@ const CustomerRequestsPage = lazyNamed(() => import('./pages/customer/CustomerRe
 const CustomerOffersPage = lazyNamed(() => import('./pages/customer/CustomerOffersPage'), 'CustomerOffersPage');
 const CustomerBookingsPage = lazyNamed(() => import('./pages/customer/CustomerBookingsPage'), 'CustomerBookingsPage');
 const MessagesPage = lazyNamed(() => import('./pages/customer/MessagesPage'), 'MessagesPage');
+const BusinessMessagesPage = lazyNamed(() => import('./pages/customer/MessagesPage'), 'BusinessMessagesPage');
 const FavoritesPage = lazyNamed(() => import('./pages/customer/FavoritesPage'), 'FavoritesPage');
 const CustomerReviewsPage = lazyNamed(() => import('./pages/customer/CustomerReviewsPage'), 'CustomerReviewsPage');
 const MyEventsPage = lazyNamed(() => import('./pages/customer/MyEventsPage'), 'MyEventsPage');
@@ -142,7 +143,7 @@ const business = (page: React.ReactNode) => (
 
 function PublicChrome({children}:{children:React.ReactNode}) {
   const {pathname}=useLocation();
-  return /^\/business(?:\/(?:dashboard|leads|offers|bookings|calendar|packages|portfolio|reviews|promotions|finances|analytics|settings))?\/?$/i.test(pathname)
+  return /^\/business(?:\/(?:dashboard|leads|offers|bookings|calendar|messages|packages|portfolio|reviews|promotions|finances|analytics|settings))?\/?$/i.test(pathname)
     ? null : <>{children}</>;
 }
 
@@ -272,6 +273,8 @@ export const App: React.FC = () => {
                     <Route path="/business/bookings/" element={business(<BusinessBookingsPage />)} />
                     <Route path="/business/calendar" element={business(<BusinessCalendarPage />)} />
                     <Route path="/business/calendar/" element={business(<BusinessCalendarPage />)} />
+                    <Route path="/business/messages" element={business(<BusinessMessagesPage />)} />
+                    <Route path="/business/messages/" element={business(<BusinessMessagesPage />)} />
                     <Route path="/business/packages" element={business(<BusinessPackagesPage />)} />
                     <Route path="/business/packages/" element={business(<BusinessPackagesPage />)} />
                     <Route path="/business/portfolio" element={business(<BusinessPortfolioPage />)} />

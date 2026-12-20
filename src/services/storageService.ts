@@ -2075,7 +2075,7 @@ class StorageService {
         title: `Ново съобщение от ${sender.name}`,
         message: content.slice(0, 80),
         type: 'message',
-        link: '/messages',
+        link: sender.id === conv.customerId ? '/business/messages' : '/messages',
       });
     }
 

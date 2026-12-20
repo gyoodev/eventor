@@ -58,7 +58,7 @@ export function BusinessLayout({children,activeTitle,actions}:{
       <nav className="space-y-1">
         {links.map(([key,bg,en,Icon],i)=><React.Fragment key={key}>
           {[6,10].includes(i)&&<p className="pt-4 pb-1 px-3 text-xs text-teal-100/65">{i===6?(isBg?'Представяне':'Storefront'):(isBg?'Управление':'Management')}</p>}
-          <NavLink data-tour={key} to={key==='messages'?'/messages':`/business/${key}`} onClick={()=>setOpen(false)}
+          <NavLink data-tour={key} to={`/business/${key}`} onClick={()=>setOpen(false)}
             className={`flex gap-3 items-center py-2.5 px-3 rounded-xl text-sm font-medium ${key===section?'bg-teal-200 text-teal-950':'text-slate-200 hover:bg-white/10'}`}>
             <Icon size={18}/>{isBg?bg:en}
           </NavLink>

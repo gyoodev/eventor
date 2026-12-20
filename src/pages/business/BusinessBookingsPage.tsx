@@ -308,7 +308,7 @@ export const BusinessBookingsPage: React.FC = () => {
                   <div className="flex items-center justify-between pt-4 border-t border-slate-100 mt-2">
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <Link
-                        to="/messages"
+                        to="/business/messages"
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200/60 transition cursor-pointer"
                       >
                         <MessageSquare className="w-3.5 h-3.5" />
