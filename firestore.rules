@@ -85,6 +85,61 @@ service cloud.firestore {
         && rating.professionalism is number && rating.professionalism >= 1 && rating.professionalism <= 5;
     }
 
+    function validOpportunityDate(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function validOpportunityFields(data) {
+      return data.keys().hasOnly([
+          'source','sourceId','createdAt','date','city','eventType','guestCount',
+          'services','targetBusinessId','description','budgetMax'
+        ])
+        && data.keys().hasAll([
+          'source','sourceId','createdAt','date','city','eventType','guestCount',
+          'services','targetBusinessId','description','budgetMax'
+        ])
+        && data.source in ['events', 'requests']
+        && data.sourceId is string && data.sourceId.size() > 0 && data.sourceId.size() <= 128
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && validOpportunityDate(data.date)
+        && data.city is string && data.city.size() <= 80
+        && data.eventType in ['Wedding','Birthday','Corporate Event','Corporate','Party','Baptism','Anniversary','Conference','Other']
+        && data.guestCount is int && data.guestCount >= 0
+        && data.services is list && data.services.size() <= 80
+        && data.targetBusinessId is string && data.targetBusinessId.size() <= 128
+        && data.description is string && data.description.size() <= 1800
+        && data.budgetMax is number && data.budgetMax >= 0;
+    }
+
+    function ownedOpportunitySource(data) {
+      return (data.source == 'events'
+          && exists(/databases/$(database)/documents/events/$(data.sourceId))
+          && get(/databases/$(database)/documents/events/$(data.sourceId)).data.customerId == request.auth.uid
+          && get(/databases/$(database)/documents/events/$(data.sourceId)).data.acceptOffers == true
+          && data.date == get(/databases/$(database)/documents/events/$(data.sourceId)).data.date
+          && data.targetBusinessId == ''
+          && data.description == ''
+          && data.budgetMax == 0
+          && data.services == get(/databases/$(database)/documents/events/$(data.sourceId)).data.get('serviceIds', []))
+        || (data.source == 'requests'
+          && exists(/databases/$(database)/documents/requests/$(data.sourceId))
+          && get(/databases/$(database)/documents/requests/$(data.sourceId)).data.customerId == request.auth.uid
+          && get(/databases/$(database)/documents/requests/$(data.sourceId)).data.get('generated', false) != true
+          && get(/databases/$(database)/documents/requests/$(data.sourceId)).data.status in ['Published', 'Offers Received']
+          && data.date == get(/databases/$(database)/documents/requests/$(data.sourceId)).data.date
+          && data.targetBusinessId == get(/databases/$(database)/documents/requests/$(data.sourceId)).data.get('targetBusinessId', '')
+          && data.services == [get(/databases/$(database)/documents/requests/$(data.sourceId)).data.get('categoryName', '')]);
+    }
+
+    function canDeleteOpportunity(data) {
+      return (data.source == 'events'
+          && exists(/databases/$(database)/documents/events/$(data.sourceId))
+          && get(/databases/$(database)/documents/events/$(data.sourceId)).data.customerId == request.auth.uid)
+        || (data.source == 'requests'
+          && exists(/databases/$(database)/documents/requests/$(data.sourceId))
+          && get(/databases/$(database)/documents/requests/$(data.sourceId)).data.customerId == request.auth.uid);
+    }
+
     function canSelfUpdate(userId) {
       return isSignedIn()
         && request.auth.uid == userId
@@ -236,6 +291,12 @@ service cloud.firestore {
       allow read: if isAdmin() || (isBusinessRole() && (
         resource.data.targetBusinessId == '' || businessBelongsToUser(resource.data.targetBusinessId)
       ));
+      // Customers may publish the public-safe projection of their own event or
+      // request so leads appear even if Cloud Functions triggers are unavailable.
+      allow create, update: if isAdmin() || (
+        isSignedIn() && validOpportunityFields(request.resource.data) && ownedOpportunitySource(request.resource.data)
+      );
+      allow delete: if isAdmin() || (isSignedIn() && canDeleteOpportunity(resource.data));
     }
 
     match /requests/{requestId} {

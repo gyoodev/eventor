@@ -3,6 +3,7 @@ import {collection,onSnapshot,query,where} from 'firebase/firestore';
 import {onIdTokenChanged} from 'firebase/auth';
 import {auth,db} from '../../services/firebase';
 import {storage} from '../../services/storageService';
+import {findCategory,matchesBusinessCategory} from '../../services/leadMatching';
 import type {BusinessOffer} from '../../types';
 
 export type Lead={
@@ -53,8 +54,7 @@ export function useMarket(withEvents=true){
   const direct=useStream<Lead>('opportunities','targetBusinessId',biz.id,session,withEvents);
   const sent=useStream<BusinessOffer>('offers','businessId',biz.id,session);
   const categories=storage.getCategories();
-  const find=(value:string)=>categories.find(c=>[c.id,c.name,c.nameBg,c.nameEn,c.slug].some(s=>s&&s.toLowerCase()===value.toLowerCase()));
-  const own=find(biz.categoryId)||find(biz.categoryName);
+  const find=(value:string)=>findCategory(value,categories);
   const label=(value:string,bg:boolean)=>{
     const c=find(value);
     return (bg?c?.nameBg:c?.nameEn)||c?.name||value;
@@ -65,7 +65,7 @@ export function useMarket(withEvents=true){
   const offers=[...sent.items].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
   const rows=[...shared.items,...direct.items].filter(r=>r.date>=today).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(r=>({
     ...r,
-    matches:!!r.targetBusinessId||!r.services.length||r.services.some(s=>s===biz.categoryName||s===biz.categoryId||(own&&find(s)?.id===own.id)),
+    matches:!!r.targetBusinessId||matchesBusinessCategory(r.services,biz,categories),
     busy:!!biz.blockedDates?.includes(r.date)||upcoming.some(b=>b.eventDate===r.date),
     sent:offers.some(o=>o.opportunityId===r.id||(r.source==='requests'&&o.requestId===r.sourceId)),
   }));

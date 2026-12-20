@@ -40,6 +40,13 @@ import {
   FirestoreDashboardData,
 } from './firestoreInit';
 import {
+  eventListing,
+  requestListing,
+  opportunityKey,
+  type OpportunityListing,
+  type OpportunitySource,
+} from './opportunityListing';
+import {
   signInWithPopup,
   signOut,
   signInWithEmailAndPassword,
@@ -117,6 +124,9 @@ class StorageService {
   private realtimeListenersAttached = false;
   private userListenersUnsubscribe: Unsubscribe[] = [];
   private notifyTimeout: NodeJS.Timeout | null = null;
+  // Avoid rewriting unchanged public listings when unrelated plan fields change.
+  private syncedOpportunities: Map<string, string> = new Map();
+  private opportunityQueue: Promise<void> = Promise.resolve();
 
   constructor() {
     removeLegacySessionCookie();
@@ -347,6 +357,43 @@ class StorageService {
    */
   private prevStorageData: Map<string, string> = new Map();
 
+  private enqueueOpportunitySync(source: OpportunitySource, sourceId: string, listing: OpportunityListing | null): Promise<void> {
+    const task = async () => {
+      const key = `${source}:${sourceId}`;
+      const signature = listing ? JSON.stringify({ ...listing, createdAt: '' }) : 'deleted';
+      if (this.syncedOpportunities.get(key) === signature) return;
+      try {
+        const ref = doc(db, 'opportunities', await opportunityKey(source, sourceId));
+        if (listing) await setDoc(ref, JSON.parse(JSON.stringify(listing)));
+        else await deleteDoc(ref);
+        this.syncedOpportunities.set(key, signature);
+      } catch (err) {
+        // The backend trigger remains authoritative when the client is not
+        // allowed to publish directly yet (e.g. rules not redeployed).
+        console.warn(`Opportunity sync ${key}:`, err);
+      }
+    };
+    this.opportunityQueue = this.opportunityQueue.then(task, task);
+    return this.opportunityQueue;
+  }
+
+  private syncEventOpportunity(event: CustomerEvent): Promise<void> {
+    return this.enqueueOpportunitySync('events', event.id, eventListing(event, new Date().toISOString()));
+  }
+
+  private syncRequestOpportunity(request: CustomerRequest): Promise<void> {
+    return this.enqueueOpportunitySync('requests', request.id, requestListing(request, new Date().toISOString()));
+  }
+
+  private syncSnapshotOpportunities(source: OpportunitySource, rows: (CustomerEvent | CustomerRequest)[]) {
+    const now = new Date().toISOString();
+    for (const row of rows) {
+      if (!row?.id) continue;
+      if (source === 'events') this.enqueueOpportunitySync(source, row.id, eventListing(row as CustomerEvent, now));
+      else this.enqueueOpportunitySync(source, row.id, requestListing(row as CustomerRequest, now));
+    }
+  }
+
   public setupUserRealtimeListeners(user: User) {
     this.clearUserRealtimeListeners();
     if (typeof window === 'undefined') return;
@@ -358,7 +405,8 @@ class StorageService {
       const unsubEvents = onSnapshot(
         eventsQuery,
         (snapshot) => {
-          const items = snapshot.docs.map((d) => d.data() as CustomerEvent);
+          const items = snapshot.docs.map((d) => ({ ...d.data(), id: d.data().id || d.id }) as CustomerEvent);
+          this.syncSnapshotOpportunities('events', items);
           const newData = JSON.stringify(items);
           if (this.prevStorageData.get('ep_events') !== newData) {
             localStorage.setItem('ep_events', newData);
@@ -384,7 +432,8 @@ class StorageService {
       const unsubRequests = onSnapshot(
         requestsQuery,
         (snapshot) => {
-          const items = snapshot.docs.map((d) => d.data() as CustomerRequest);
+          const items = snapshot.docs.map((d) => ({ ...d.data(), id: d.data().id || d.id }) as CustomerRequest);
+          this.syncSnapshotOpportunities('requests', items);
           if(user.role!=='ADMIN'){
             // A request-specific query also covers offers created before the new business panel.
             const ids=new Set(snapshot.docs.map(d=>d.id));
@@ -506,6 +555,7 @@ class StorageService {
 
   private clearUserRealtimeListeners() {
     this.prevStorageData.clear();
+    this.syncedOpportunities.clear();
     this.userListenersUnsubscribe.forEach((unsub) => {
       try {
         unsub();
@@ -1433,6 +1483,7 @@ class StorageService {
   public async persistEvent(event: CustomerEvent) {
     if (!auth.currentUser || auth.currentUser.uid!==event.customerId) throw Error('Sign in required');
     await setDoc(doc(db,'events',event.id),JSON.parse(JSON.stringify(event)));
+    await this.syncEventOpportunity(event);
     const list=this.getEvents().filter(e=>e.id!==event.id);
     localStorage.setItem('ep_events',JSON.stringify([event,...list]));
     this.notify();
@@ -1447,13 +1498,19 @@ class StorageService {
 
     const list = this.getEvents();
     const index = list.findIndex((e) => e.id === event.id);
+    const previous = index >= 0 ? list[index] : undefined;
+    const updated = index >= 0 ? event : { ...event, customerId: currentUser.id };
     if (index >= 0) {
-      list[index] = event;
+      list[index] = updated;
     } else {
-      list.unshift({ ...event, customerId: currentUser.id });
+      list.unshift(updated);
     }
     localStorage.setItem('ep_events', JSON.stringify(list));
-    syncDocToFirestore('events', event.id, index >= 0 ? event : { ...event, customerId: currentUser.id });
+    syncDocToFirestore('events', event.id, updated);
+    const listingFields = (e: CustomerEvent) => JSON.stringify([e.acceptOffers, e.date, e.city, e.location, e.eventType, e.guestCount, e.serviceIds]);
+    if (!previous || listingFields(previous) !== listingFields(updated)) {
+      void this.syncEventOpportunity(updated);
+    }
     this.notify();
     return true;
   }
@@ -1461,7 +1518,9 @@ class StorageService {
   public deleteEvent(eventId: string): void {
     const list = this.getEvents().filter((e) => e.id !== eventId);
     localStorage.setItem('ep_events', JSON.stringify(list));
-    deleteDoc(doc(db, 'events', eventId)).catch((e) => console.warn('deleteDoc event:', e));
+    void this.enqueueOpportunitySync('events', eventId, null).then(() =>
+      deleteDoc(doc(db, 'events', eventId)).catch((e) => console.warn('deleteDoc event:', e))
+    );
     this.notify();
   }
 
@@ -1507,6 +1566,7 @@ class StorageService {
       offersCount: 0,
     };
     await setDoc(doc(db,'requests',newReq.id),JSON.parse(JSON.stringify(newReq)));
+    await this.syncRequestOpportunity(newReq);
     const list = this.getRequests().filter(r=>r.id!==newReq.id);
     list.unshift(newReq);
     localStorage.setItem('ep_requests', JSON.stringify(list));
@@ -1529,6 +1589,7 @@ class StorageService {
   }
 
   public async deleteRequest(requestId: string) {
+    await this.enqueueOpportunitySync('requests', requestId, null);
     await deleteDoc(doc(db,'requests',requestId));
     const list = this.getRequests().filter((r) => r.id !== requestId);
     localStorage.setItem('ep_requests', JSON.stringify(list));
@@ -1544,6 +1605,7 @@ class StorageService {
     if (target) {
       target.status = status;
       localStorage.setItem('ep_requests', JSON.stringify(list));
+      await this.syncRequestOpportunity(target);
       this.notify();
     }
   }
