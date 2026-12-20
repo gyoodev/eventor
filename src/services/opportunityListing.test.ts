@@ -84,4 +84,10 @@ describe('client opportunity listings', () => {
     expect(requestListing({ ...request, status: 'Cancelled' }, 'now')).toBeNull();
     expect(requestListing({ ...request, targetBusinessId: 'bad id' }, 'now')).toBeNull();
   });
+
+  it('falls back to the event location and tolerates malformed service lists', () => {
+    expect(eventListing({ ...event, city: '', location: 'Plovdiv' }, 'now')?.city).toBe('Plovdiv');
+    expect(eventListing({ ...event, serviceIds: ['cat-photography', 42 as unknown as string] }, 'now')?.services)
+      .toEqual(['cat-photography']);
+  });
 });

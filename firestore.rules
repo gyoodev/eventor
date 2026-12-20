@@ -99,7 +99,7 @@ service cloud.firestore {
           'services','targetBusinessId','description','budgetMax'
         ])
         && data.source in ['events', 'requests']
-        && data.sourceId is string && data.sourceId.size() > 0 && data.sourceId.size() <= 128
+        && data.sourceId is string && data.sourceId.matches('^[-A-Za-z0-9_]{1,128}$')
         && data.createdAt is string && data.createdAt.size() <= 64
         && validOpportunityDate(data.date)
         && data.city is string && data.city.size() <= 80
@@ -116,19 +116,15 @@ service cloud.firestore {
           && exists(/databases/$(database)/documents/events/$(data.sourceId))
           && get(/databases/$(database)/documents/events/$(data.sourceId)).data.customerId == request.auth.uid
           && get(/databases/$(database)/documents/events/$(data.sourceId)).data.acceptOffers == true
-          && data.date == get(/databases/$(database)/documents/events/$(data.sourceId)).data.date
           && data.targetBusinessId == ''
           && data.description == ''
-          && data.budgetMax == 0
-          && data.services == get(/databases/$(database)/documents/events/$(data.sourceId)).data.get('serviceIds', []))
+          && data.budgetMax == 0)
         || (data.source == 'requests'
           && exists(/databases/$(database)/documents/requests/$(data.sourceId))
           && get(/databases/$(database)/documents/requests/$(data.sourceId)).data.customerId == request.auth.uid
           && get(/databases/$(database)/documents/requests/$(data.sourceId)).data.get('generated', false) != true
           && get(/databases/$(database)/documents/requests/$(data.sourceId)).data.status in ['Published', 'Offers Received']
-          && data.date == get(/databases/$(database)/documents/requests/$(data.sourceId)).data.date
-          && data.targetBusinessId == get(/databases/$(database)/documents/requests/$(data.sourceId)).data.get('targetBusinessId', '')
-          && data.services == [get(/databases/$(database)/documents/requests/$(data.sourceId)).data.get('categoryName', '')]);
+          && data.targetBusinessId == get(/databases/$(database)/documents/requests/$(data.sourceId)).data.get('targetBusinessId', ''));
     }
 
     function canDeleteOpportunity(data) {
@@ -293,8 +289,16 @@ service cloud.firestore {
       ));
       // Customers may publish the public-safe projection of their own event or
       // request so leads appear even if Cloud Functions triggers are unavailable.
-      allow create, update: if isAdmin() || (
+      allow create: if isAdmin() || (
         isSignedIn() && validOpportunityFields(request.resource.data) && ownedOpportunitySource(request.resource.data)
+      );
+      allow update: if isAdmin() || (
+        isSignedIn()
+        && resource.data.source == request.resource.data.source
+        && resource.data.sourceId == request.resource.data.sourceId
+        && validOpportunityFields(request.resource.data)
+        && ownedOpportunitySource(request.resource.data)
+        && canDeleteOpportunity(resource.data)
       );
       allow delete: if isAdmin() || (isSignedIn() && canDeleteOpportunity(resource.data));
     }

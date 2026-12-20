@@ -63,12 +63,16 @@ export function useMarket(withEvents=true){
   const bookings=storage.getBookings().filter(b=>b.businessId===biz.id);
   const upcoming=bookings.filter(b=>b.eventDate>=today&&['CONFIRMED','IN_PROGRESS'].includes(b.status)).sort((a,b)=>a.eventDate.localeCompare(b.eventDate));
   const offers=[...sent.items].sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
-  const rows=[...shared.items,...direct.items].filter(r=>r.date>=today).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(r=>({
-    ...r,
-    matches:!!r.targetBusinessId||matchesBusinessCategory(r.services,biz,categories),
-    busy:!!biz.blockedDates?.includes(r.date)||upcoming.some(b=>b.eventDate===r.date),
-    sent:offers.some(o=>o.opportunityId===r.id||(r.source==='requests'&&o.requestId===r.sourceId)),
-  }));
+  const rows=[...shared.items,...direct.items].filter(r=>r.date>=today).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).map(r=>{
+    const services=Array.isArray(r.services)?r.services.filter((service):service is string=>typeof service==='string'):[];
+    return {
+      ...r,
+      services,
+      matches:!!r.targetBusinessId||matchesBusinessCategory(services,biz,categories),
+      busy:!!biz.blockedDates?.includes(r.date)||upcoming.some(b=>b.eventDate===r.date),
+      sent:offers.some(o=>o.opportunityId===r.id||(r.source==='requests'&&o.requestId===r.sourceId)),
+    };
+  });
   return {biz,rows,offers,bookings,upcoming,label,shared,direct,sent,signedOut,
     retry:()=>setAttempt(n=>n+1)};
 }

@@ -1506,11 +1506,12 @@ class StorageService {
       list.unshift(updated);
     }
     localStorage.setItem('ep_events', JSON.stringify(list));
-    syncDocToFirestore('events', event.id, updated);
     const listingFields = (e: CustomerEvent) => JSON.stringify([e.acceptOffers, e.date, e.city, e.location, e.eventType, e.guestCount, e.serviceIds]);
-    if (!previous || listingFields(previous) !== listingFields(updated)) {
-      void this.syncEventOpportunity(updated);
-    }
+    void syncDocToFirestore('events', event.id, updated).then(async () => {
+      if (!previous || listingFields(previous) !== listingFields(updated)) {
+        await this.syncEventOpportunity(updated);
+      }
+    });
     this.notify();
     return true;
   }

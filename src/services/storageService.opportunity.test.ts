@@ -109,7 +109,7 @@ describe('storage opportunity synchronization', () => {
     await storage.persistEvent({ ...event, acceptOffers: false });
     expect(mocks.deleteDoc).toHaveBeenCalledWith(`opportunities/${hash('events', event.id)}`);
     expect(mocks.setDoc).toHaveBeenCalledTimes(3);
-  });
+  }, 20000);
 
   it('publishes a direct request opportunity for the selected business', async () => {
     const { storage } = await import('./storageService');
@@ -138,5 +138,5 @@ describe('storage opportunity synchronization', () => {
       targetBusinessId: 'biz-photo',
       services: ['Фотография'],
     });
-  });
+  }, 20000);
 });

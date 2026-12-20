@@ -34,5 +34,13 @@ describe('business lead category matching', () => {
       categoryId: 'cat-photography',
       categoryName: 'Фотография',
     }, CATEGORIES)).toBe(true);
+    expect(matchesBusinessCategory(undefined, {
+      categoryId: 'cat-photography',
+      categoryName: 'Фотография',
+    }, CATEGORIES)).toBe(true);
+    expect(matchesBusinessCategory(['', 42 as unknown as string], {
+      categoryId: 'cat-photography',
+      categoryName: 'Фотография',
+    }, CATEGORIES)).toBe(true);
   });
 });

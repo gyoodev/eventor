@@ -1,17 +1,18 @@
 import type { Business, Category } from '../types';
 
-export function findCategory(value: string | undefined, categories: Category[]): Category | undefined {
-  const needle = value?.trim().toLowerCase();
+export function findCategory(value: unknown, categories: Category[]): Category | undefined {
+  if (typeof value !== 'string') return undefined;
+  const needle = value.trim().toLowerCase();
   if (!needle) return undefined;
   return categories.find((category) =>
     [category.id, category.slug, category.name, category.nameBg, category.nameEn]
-      .some((candidate) => candidate && candidate.toLowerCase() === needle));
+      .some((candidate) => typeof candidate === 'string' && candidate.toLowerCase() === needle));
 }
 
-function categoryAliases(value: string | undefined, categories: Category[]): Set<string> {
+function categoryAliases(value: unknown, categories: Category[]): Set<string> {
   const aliases = new Set<string>();
-  const add = (candidate: string | undefined) => {
-    if (!candidate) return;
+  const add = (candidate: unknown) => {
+    if (typeof candidate !== 'string') return;
     const normalized = candidate.trim().toLowerCase();
     if (!normalized) return;
     aliases.add(normalized);
@@ -32,14 +33,18 @@ function categoryAliases(value: string | undefined, categories: Category[]): Set
 }
 
 export function matchesBusinessCategory(
-  services: string[],
+  services: string[] | null | undefined,
   business: Pick<Business, 'categoryId' | 'categoryName'>,
   categories: Category[],
 ): boolean {
-  if (!services.length) return true;
   const own = categoryAliases(business.categoryId, categories);
   for (const alias of categoryAliases(business.categoryName, categories)) own.add(alias);
-  return services.some((service) => {
+  const selected = Array.isArray(services)
+    ? services.filter((service): service is string => typeof service === 'string' && service.trim().length > 0)
+    : [];
+  // Events without selected services are open to every business category.
+  if (!selected.length) return true;
+  return selected.some((service) => {
     for (const alias of categoryAliases(service, categories)) {
       if (own.has(alias)) return true;
     }

@@ -34,7 +34,7 @@ export function eventListing(event: CustomerEvent, createdAt: string): Opportuni
     sourceId: event.id,
     createdAt,
     date: event.date,
-    city: text(event.city, 80),
+    city: text(event.city || event.location, 80),
     eventType: EVENT_TYPES.includes(event.eventType) ? event.eventType : 'Other',
     guestCount: Number.isSafeInteger(event.guestCount) ? event.guestCount : 0,
     services: services.map((value) => text(value)).filter(Boolean).slice(0, 80),
