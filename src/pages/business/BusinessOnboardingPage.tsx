@@ -297,7 +297,8 @@ export const BusinessOnboardingPage: React.FC = () => {
     );
 
     setIsSubmitting(false);
-    navigate('/business/dashboard');
+    sessionStorage.setItem('eventor:new-business',newBusiness.id);
+    navigate('/business/dashboard', {replace:true});
   };
 
   const stepsList = [

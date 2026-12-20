@@ -8,6 +8,8 @@ import { PayPalCheckoutItem, SubscriptionPlan } from '../../types';
 import { PageHero, SectionHeading } from '../../components/ui/PageHero';
 import { AnimatedIcon, IconOrb } from '../../components/ui/AnimatedIcon';
 import { Reveal } from '../../components/ui/Reveal';
+import { GuideChapters, GuideSwitcher } from './EventorGuide';
+import { useSearchParams } from 'react-router-dom';
 import {
   Sparkles,
   Send,
@@ -44,6 +46,8 @@ import {
 export const HowItWorksPage: React.FC = () => {
   const { language } = useTranslation();
   const isBg = language === 'bg';
+  const [params] = useSearchParams();
+  const business = params.get('profile') === 'business';
 
   const hostSteps = [
     {
@@ -59,8 +63,8 @@ export const HowItWorksPage: React.FC = () => {
       Icon: Send,
       title: isBg ? 'Заявете оферти' : 'Request Service Quotes',
       desc: isBg
-        ? 'Изпратете изискванията си едновременно до топ местни фотографи, кетъринг компании, диджеи и зали.'
-        : 'Broadcast requirements to top local photographers, caterers, DJs, and venues.',
+        ? 'Публикувайте запитване за услуга или пишете на конкретен изпълнител.'
+        : 'Publish a request for a service or ask one provider for a quote.',
     },
     {
       num: '03',
@@ -92,26 +96,26 @@ export const HowItWorksPage: React.FC = () => {
     {
       num: '02',
       Icon: Bell,
-      title: isBg ? 'Получавайте реални запитвания' : 'Receive Matched Leads',
+      title: isBg ? 'Открийте събития' : 'Find events',
       desc: isBg
-        ? 'Получавайте мигновени известия щом клиент във вашия регион и категория пусне запитване.'
-        : 'Get instant notifications when customers in your category and location submit requests.',
+        ? 'Прегледайте събитията за вашата категория и директните запитвания. Проверете датата и града.'
+        : 'Review category matches and direct inquiries. Check the date and city.',
     },
     {
       num: '03',
       Icon: Zap,
-      title: isBg ? 'Изпращайте оферти за секунди' : 'Send Offers in Seconds',
+      title: isBg ? 'Изпратете оферта' : 'Send an offer',
       desc: isBg
-        ? 'Използвайте нашия удобен интерфейс за изпращане на персонализирани предложения с детайлни услуги.'
-        : 'Use our streamlined creator to send professional offers with custom deliverables.',
+        ? 'Посочете пълната цена, часовете, включените услуги и срока на валидност.'
+        : 'Specify the full price, hours, included services and expiry date.',
     },
     {
       num: '04',
       Icon: CalendarCheck,
       title: isBg ? 'Потвърдени резервации' : 'Get Confirmed Bookings',
       desc: isBg
-        ? 'Получавайте капаро директно през PayPal, управлявайте датите в календара си и трупайте реални отзиви.'
-        : 'Receive instant deposit payout notifications, sync dates to your calendar, and grow client reviews.',
+        ? 'Проверете резервацията и капарото, изпълнете услугата и я отбележете като завършена.'
+        : 'Check the booking and deposit, deliver the service and mark it complete.',
     },
   ];
 
@@ -119,36 +123,26 @@ export const HowItWorksPage: React.FC = () => {
     <div className="min-h-screen bg-slate-50">
       <PageHero
         variant="dark"
-        size="lg"
+        size="sm"
         align="center"
-        eyebrow={isBg ? 'Как работи' : 'How It Works'}
+        eyebrow={isBg ? 'Ръководство стъпка по стъпка' : 'Step-by-step guide'}
         eyebrowIcon={Sparkles}
-        icon={Sparkles}
         tone="cyan"
         iconAnimation="float"
-        title={
-          isBg ? (
-            <>
-              Планиране с лекота.{' '}
-              <span className="ep-text-gradient">Проверени професионалисти.</span>
-            </>
-          ) : (
-            <>
-              Effortless Planning.{' '}
-              <span className="ep-text-gradient">Verified Professionals.</span>
-            </>
-          )
-        }
+        title={<>{isBg?'Как работи':'How to use'} <span className="text-teal-300">Eventor</span></>}
         description={
           isBg
-            ? 'Eventor свързва организаторите на лични и корпоративни събития с водещите проверени доставчици на услуги в България.'
-            : "Eventor seamlessly bridges private & corporate event hosts with Europe's premier verified event vendors."
+            ? 'Клиентът описва какво търси. Бизнесът предлага услуга и цена. Клиентът избира оферта и резервира дата.'
+            : 'A customer describes what they need. A business proposes a service and price. The customer chooses an offer and books a date.'
         }
       />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-10 pb-20 space-y-10">
-        {/* Customer Flow */}
-        <Reveal>
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 py-7 space-y-6">
+        <GuideSwitcher business={business}/>
+        <GuideChapters business={business} key={business?'business':'customer'}/>
+        <details className="pb-10" key={business?'vendor-summary':'customer-summary'}>
+          <summary className="text-center text-teal-800 font-bold cursor-pointer py-4">{isBg?'Бърз преглед в 4 стъпки':'Quick recap in 4 steps'}</summary>
+        {!business && <Reveal>
           <section className="ep-card ep-card-sheen p-6 sm:p-10 lg:p-12">
             <SectionHeading
               align="center"
@@ -231,10 +225,9 @@ export const HowItWorksPage: React.FC = () => {
               </Link>
             </div>
           </section>
-        </Reveal>
+        </Reveal>}
 
-        {/* Business Flow */}
-        <Reveal delay={80}>
+        {business && <Reveal delay={80}>
           <section className="ep-card ep-card-sheen p-6 sm:p-10 lg:p-12 overflow-hidden">
             <div
               className="ep-aurora top-[-6rem] right-[-6rem] w-72 h-72 bg-emerald-400/15"
@@ -323,7 +316,8 @@ export const HowItWorksPage: React.FC = () => {
               </div>
             </div>
           </section>
-        </Reveal>
+        </Reveal>}
+        </details>
       </div>
     </div>
   );
